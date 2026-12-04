@@ -1,13 +1,13 @@
-# IFWEE 決策紀錄 V0.1
+# IFWEE 決策紀錄 V0.2
 
-2026-12-04 初始基線。Founder 已確認產品名稱 IFWEE、核心方向及文件架構；下列細部設計作 V0.1 初始工作假設，尚未驗證，後續由 Founder 透過 PR 調整。
+2026-12-04：保留 V0.1 歷史決策；V0.2 以 D-015 起更新方向。Founder 已確認產品名稱 IFWEE、核心方向及文件架構；下列細部設計作 V0.1 初始工作假設，尚未驗證，後續由 Founder 透過 PR 調整。
 
 | ID | 決策 | 理由及狀態 |
 |---|---|---|
 | D-001 | IFWEE（非 IFWE） | Founder 指定名稱；商標及網域待查 |
-| D-002 | Conditional Action × Social Function Creation × A2UI | 從聊天到多人可執行功能，非一般 AI 助手；GO |
+| D-002 | Conditional Action × Social Function Creation × A2UI | V0.1 歷史決策；V0.2 由 D-015 擴大，條件式能力保留 |
 | D-003 | 獨立 Messenger、LINE 邀請分享 | 自主產品及社交網路；LINE Bot 核心 NO GO |
-| D-004 | 朋友及運動社群條件式活動為 MVP | 可重複、多人依賴、自然邀請；市場假設 |
+| D-004 | 朋友及運動社群條件式活動為 MVP | 市場切入點保留；V0.2 依 D-017 增加同場景競賽薄型驗證 |
 | D-005 | 即時雲端 AI 0；批次 AI 生成與改善 | 避免 Token、延遲及 AI 停機依賴；GO |
 | D-006 | React PWA、TypeScript、Supabase、PostgreSQL、IndexedDB | 單人跨平台 MVP；版本及費用實作前確認 |
 | D-007 | A2UI 1.0 目標＋安全 JSON DSL、確定性引擎 | 介面與業務規則分離；官方版本及 schema 待核對 |
@@ -20,3 +20,14 @@
 | D-014 | 不沿用 CKM 產品架構 | IFWEE 獨立；只參考通用 SSOT/驗收做法，如有必要另行記錄 |
 
 新決策需記日期、提出人、理由、替代方案、影響文件、測試方式及批准狀態。不得把尚未確認的假設寫成已實測事實。
+
+## V0.2 新決策（2026-12-04）
+| ID | 決策 | 理由、範圍與驗證 |
+|---|---|---|
+| D-015 | UGF Programmable Messenger；新品牌理念 Don't just chat. Create together. | Founder 確認方向；取代只以共識為定位的 D-002，保留獨立 Messenger |
+| D-016 | 通用 Social Function Runtime × Primitives × A2UI | Founder 確認方向；Conditional Action 為子引擎，拒絕每場景各寫一套或即時 AI |
+| D-017 | 同一 MVP 市場驗證兩種功能：條件式活動及運動競賽 | 文件設計選擇，非市場驗證；US-10 / AC-16、17。十種場景不全部開發 |
+| D-018 | L1 本地規則及功能索引；L2 輕量語意搜尋後續候選；L3 Batch AI | 零即時雲端推論原則延續；低信心不觸發，人工入口；AC-11、13 |
+| D-019 | Runtime 版本、原語白名單及事件/狀態通用契約 | 初始技術設計，需測試；新增原語由開發者審查，不由 AI 自行發布 |
+| D-020 | 七天時程及預算維持；若第二場景未完成不得宣稱通用引擎驗收 | 先證明共用運行能力，非完整十場景商用產品 |
+影響文件：README、AGENTS、全部 SSOT。V0.2 只更新規格，無程式、部署、測試通過或付費。
