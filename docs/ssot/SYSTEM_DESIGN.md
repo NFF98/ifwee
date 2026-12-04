@@ -1,10 +1,11 @@
-# IFWEE 系統設計 V0.1
+# IFWEE 系統設計 V0.2
 
 狀態：設計基線，尚未實作。第三方版本及 API 在實作前以官方文件核對並鎖版。
 
 ## 架構
 React PWA + TypeScript（手機瀏覽器）→ Supabase Auth / PostgreSQL / Realtime（身分、持久狀態、同步）。
-本地意圖規則 → 既有 Function Registry → A2UI 渲染 → 使用者操作 → 伺服器權限與規則驗證 → Condition Engine → 交易提交 → Realtime 通知 → 客戶端讀取授權後的快照。
+聊天：HTTPS 持久寫入 → PostgreSQL 交易成功 ACK → 私人 Realtime 通知 → 客戶端依訊息游標補回。ACK 只代表已存入伺服器，不代表收件者已讀。
+功能：本地意圖規則 → 既有 Function Registry → A2UI 渲染 → 使用者操作 → 伺服器權限與規則驗證 → Social Function Runtime → 依模板呼叫允許的 Primitives（必要時呼叫 Condition Engine）→ 原子交易提交 → Realtime 通知 → 客戶端讀取授權後的快照。競賽與條件式活動走同一路徑。
 Batch AI 獨立於即時流程；僅生成受限制的 JSON 規格、測試與建議規則。IndexedDB 只作必要快取，不是權威資料庫；登出清除快取。
 
 ## 技術責任
@@ -12,7 +13,9 @@ Batch AI 獨立於即時流程；僅生成受限制的 JSON 規格、測試與�
 |---|---|
 | Local Intent Engine | 小型規則及有限上下文、本地建議，不擋聊天 |
 | A2UI renderer | 只渲染允許元件，動作交由宿主程式 |
-| Condition Engine | 確定性求解、版本及費用 |
+| Social Function Runtime | 共用事件處理、狀態轉移、原語執行及安全閘門 |
+| Primitives | 受控條件、公式、排名、集合、狀態、角色及事件等可組合能力 |
+| Condition Engine | Runtime 的條件求解子引擎，負責參加組合及費用 |
 | Registry | 不可變功能版本、實例及分享 |
 | Batch AI | 需求佇列、生成、驗證及人工批准 |
 | PostgreSQL | 權威資料、交易、成員權限及事件 |
@@ -20,7 +23,7 @@ Batch AI 獨立於即時流程；僅生成受限制的 JSON 規格、測試與�
 伺服器需以同一 TypeScript 規則核心或經同一測試向量驗證的實作求解，不能信任瀏覽器回傳的計算。私人條件只供有權限的伺服器計算，不廣播原值。
 
 ## 邏輯資料模型（正式 schema 待實作）
-profiles；groups；group_members（角色/狀態）；invites（雜湊、期限、撤銷）；messages（群組、作者、client_message_id、序號）；function_versions（schema/version/來源/狀態）；action_instances（群組、模板版本、revision、狀態）；member_conditions（本人、條件）；action_results（允許公開的結果）；confirmations（本人、revision）；events（操作 ID、版本、時間）；generation_requests（已同意需求、狀態、成本）。
+profiles；groups；group_members（角色/狀態）；invites（雜湊、期限、撤銷）；messages（群組、作者、client_message_id、序號）；function_versions（schema/version/來源/狀態）；action_instances（群組、模板版本、runtimeVersion、revision、狀態）；function_entries（本人提交的有型別資料，例如運動紀錄）；member_conditions（本人、條件）；action_results（允許公開的結果）；confirmations（本人、revision）；events（操作 ID、版本、時間）；generation_requests（已同意需求、狀態、成本）。
 所有資料以不可猜測 ID 識別；訊息去重、操作冪等、版本衝突需重新讀取。計算與狀態更新須在一致的交易或版本比較機制內完成。
 
 ## 權限及安全
@@ -29,3 +32,8 @@ Auth + RLS，所有公開 API 表先預設拒絕再授權；僅群組成員可�
 
 ## 可靠性與成本
 聊天先成功持久化才顯示已送達；暫時離線顯示待送，重試不重複；A2UI 故障提供文字狀態及手動入口。AI 無金鑰、逾時、停機時既有功能仍可用。設每日限流、費用告警及批次預算硬上限；基礎設施超額仍需監控。參考 https://supabase.com/docs 及 https://a2ui.org/ ，本規格不是對其 API 可用性的保證。
+
+## 模組邊界與部署
+規格詳見 SOCIAL_FUNCTION_RUNTIME 與 SOCIAL_FUNCTION_PRIMITIVES。建議 TypeScript monorepo：apps/web、packages/messenger、packages/intent-engine、packages/a2ui-renderer、packages/social-function-runtime、packages/primitives、packages/condition-engine、packages/shared、workers/ai-factory、supabase/、schemas/、tests/。採模組化單體，不上 Kubernetes 或微服務。前端靜態 Hosting（Cloudflare Pages 為候選，未部署），後端 Supabase；Batch Worker 可由 Founder 手動在本地執行。正式套件與部署選型需核對官方文件並鎖版，不在此次文件 PR 開通付費服務。
+訊息及功能事件用不同 ID、共同群組權限；私人 Realtime 頻道僅發授權通知或安全投影。斷線後按游標與 revision 補回，不能將 WebSocket 當永久儲存。Runtime 要能獨立於 UI 及 AI 測試；後端計算與資料寫入以交易或 revision CAS 一致完成。
+非即時能力（模型下載、外部 API、圖片/影片分析）不進 Runtime 核心路徑。Web Push、語音、媒體、E2EE 均為後續獨立工作。

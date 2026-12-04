@@ -1,7 +1,7 @@
-# IFWEE 功能庫 V0.1
+# IFWEE 功能庫 V0.2
 
 ## 功能不是聊天紀錄
-Function Template 是可重用規格；Function Instance 是某群組實際操作的活動；兩者必須分開。模板保存名稱、說明、作者、版本、父版本、規則 DSL、A2UI 介面、輸入 schema、測試結果、最低相容版本、授權與可見性。實例保存群組、模板版本、權威狀態與 revision；不混入模板。
+Function Template 是可重用規格；Function Instance 是某群組實際操作的互動（活動、競賽或未來其他功能）；兩者必須分開。模板保存名稱、說明、作者、版本、父版本、規則 DSL、A2UI 介面、輸入 schema、測試結果、最低相容版本、runtimeVersion、各 primitive 版本/能力清單、功能類型、授權與可見性。實例保存群組、模板版本、權威狀態與 revision；不混入模板。
 
 ## 生命週期
 draft → validated → reviewed → published → deprecated / revoked。
@@ -9,7 +9,10 @@ draft → validated → reviewed → published → deprecated / revoked。
 預設私人模板；分享群組或公開須本人主動確認，檢查規格不含姓名、ID、條件值、訊息、金鑰及私人資料。公共分享需明示允許複製修改；授權政策正式上線前確定。MVP 僅邀請制測試群組間分享。
 
 ## 重用流程
-選擇模板 → 新建實例 → 填活動參數 → 邀請 → 求解 → 確認。複製只帶規則與介面，清除舊成員、金額參數、截止日期、歷史與私人條件。
+選擇模板 → 新建實例 → 填參數 → 邀請或本人加入 → 依模板執行。只有條件式活動需要求解及方案確認；競賽按自己的規則計分及結束。複製只帶規則與介面，清除舊成員、實例金額參數、截止日期、歷史、個人分數及私人條件。
 修改流程：描述需求或改允許參數 → 預覽 → 驗證 → 新版本；保留來源關係，可回退到未撤銷舊版本。不可透過公開模板讀其他群組狀態。
 ## 成功指標
-記錄經同意且最小化的 template_created、template_reused、template_forked、action_confirmed 事件；不收集私人對話。以其他群組的真實重用及完成率衡量功能價值，不以模板數灌水。
+記錄經同意且最小化的 template_created、template_reused、template_forked、action_confirmed、function_completed 事件；不收集私人對話。以其他群組的真實重用及完成率衡量功能價值，不以模板數灌水。
+
+## 相容性
+發布前驗證模板引用的原語版本、資料 schema、事件、權限與 A2UI 綁定。未知版本拒絕執行，保留文字備援。修改係數的已發布版本同樣不可覆寫；新實例使用新版本，舊競賽排名不得被偷偷改寫。
