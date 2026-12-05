@@ -45,3 +45,5 @@ B 運動競賽：各自加入 → 提交運動分鐘 → 公式 → 排名 → �
 
 ## Sprint 0 機器契約
 schemas/function-template.schema.json、schemas/command.schema.json、schemas/result.schema.json 是初版機器契約，見 FUNCTION_DSL、API_CONTRACT。模板中事件序列只能使用白名單且遵守固定安全順序；不是任意程式語言。Runtime 按 event program 執行，不依 templateId 或產品名稱硬編碼。Sprint 0 參考算法不是權威伺服器 handler。
+
+V0.3 補充：共用 instance revision 用於 CAS 及事件一致性；條件活動的 proposalRevision 獨立追蹤方案內容。個人確認事件不得因普通 command revision 變動而使其他人的同方案確認失效。參照 CONDITION_ENGINE、DATABASE_SCHEMA。

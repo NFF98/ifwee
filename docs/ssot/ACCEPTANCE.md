@@ -34,3 +34,5 @@
 
 ## AC-18：真正的 UGF 驗證（US-08/09）
 先以 A、B 運作版本固定 Runtime commit、前端 bundle hash 及已註冊原語版本。以本人同意的 Function C 省錢競賽需求走真實 Batch AI → DSL/A2UI 規格 → 獨立 schema、安全及功能測試 → 人工批准 → Registry 發布 → 另一群組載入並操作。兩人各自申報 1000、1500 日圓時排名正確；重用、停機、拒絕非法模板均正確。前後 Runtime commit/bundle 不變、無 APP redeploy。保存生成原始輸出（去個資）、測試結果、審核、模板版本及執行證據；只有人工手寫模板或 mock 不得 PASS。Sprint 0 全部產品 AC 仍 NOT RUN。
+
+AC-06 補充：A 與 B 依序確認同一 proposalRevision，A 確認仍保留；當費用或條件真正改變導致方案失效，舊 proposalRevision 的確認不得計入。測試並行、重放與版本衝突；產品測試仍 NOT RUN。
