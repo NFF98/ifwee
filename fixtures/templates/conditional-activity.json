@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "0.1",
+  "runtimeVersion": "0.1",
+  "templateKey": "conditional_activity",
+  "version": 1,
+  "title": "羽球條件式活動",
+  "config": {
+    "totalCost": 6400,
+    "minParticipants": 4,
+    "maxParticipants": 8
+  },
+  "program": {
+    "save_my_condition": [
+      "save_condition",
+      "solve",
+      "invalidate_if_changed"
+    ],
+    "request_solve": [
+      "solve",
+      "invalidate_if_changed"
+    ],
+    "configure_activity": [
+      "configure",
+      "solve",
+      "invalidate_if_changed"
+    ],
+    "confirm_revision": [
+      "confirm_proposal"
+    ],
+    "decline": [
+      "decline",
+      "solve",
+      "invalidate_if_changed"
+    ]
+  },
+  "ui": [
+    {
+      "type": "title",
+      "label": "羽球活動"
+    },
+    {
+      "type": "condition_form",
+      "label": "我的參加條件"
+    },
+    {
+      "type": "solution",
+      "label": "可行方案"
+    },
+    {
+      "type": "button",
+      "label": "確認方案",
+      "event": "confirm_revision"
+    }
+  ]
+}

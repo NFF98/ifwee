@@ -1,0 +1,10 @@
+{
+  "operationId": "00000000-0000-4000-8000-000000000001",
+  "instanceId": "00000000-0000-4000-8000-000000000002",
+  "expectedRevision": 0,
+  "eventType": "submit_entry",
+  "payload": {
+    "metricKey": "run",
+    "value": 30
+  }
+}

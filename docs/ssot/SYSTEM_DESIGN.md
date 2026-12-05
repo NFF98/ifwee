@@ -37,3 +37,6 @@ Auth + RLS，所有公開 API 表先預設拒絕再授權；僅群組成員可�
 規格詳見 SOCIAL_FUNCTION_RUNTIME 與 SOCIAL_FUNCTION_PRIMITIVES。建議 TypeScript monorepo：apps/web、packages/messenger、packages/intent-engine、packages/a2ui-renderer、packages/social-function-runtime、packages/primitives、packages/condition-engine、packages/shared、workers/ai-factory、supabase/、schemas/、tests/。採模組化單體，不上 Kubernetes 或微服務。前端靜態 Hosting（Cloudflare Pages 為候選，未部署），後端 Supabase；Batch Worker 可由 Founder 手動在本地執行。正式套件與部署選型需核對官方文件並鎖版，不在此次文件 PR 開通付費服務。
 訊息及功能事件用不同 ID、共同群組權限；私人 Realtime 頻道僅發授權通知或安全投影。斷線後按游標與 revision 補回，不能將 WebSocket 當永久儲存。Runtime 要能獨立於 UI 及 AI 測試；後端計算與資料寫入以交易或 revision CAS 一致完成。
 非即時能力（模型下載、外部 API、圖片/影片分析）不進 Runtime 核心路徑。Web Push、語音、媒體、E2EE 均為後續獨立工作。
+
+## V0.3 實作契約
+資料庫/API/DSL/部署/測試細節分別由 DATABASE_SCHEMA、API_CONTRACT、FUNCTION_DSL、DEPLOYMENT、TEST_STRATEGY 管理。schemas/ 是機器驗證來源。Sprint 0 建立契約、參考算法與 CI；正式 DB migration、API handler、React PWA、A2UI adapter、Realtime 及產品測試屬 Sprint 1。不得將 fixtures 或參考算法視為已部署功能。

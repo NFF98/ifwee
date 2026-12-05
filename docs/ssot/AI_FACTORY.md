@@ -18,3 +18,6 @@
 ## 三層成本策略
 L1：本地規則及小型功能索引；L2：本地輕量語意搜尋/分類是後續候選，MVP 不下載模型、未驗證前不得依賴；L3：新需求經本人送出才進批次 AI。既有模板直接開啟，無雲端推論。低信心不打擾，手動搜尋與需求入口始終存在。
 批次可修改模板規則、A2UI 與本地辨識建議，不可自動擴張宿主權限或安裝新原語。新增 primitive 必須由開發者改 Runtime、通過 PR/CI 後才開放 AI 使用。
+
+## Sprint 0 批次契約
+輸入：generation request（已同意、去個資、文字 ≤2000 字元、允許的 DSL 及 catalog 版本）；輸出：單一 Function Template JSON，先經 schemas/function-template.schema.json 及獨立語意、安全檢查；AI 不能自行設定發布狀態或角色權限。錯誤時保留去個資摘要並標 failed/rejected，不自動重試至超額。fixtures/requests/function-c.json 是待生成需求，不是 AI 輸出。MVP 手動批次由 Founder 執行即可；供應商/憑證仍未確認，不接即時路徑。

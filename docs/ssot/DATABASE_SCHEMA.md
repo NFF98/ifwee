@@ -1,0 +1,31 @@
+# IFWEE 資料庫規格 V0.3
+
+狀態：可實作的設計，尚無 migration 或雲端資料庫。PostgreSQL/Supabase；uuid 使用資料庫或服務產生，時間 timestamptz UTC；revision/seq bigint 非負，對外限制 JS safe integer；所有金額為整數日圓，無浮點金錢。
+
+## 資料表（PK / FK / 唯一性）
+| 表 | 欄位與關聯 | 限制及索引 |
+|---|---|---|
+| profiles | id uuid PK/FK auth.users；display_name text；created_at | 名稱 1–50 字；僅本人寫 |
+| groups | id PK；owner_id FK profiles；name；next_message_seq bigint default 1；created_at | owner_id 索引 |
+| group_members | group_id FK groups；user_id FK profiles；role owner/member；status active/left；joined_at | PK(group_id,user_id)，索引(user_id,status) |
+| invites | id PK；group_id FK；token_hash text；expires_at；revoked_at；created_by FK | token_hash UNIQUE，索引 group_id；不存原始 token |
+| messages | id PK；group_id FK；author_id FK；client_message_id uuid；seq bigint；body text；created_at | UNIQUE(group_id,author_id,client_message_id)，UNIQUE(group_id,seq)，body 1–4000 字；游標索引 |
+| function_versions | id PK；template_key text；version int；author_id FK；parent_id nullable FK self；spec jsonb；spec_hash text；status；visibility；reviewed_by；reviewed_at | UNIQUE(template_key,version)，只發布不可變內容；hash 索引 |
+| template_group_grants | version_id FK；group_id FK；granted_by FK；revoked_at | PK(version_id,group_id) |
+| action_instances | id PK；group_id FK；version_id FK；created_by FK；runtime_version text；revision bigint；proposal_revision bigint；status；params jsonb；state jsonb；deadline | group_id 索引；server-only state |
+| member_conditions | instance_id FK；user_id FK；condition jsonb；updated_at | PK(instance_id,user_id)，本人可讀，僅 handler 寫 |
+| function_entries | id PK；instance_id FK；user_id FK；operation_id uuid；metric_key text；value bigint；created_at | UNIQUE(instance_id,operation_id)；索引(instance_id,user_id)；值≥0 |
+| action_results | instance_id FK PK；revision；safe_projection jsonb；updated_at | 只存群組可見投影，不含私人預算或原始條件 |
+| confirmations | instance_id FK；user_id FK；proposal_revision bigint；confirmed_at | PK(instance_id,user_id,proposal_revision) |
+| events | instance_id FK；operation_id uuid；actor_id FK；command_hash text；revision；outcome jsonb；created_at | PK(instance_id,operation_id)，索引(instance_id,revision)，server-only |
+| generation_requests | id PK；requester_id FK；description text；status；cost_usd_micros bigint；result_version_id nullable FK；created_at | 索引(requester_id,status)；成本非負 |
+
+審核者資格以伺服器受控角色表或 app_metadata 管理，不信任 user_metadata。刪除帳號/退出群組的保留政策須正式定義後才公開招募；測試資料可重設。
+
+## RLS 權限矩陣
+預設拒絕 anon；authenticated 也需逐列成員/本人/角色檢查。啟用所有暴露表 RLS 並明確 GRANT。群組成員僅在 active 時讀 group、其他 active 成員的有限 profile、messages、實例安全投影；私人條件僅本人讀。invites、原始 state、events、審核資料及私密模板由伺服器管理，禁止客戶端直接讀寫；模板授權依作者、明確 group grant 或允許公開狀態。所有權威寫入經驗證 handler/RPC；不得授予直接修改 seq、revision、role、確認或計分的權限。避免 group_members 自我遞迴 RLS；如需私有 helper，限定用途、固定 search_path、明確 auth.uid 檢查及 EXECUTE 權限，另做安全測試。
+私人 Realtime topic 只傳 group/instance ID 與 revision/seq 通知，不廣播 raw row 或私人資料。成員移除需驗證現有頻道授權快取風險，禁止在通知中夾帶內容；真正資料讀取每次重新驗權。參考 https://supabase.com/docs/guides/realtime/authorization 。
+
+## 原子交易
+聊天：鎖 group counter → 檢查 active member → 去重相同作者/ID（不同內容衝突）→ 分配 seq → insert message → commit → 通知。用 group counter 而非不保證提交順序的全域序列，重連按 seq > cursor 補回。功能：讀模板及 revision → 確認權限與截止 → 計算 → 在同一交易/CAS 重查成員、版本及操作 ID → 寫 state、event、result、revision → commit → 通知。確認以獨立 proposal_revision 綁方案，普通確認增加 command revision 但不清除同方案其他確認；只有方案或條件真正變更才使舊 proposal_revision 失效。避免重試導致二次計分。
+Sprint 1 用 Supabase CLI 產生 migration、實際在隔離環境執行，再測 RLS、重放、並行與回補；不得直接改其他專案。

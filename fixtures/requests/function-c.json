@@ -1,0 +1,18 @@
+{
+  "description": "朋友省錢競賽：各自申報節省金額（日圓整數），每節省一日圓計一分，依累計金額排名，同分並列；截止後不接受新增。不得讀銀行帳戶或要求金融憑證。",
+  "status": "not_generated",
+  "consent": "test_fixture_only",
+  "allowedSchemaVersion": "0.1",
+  "expected": {
+    "entries": [
+      1000,
+      1500
+    ],
+    "scores": [
+      1000,
+      1500
+    ],
+    "runtimeChanges": 0,
+    "appRedeploys": 0
+  }
+}
