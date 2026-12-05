@@ -8,3 +8,8 @@
 - A2UI adapter / 官方 schema 相容測試：NOT RUN；v0.9.1 基線、v1.0 目標。
 - Batch AI 真實生成：NOT RUN，模型與憑證未定。
 下一步：Sprint 1 Day 1，PWA/CI 產品骨架及隔離 Auth、群組、邀請、RLS；再依 ROADMAP。不得跳過 AC-01 或使用其他產品資料庫。
+
+## Sprint 1 Day 1 — US-01
+- React PWA、Auth UI、群組、邀請、RLS/RPC SQL 已寫入開發分支；CI 實際結果見對應 PR。
+- SQL 為隔離測試版本，正式 Supabase migration / Auth 整合及 AC-01 完整驗收 BLOCKED：專用專案尚未建立。
+- 真機、聊天、A2UI、Runtime、Batch AI 尚未完成。不得以瀏覽器未設定畫面或 JWT fixture 冒充實際登入。
