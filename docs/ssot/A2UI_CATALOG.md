@@ -23,3 +23,6 @@ open_action、save_my_condition、request_solve、confirm_revision、decline、c
 
 ## 非共識介面
 畫面只呈現該實例允許的資料投影：條件活動顯示可行方案及本人確認；競賽顯示本人輸入、已公開分數及排行榜，不顯示無關的全員確認按鈕。A2UI 事件不得直接修改資料庫或宣稱有權限。規則與介面一併驗證，與 Runtime / primitive 版本綁定。
+
+## Sprint 0 版本閘門
+官方 https://a2ui.org/ 的版本表將 v1.0 標為 Candidate、v0.9.1 標為 Current；官方資料仍可能更新。V0.3 暫以 v0.9.1 wire 格式作 Adapter 基線，v1.0 保留升級目標。Runtime 及模板內部 UI 語意不綁 wire 版本。參考 https://a2ui.org/specification/v0.9.1-a2ui/ 。fixtures/a2ui/ 只提供最小官方格式範例；未通過官方 schema、實際 React renderer、手機互動驗證前，不宣稱 A2UI 整合完成。自訂元件必須有明確 catalog 和授權；不讓 AI 載入遠端程式或動態 catalog。

@@ -31,3 +31,13 @@
 | D-019 | Runtime 版本、原語白名單及事件/狀態通用契約 | 初始技術設計，需測試；新增原語由開發者審查，不由 AI 自行發布 |
 | D-020 | 七天時程及預算維持；若第二場景未完成不得宣稱通用引擎驗收 | 先證明共用運行能力，非完整十場景商用產品 |
 影響文件：README、AGENTS、全部 SSOT。V0.2 只更新規格，無程式、部署、測試通過或付費。
+
+## V0.3 Sprint 0 技術決策
+| ID | 決策 | 理由及狀態 |
+|---|---|---|
+| D-021 | 五份技術規格＋機器契約＋CI | Founder 同意 Harness Bootstrap；產品未實作 |
+| D-022 | A2UI v0.9.1 暫定 Adapter 基線，v1.0 仍為升級目標 | 官網版本表目前標 1.0 Candidate；待實際 renderer 相容測試 |
+| D-023 | Function C 省錢競賽／AC-18 | 驗證新功能無需修改 Runtime 或重部署 APP；非新市場 |
+| D-024 | Node 22 + Python 3.12 契約工具 | Sprint 0 以最少依賴驗證；產品 React/TS 版本 Sprint 1 鎖定 |
+| D-025 | 不使用其他產品 Supabase | 目前連線未發現 IFWEE 專案；部署另行確認，不啟用付費 |
+| D-026 | 先規格、參考算法、CI；DB migration 及產品 handler 留 Sprint 1 | 不將未測 SQL 或參考算法假裝商用產品；以正式契約及真實 RLS/整合測試驗收 |

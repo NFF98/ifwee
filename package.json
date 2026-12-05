@@ -1,0 +1,14 @@
+{
+  "name": "ifwee",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:contracts": "python -m unittest discover -s tests/contracts -v",
+    "check": "npm run test:contracts && npm test"
+  }
+}

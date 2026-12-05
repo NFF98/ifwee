@@ -28,3 +28,6 @@ draft → collecting → feasible / infeasible → confirming → confirmed；ca
 
 ## V0.2 模組定位
 本引擎只是 Social Function Runtime 的條件求解能力。僅被條件式活動模板呼叫；競賽、共創及其他不要求群體共識的功能，不經本引擎的確認流程。求解規則、費用及現有測試保持不變。Runtime 負責共用權限、事件、交易及版本；本引擎不得另設獨立的訊息同步後端。
+
+## V0.3 方案版本與操作版本
+每次成功 command 會增加 instance revision；方案另有 proposalRevision。只有實際改變條件、費用、參加組合或其他需重新取得同意的方案內容時，才更新 proposalRevision 並使舊確認失效。同一方案下 A 確認後 B 確認僅增加操作 revision，不清掉 A 的確認。confirm_revision 同時核對 expectedRevision 與 proposalRevision；若並行操作衝突，重新取得權威快照，由本人再次確認。正式交易與權限依 DATABASE_SCHEMA、API_CONTRACT。

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFWEE Result",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "operationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "projection": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "ok",
+        "operationId",
+        "revision",
+        "projection"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "operationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "code": {
+          "enum": [
+            "INVALID_INPUT",
+            "UNAUTHENTICATED",
+            "FORBIDDEN",
+            "NOT_FOUND",
+            "REVISION_CONFLICT",
+            "OPERATION_CONFLICT",
+            "EXPIRED",
+            "TEMPLATE_REVOKED",
+            "UNSUPPORTED_EVENT",
+            "UNSUPPORTED_VERSION",
+            "LIMIT_EXCEEDED",
+            "RATE_LIMITED",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "ok",
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

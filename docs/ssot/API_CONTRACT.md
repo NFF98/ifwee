@@ -1,0 +1,27 @@
+# IFWEE API 契約 V0.3
+
+狀態：HTTP 邏輯契約，正式 handler 尚未建立。HTTPS JSON；Bearer 登入 token；actor 由服務驗證 token 推得，不接受 body 內的 userId 作身分。錯誤不得透露其他群組/私密條件。
+
+| 方法／路徑（規劃） | 輸入 | 成功 |
+|---|---|---|
+| POST /groups | name | groupId |
+| GET /groups | cursor optional | 本人 active groups |
+| POST /groups/:id/invites | expiresAt | 一次返回隨機邀請 token |
+| POST /invites/redeem | token | groupId（已登入） |
+| POST /groups/:id/messages | clientMessageId、body | messageId、seq、createdAt（ACK 非已讀） |
+| GET /groups/:id/messages | afterSeq、limit 1–100 | 按 seq 升序 messages、nextCursor、hasMore |
+| GET /templates | groupId、query | 授權模板版本 |
+| POST /instances | groupId、templateVersionId、params、deadline | instanceId、revision |
+| GET /instances/:id | — | 授權快照及 revision / proposalRevision |
+| POST /instances/:id/commands | schemas/command.schema.json；路徑與 instanceId 必須一致 | schemas/result.schema.json |
+| POST /generation-requests | description、consent、allowedVersion | requestId、queued |
+| GET /generation-requests/:id | — | 本人請求狀態 |
+| POST /templates/:id/publish | 驗證報告及審核者身分 | published version；僅授權審核者 |
+| POST /templates/:id/grants | groupId、允許衍生 | 授權分享；僅作者或明確授權者 |
+
+上述路徑是 IFWEE 邏輯路由，實作可映射 Supabase Edge Function 或 RPC；不得提供客戶端繞過 handler 的權威寫入。聊天與功能 API 分離。邀請撤銷、退出/檢舉及帳號清理 handler 於 Sprint 1 一併定義驗收。
+
+## 命令
+operationId UUID、instanceId UUID、expectedRevision、eventType、payload。加入/拒絕/求解為空 payload；提交 metric 為 metricKey/value；提交條件為 intent + 可選限制；確認為 proposalRevision。配置事件僅主辦者，變更費用及人數界限需重新求解；非空 ID/版本/型別均驗證。模板未宣告事件、無授權及超界拒絕。命令 success/error 由 result schema 驗證，重放同一 actor、同一 canonical command hash 返回原結果；不同內容同 ID 拒絕。先驗證當前存取權才回傳去重結果，避免離群後取得內容。競爭修訂衝突回 409，客戶端讀新快照重試（新 operationId；原事件未成功）；已成功重放不加分。proposalRevision 不等於 command revision，逐人確認不取消其他已確認。
+HTTP：400 INVALID_INPUT、401 UNAUTHENTICATED、403 FORBIDDEN、404 NOT_FOUND（可隱藏不可見資源）、409 REVISION_CONFLICT / OPERATION_CONFLICT、410 EXPIRED / TEMPLATE_REVOKED、422 UNSUPPORTED_EVENT / UNSUPPORTED_VERSION / LIMIT_EXCEEDED、429 RATE_LIMITED、500 INTERNAL_ERROR。不得把錯誤當 success；無解為正常業務結果，不是伺服器錯誤。
+Realtime：group:<groupId> / instance:<instanceId> 私人通知只含 seq 或 revision；通知可遺失或重複，權威 HTTP 補回；後端重查成員資格。

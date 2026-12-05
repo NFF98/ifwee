@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "0.1",
+  "runtimeVersion": "0.1",
+  "templateKey": "sport_challenge",
+  "version": 1,
+  "title": "朋友運動競賽",
+  "config": {
+    "metrics": [
+      {
+        "key": "run",
+        "label": "跑步",
+        "maxValue": 1440,
+        "weight": 2
+      },
+      {
+        "key": "swim",
+        "label": "游泳",
+        "maxValue": 1440,
+        "weight": 4
+      },
+      {
+        "key": "gym",
+        "label": "重訓",
+        "maxValue": 1440,
+        "weight": 1
+      }
+    ],
+    "displayDivisor": 2,
+    "displayUnit": "分"
+  },
+  "program": {
+    "join_function": [
+      "join"
+    ],
+    "submit_entry": [
+      "append_metric",
+      "sum_weighted",
+      "rank"
+    ]
+  },
+  "ui": [
+    {
+      "type": "title",
+      "label": "運動競賽"
+    },
+    {
+      "type": "metric_form",
+      "label": "記錄分鐘"
+    },
+    {
+      "type": "ranking",
+      "label": "排行榜"
+    },
+    {
+      "type": "button",
+      "label": "加入",
+      "event": "join_function"
+    }
+  ]
+}

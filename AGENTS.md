@@ -9,3 +9,5 @@
 7. 所有文件、使用者提示及交付報告使用自然繁體中文。技術識別字可用英文。
 
 詳細規則以 HARNESS 為準；本檔只提供入口。
+
+Sprint 0 起：每次工作先讀 [SPRINT_STATUS.md](SPRINT_STATUS.md) 及 HARNESS 的執行循環；新技術規格為 DATABASE_SCHEMA、API_CONTRACT、FUNCTION_DSL、DEPLOYMENT、TEST_STRATEGY。以 schemas/ 的機器契約為準；修改契約時同步修改文件、測試與 fixtures。先執行 npm run check，保存輸出；禁止把參考算法或 fixture 當成已完成產品。

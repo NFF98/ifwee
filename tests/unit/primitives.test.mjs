@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {splitYen,solveActivity,scoreMetrics,rankScores} from '../../packages/reference-primitives.mjs';
+const members=[...['a','b','c','d'].map(id=>({id,intent:'accept'})),{id:'e',intent:'conditional',maxCost:1000},{id:'f',intent:'conditional',maxCost:1000},{id:'g',intent:'conditional',minParticipants:7},{id:'h',intent:'conditional',minParticipants:8}];
+const activity=(totalCost,minParticipants=4)=>({totalCost,minParticipants,maxParticipants:8,members});
+test('6400 円：8 人同時成立',()=>{const r=solveActivity(activity(6400));assert.equal(r.ids.length,8);assert.deepEqual(Object.values(r.costs),Array(8).fill(800));});
+test('8800 円：4 人成立、最低 6 人時無解',()=>{assert.equal(solveActivity(activity(8800)).ids.length,4);assert.equal(solveActivity(activity(8800,6)),null);});
+test('6401 円：整數費用守恆',()=>{const r=splitYen(6401,members.map(m=>m.id));assert.equal(Object.values(r).reduce((a,b)=>a+b,0),6401);assert.equal(r.a,801);});
+test('相互依賴可成立；拒絕者不能入選',()=>{const x={totalCost:0,minParticipants:2,maxParticipants:2,members:[{id:'a',intent:'conditional',requiredMemberId:'b'},{id:'b',intent:'conditional',requiredMemberId:'a'}]};assert.deepEqual(solveActivity(x).ids,['a','b']);x.members[1].intent='decline';assert.equal(solveActivity(x),null);});
+const config=JSON.parse(fs.readFileSync(new URL('../../fixtures/templates/sport-challenge.json',import.meta.url))).config;
+test('運動半分與 90 分',()=>{assert.equal(scoreMetrics(config,[{metricKey:'run',value:30},{metricKey:'swim',value:20},{metricKey:'gym',value:40}]),90);assert.equal(scoreMetrics(config,[{metricKey:'gym',value:1}]),0.5);});
+test('同分並列、穩定順序',()=>{assert.deepEqual(rankScores([{id:'b',score:90},{id:'a',score:90},{id:'c',score:65}]).map(x=>[x.id,x.rank]),[['a',1],['b',1],['c',3]]);});
+test('非法 metric/負數/超界拒絕',()=>{for(const e of [{metricKey:'x',value:1},{metricKey:'run',value:-1},{metricKey:'run',value:1441}])assert.throws(()=>scoreMetrics(config,[e]),/INVALID_INPUT/);});
+test('通用 metric 算法不依運動名稱（手寫測試值，非 Function C AI 驗收）',()=>{const generic={metrics:[{key:'saved_yen',weight:1,maxValue:100000000}],displayDivisor:1};assert.equal(scoreMetrics(generic,[{metricKey:'saved_yen',value:1500}]),1500);});
