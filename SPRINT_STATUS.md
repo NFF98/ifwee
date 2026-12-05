@@ -13,3 +13,5 @@
 - React PWA、Auth UI、群組、邀請、RLS/RPC SQL 已寫入開發分支；CI 實際結果見對應 PR。
 - SQL 為隔離測試版本，正式 Supabase migration / Auth 整合及 AC-01 完整驗收 BLOCKED：專用專案尚未建立。
 - 真機、聊天、A2UI、Runtime、Batch AI 尚未完成。不得以瀏覽器未設定畫面或 JWT fixture 冒充實際登入。
+
+- 初次 [CI run 47584248626](https://github.com/NFF98/ifwee/actions/runs/47584248626)：隔離 PostgreSQL 六組 RLS/RPC 檢查 PASS；原有 18 項契約/算法、lint、typecheck、build 通過。Playwright 安裝因 ubuntu-latest 升為 26.04 不相容而 FAIL；修復為 Ubuntu 24.04 並提交實際 npm lockfile。最終結果須看修復後 CI。

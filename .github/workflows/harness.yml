@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   bootstrap:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -18,17 +18,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Resolve initial lockfile
-        run: |
-          npm install --package-lock-only --ignore-scripts
-          node -e "const s=JSON.stringify(require('./package-lock.json'));for(let i=0;i<s.length;i+=1000)console.log('IFWEE_LOCK_'+String(i/1000).padStart(4,'0')+' '+s.slice(i,i+1000))"
       - run: npm ci
       - run: python -m pip install -r requirements-dev.txt
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
   postgres-rls:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     services:
       postgres:
