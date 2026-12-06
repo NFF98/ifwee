@@ -21,3 +21,6 @@ L1：本地規則及小型功能索引；L2：本地輕量語意搜尋/分類是
 
 ## Sprint 0 批次契約
 輸入：generation request（已同意、去個資、文字 ≤2000 字元、允許的 DSL 及 catalog 版本）；輸出：單一 Function Template JSON，先經 schemas/function-template.schema.json 及獨立語意、安全檢查；AI 不能自行設定發布狀態或角色權限。錯誤時保留去個資摘要並標 failed/rejected，不自動重試至超額。fixtures/requests/function-c.json 是待生成需求，不是 AI 輸出。MVP 手動批次由 Founder 執行即可；供應商/憑證仍未確認，不接即時路徑。
+
+## MVP 人工批次實作（候選）
+先由 Founder 確認去個資需求；使用既有 ChatGPT 手動生成純 JSON，不配置新模型 API；原始輸出保留 SHA-256。執行 python scripts/validate-batch-schema.py candidate.json（獨立 Draft202012、重複 key 拒絕）及 node --experimental-strip-types scripts/validate-batch.mjs candidate.json --savings（只限省錢測試；其他 metric 省略 flag）。Runtime/adapter/surface 實際執行固定授權、計分、排名、重放與期限測試，輸出 needs_review。人工檢查規格/私密內容；報告加入 independentSchema=PASS（僅實際 Python PASS 才可記錄）。Founder 明確批准同一候選與指定群組後，資料庫管理員透過 private publish_reviewed_metric 原子發布；service_role 和客戶端不得呼叫。這是離線/人工 MVP，不含 app 自動佇列、模型 API、任意活動模板、版本 fork 或直接自助發布。人工審核無法由程式自動宣稱，禁止把測試 fixture 當 AI 輸出。

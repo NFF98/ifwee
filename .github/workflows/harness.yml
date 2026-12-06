@@ -46,7 +46,8 @@ jobs:
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < tests/integration/realtime-fixture.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/messenger-messages.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/runtime-persistence.sql
-          cat tests/integration/group-rls.sql tests/integration/messages-rls.sql tests/integration/runtime-persistence.sql | docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/batch-registry.sql
+          cat tests/integration/group-rls.sql tests/integration/messages-rls.sql tests/integration/runtime-persistence.sql tests/integration/batch-registry.sql | docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test
 
   pages-build:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
