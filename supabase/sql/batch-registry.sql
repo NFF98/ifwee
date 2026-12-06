@@ -25,6 +25,8 @@ create table public.generation_requests(
 alter table public.template_group_grants enable row level security;
 alter table public.generation_requests enable row level security;
 revoke all on public.template_group_grants,public.generation_requests from public,anon,authenticated,service_role;
+-- 防止 Supabase 預設 Data API grant 讓 service_role 繞過人工發布；runtime RPC 是 definer，無需直接表權限。
+revoke all on public.function_versions from service_role;
 -- 只限資料庫管理員手動操作；不是 public RPC，不接受 app 或 service_role 呼叫。
 -- 必須先執行獨立 Python schema 與 Node 驗證，再由 Founder 明確批准同一 spec/hash。
 create function ifwee_private.publish_reviewed_metric(p_request uuid,p_requester uuid,p_reviewer uuid,p_groups uuid[],p_spec jsonb,p_request_hash text,p_source_hash text,p_report jsonb,p_generator text)

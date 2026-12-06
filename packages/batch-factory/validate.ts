@@ -43,7 +43,7 @@ export function validateMetricCandidate(raw:unknown){
  surface(state);tests.push('A2UI renderer parse');
  const metric=t.config.metrics[0]!;
  denied(command('submit_entry',{metricKey:metric.key,value:1}));tests.push('not joined denied');
- apply(uiAction('join_function',owner));apply(uiAction('join_function',member));
+ apply(uiAction('join_function',owner));apply(uiAction('join_function',member),member);
  // 獨立期望值計算：整數加權後除 divisor；不依賴 AI 生成的測試或 Runtime 計算。
  let expected=0;
  for(const m of t.config.metrics){

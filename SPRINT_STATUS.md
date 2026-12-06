@@ -60,3 +60,5 @@
 ## Batch Factory（候選）
 - main 92b54c1 已部署；[Pages run 47605137038](https://github.com/NFF98/ifwee/actions/runs/47605137038) PASS。[UAT #9](https://github.com/NFF98/ifwee/issues/9) Founder 回報首次六項線上 smoke 成功，未將雙帳號/真機 AC 標 PASS。
 - 新增離線批次工廠驗證；限制 metric 類、既有 Runtime/Adapter/Renderer、獨立 schema、計分/並列/重放/授權/上限/截止測試；模型輸出仍需人工審核，不得自動發布。Function C 尚未生成及發布。
+
+- CI 47607522414：Registry 隔離 SQL PASS；工廠兩個測試 RUNTIME_FORBIDDEN，原因為測試器第二位成員 join 遺漏 actor；修正測試器（Runtime 不改），另強化 service_role 直接表 ACL、C 的官方 A2UI schema 檢查。候選 C 為本對話手動模型生成，仍需驗證與 Founder 批准，未發布。

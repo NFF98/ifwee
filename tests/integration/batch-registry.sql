@@ -26,6 +26,7 @@ do $$ declare u uuid:=current_setting('ifwee.test.owner')::uuid; g uuid:=current
  perform public.ifwee_runtime_create(u,g2,v,i2,d);
  if public.ifwee_runtime_load(u,i2,null)->'state'->'entries'<>'[]'::jsonb then raise exception 'instance data carried';end if;
  begin perform public.ifwee_runtime_create(u,g3,v,gen_random_uuid(),d);raise exception 'unauthorized create';exception when no_data_found then null;end;
+ begin perform spec from public.function_versions;raise exception 'service direct table access';exception when insufficient_privilege then null;end;
  begin perform ifwee_private.publish_reviewed_metric(null,null,null,null,null,null,null,null,null);raise exception 'service can publish';exception when insufficient_privilege then null;end;
 end $$;
 \echo PASS two granted groups, fresh instance, ungranted denied, service publish denied

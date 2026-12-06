@@ -23,7 +23,7 @@ class OfficialA2UI(unittest.TestCase):
         validator = Draft202012Validator(server, registry=registry)
         output = subprocess.check_output(["node","--experimental-strip-types","scripts/generate-a2ui-check.mjs"], cwd=ROOT, text=True)
         surfaces = json.loads(output)
-        self.assertEqual(len(surfaces), 2)
+        self.assertEqual(len(surfaces), 3)
         for messages in surfaces:
             self.assertEqual(len(messages), 3)
             for message in messages:
