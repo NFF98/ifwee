@@ -22,3 +22,8 @@
 - 新訊息 SQL、ACK、游標、私人通知及隔離 SQL 測試已提交候選分支；CI 結果與實際 migration 尚待核對，非真 Auth 或 WebSocket 驗收。
 - Hosting、AC-01/02/03/10/11/12/13/14 真實產品驗收仍未完成。下一步：聊天 UI、Local Intent Engine、CI、實際部署及雙帳號測試。
 - 聊天 UI、記憶體待送、相同 ID 重試、私人訂閱/游標補回與繁中/日文本地建議已提交候選分支；功能入口明示 Runtime 未開放。意圖 smoke 測試非獨立 100 則 AC-11 評估，真實 WebSocket、斷線、並行及雙帳號瀏覽器驗收未完成。
+
+- CI [47589345235](https://github.com/NFF98/ifwee/actions/runs/47589345235) 的 SQL session 參數未保留；[47589398246](https://github.com/NFF98/ifwee/actions/runs/47589398246) 的 list RPC dollar quote 語法錯誤。均修正、測試保留。
+- [47589479038](https://github.com/NFF98/ifwee/actions/runs/47589479038)（decc2e8）隔離 PostgreSQL 11 組 PASS（Day 1 六組＋Day 2 五組），npm run check PASS；Playwright 及整體 CI 在記錄時尚未完成。
+- 專用 Supabase 已實際套用 20261206004616 messenger_messages，核對 messages RLS=true、anon SELECT=false、authenticated INSERT=false、authenticated SELECT=true（受 RLS 限制）；public.messages 與 realtime.messages 的 SELECT policies 已存在。Security Advisor 僅 invites 無 policy INFO。實際 migration 檔已同步。
+- 前端待送僅本次登入的記憶體；重新整理/登出清除，斷線後相同 ID 手動重試；尚未證明瀏覽器持久 outbox、並行與真實連線。Realtime 已存在權限政策，但仍需核對公共頻道設定、退出後舊訂閱快取及實際雙帳號事件；通知只有 seq。AC-01/02/03/10/11/12/13/14 未完成，不可報產品 PASS。

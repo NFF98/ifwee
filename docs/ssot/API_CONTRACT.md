@@ -28,3 +28,6 @@ Realtime：group:<groupId> / instance:<instanceId> 私人通知只含 seq 或 re
 
 ## Sprint 1 Day 1 實作映射
 群組列表為 RLS SELECT(id,name,owner_id,created_at)，建立/邀請/預覽/接受/撤銷/離開分別為 public.ifwee_create_group、ifwee_create_invite、ifwee_preview_invite、ifwee_redeem_invite、ifwee_revoke_invite、ifwee_leave_group。公開 wrapper SECURITY INVOKER，私有 handler 逐次驗 auth.uid 與角色。邀請 URL 使用 fragment；token 只一次返回，DB 僅存 hash；預覽需登入及有效 token，不自動加入。初版邀請由 owner 建立，每組同時最多 10 個有效邀請，期限 1–168 小時、UI 預設 24 小時。群組名上限 80 字。RPC 錯誤使用受控 SQLSTATE/錯誤碼，前端顯示人話。正式 Supabase API/登入整合尚待專用 staging。
+
+## Sprint 1 Day 2 候選映射
+POST messages → public.ifwee_send_message(p_group_id,p_client_message_id,p_body)，回傳 messageId/seq/createdAt；GET messages → public.ifwee_list_messages(p_group_id,p_after_seq,p_limit)，回傳 messages/nextCursor/hasMore。寫入私有 handler 鎖群組、驗成員、去重、遞增序號，讀取 invoker 保留 RLS；私人 group:<groupId> Broadcast event=message，payload 僅 seq。瀏覽器接到通知後補回；15 秒補回及 focus/reconnect 保底。未確認訊息可用同 ID 手動重試，本次登入記憶體暫存。真 Auth/WebSocket 及真機尚待驗收。
