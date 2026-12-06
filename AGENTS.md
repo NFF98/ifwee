@@ -11,3 +11,6 @@
 詳細規則以 HARNESS 為準；本檔只提供入口。
 
 Sprint 0 起：每次工作先讀 [SPRINT_STATUS.md](SPRINT_STATUS.md) 及 HARNESS 的執行循環；新技術規格為 DATABASE_SCHEMA、API_CONTRACT、FUNCTION_DSL、DEPLOYMENT、TEST_STRATEGY。以 schemas/ 的機器契約為準；修改契約時同步修改文件、測試與 fixtures。先執行 npm run check，保存輸出；禁止把參考算法或 fixture 當成已完成產品。
+
+
+核心生成引擎：先讀 ENGINEERING_EXECUTION、DYNAMIC_GENERATION_ENGINE、ADAPTIVE_FUNCTION_ENGINE、EXPERIENCE_COMPILER、DECISION_ALGORITHM_ARCHITECTURE。停止把 L1 自行語言理解研究作為 P0 依賴；遵守 AI_FACTORY。

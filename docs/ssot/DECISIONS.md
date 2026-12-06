@@ -41,3 +41,19 @@
 | D-024 | Node 22 + Python 3.12 契約工具 | Sprint 0 以最少依賴驗證；產品 React/TS 版本 Sprint 1 鎖定 |
 | D-025 | 不使用其他產品 Supabase | 目前連線未發現 IFWEE 專案；部署另行確認，不啟用付費 |
 | D-026 | 先規格、參考算法、CI；DB migration 及產品 handler 留 Sprint 1 | 不將未測 SQL 或參考算法假裝商用產品；以正式契約及真實 RLS/整合測試驗收 |
+
+
+## D-027（2026-12-06，待 Founder 審核）
+Founder 要求先更新共用生成引擎設計文件。建議五層與兩路徑分離、預設 primitives/components 而非功能/卡片、可驗證圖與 semantic UI。拒絕逐場景硬寫、任意 AI code/布局與即時雲端依賴。詳見 DYNAMIC_GENERATION_ENGINE.md、AC-20；既有 CardPlan v0.1 保留相容。此次僅文件，不代表 Founder 已批准全部細節。
+
+
+## D-028（待 Founder 審核）
+Founder 指出生成引擎品質是產品核心，要求手機級 WOW。提出 Experience Compiler v0.3：八階段、同一 instance 的 Inline/Expanded、角色/狀態適應、受限布局候選＋獨立品質閘門與盲測。Apple HIG 作參照，非認證；不增加模型/原生平台/付費依賴。設計文件更新，不代表已實作或已批准具體門檻。
+
+
+## D-029（提案）
+Founder 強調內容、選項、邏輯確認是核心 MOAT，同意推進自適應功能。採四層隔離、typed slot、來源/用途/期限、三類批准與差異確認。不得默認個人承諾或歷史現實事實。實際資料 schema/群組政策/驗收門檻待審，暫不改正式 APP。
+
+
+## D-030（Founder 授權進入工程）
+既定 Batch AI 理解/生成＋數學驗證＋人類確認＋重用方向不變。停止自行開發通用語言模型；鎖定 ENGINEERING_EXECUTION.md 的階段及限制。新功能機器契約和通用核心優先，原0.1保留。正式 AC 仍待驗證。

@@ -78,3 +78,31 @@
 ## Dynamic Card Generation Engine（候選）
 - Founder 回報卡片混亂、無法理解；同意先完善動態生成引擎，不逐張硬修。凍結新增功能與 PR #13 部署（該 PR SQL CI 尚失敗，非本項前置）。
 - CARD_DESIGN_SYSTEM 定義固定語意區塊與動態資料、依本人狀態選唯一主動作、收合次要設定、A2UI 及 30 則測試閘門。先建立規格與測試，再實作；真人 UX 尚未驗收。
+
+
+## 共用生成引擎設計修正（待審核）
+PR #14 e4c6d18、CI 47618733533 及 main Pages 47621118106 PASS；v0.1 只有兩類能力狀態 UI 編譯，真機 UX 未完成，非通用組合。Founder 要求 design doc first；新增 DYNAMIC_GENERATION_ENGINE.md、關聯 SSOT 與 AC-20。暫停新程式/PR #13 部署，待 Founder 審核 P0。無 DB/APP 程式/付費變更；AC-20 NOT RUN。
+
+
+## Experience Compiler v0.3（設計提案）
+Founder 認為 v0.2 過淺。PR #15 深化 3 份核心契約：EXPERIENCE_COMPILER、EXPERIENCE_LAYOUT_CONTRACT、EXPERIENCE_QUALITY_GATE；新增 AC-21，保留 v0.1 相容及 v0.2 功能圖。P0 審核未完成；未改任何產品程式、SQL、部署或付費，品質與通用組合尚未實測。
+
+
+## Design Intelligence P0 深化（2026-12-06）
+Founder 同意深入設計；新增 DESIGN_INTELLIGENCE.md，離線30個語意樣本原型另交付。Chromium 5種寬度（320–1280）、30張卡渲染與頁面水平溢出、淺色 CTA高度及4種本地示意輸入 PASS；file:// 環境阻擋改同一HTML set_content。不是語意生成、Runtime、真機或美學驗收；AC-20/21 NOT RUN，原型源碼未入庫。正式 APP、DB 不改，待 Founder 審查。
+
+
+## Adaptive Function v0.5（P0 設計）
+PR #15 更新 ADAPTIVE_FUNCTION_ENGINE.md、AC-22、獨立 design-lab/adaptive-confirmation.mjs。30欄位＋3流程合成決策 probe PASS；首次3缺項/重用1缺項/最後僅可預覽，不能自動承諾。輸入人工構造、授權假設，未接聊天/真 Auth/DB/Runtime，不代表 AC-22 或真實詢問減量。無 APP/SQL/付費變更，待設計審核。
+
+
+## Decision Algorithms v0.6（隔離實驗）
+PR #15 新增 DECISION_ALGORITHM_ARCHITECTURE.md、AC-23。低成本字元 TF-IDF/logistic + 符號：62,396 bytes（僅模型）、290訓練/60校準/60測試，49/60正確，支援33/44，11澄清漏辨識、0/16反例錯配，4個事後選定情境32 DOM布局/40操作 PASS。DNS 阻擋下載預訓練模型；人工合成非獨立盲測，未接正式 Runtime/DB/A2UI，原始程式及結果 ZIP 另交付，hash 已記錄。Conditional GO，P0 設計待審，不改 APP/SQL/付費。
+
+
+## v0.7 語意實驗
+同一62,396 bytes模型＋修正符號解析。舊60從49→60，新100從38→94，支援62/66，直接匹配precision 93.94%、4錯配（2個歧義），slot 15/16。首輪凍結結果保留，100新句子與既有語料無精確重複但非獨立盲測。正式GO未達。附件另交付，hash見 SEMANTIC_MATCHING_EXPERIMENT_V07.md，未改 APP/SQL。
+
+
+## 工程方向鎖定 v0.8
+Founder 授權工程實作。停止 v0.7 自製語意模型研究主線；ENGINEERING_EXECUTION.md 定義 P0.1–P2，先版本化機器契約及 typed graph 核心。現有 main e4c6d18 / Pages 47621118106 success；PR13 暫停 SQL failure。新產品 AC NOT RUN。

@@ -39,3 +39,19 @@ AC-06 補充：A 與 B 依序確認同一 proposalRevision，A 確認仍保留�
 
 ## AC-19：Dynamic Card Generation Engine
 以 CARD_DESIGN_SYSTEM.md 為準。固定語意與版面規則，動態標題/資料/動作；30 則人工測試向量分別驗證真 DSL/Runtime/adapter 生成、待補資料、拒絕不支援能力，手機 viewport 瀏覽器與 Founder 真機 UX 分開。不可用預設功能選單、場景硬寫或假造任意需求支援替代。NOT RUN。
+
+
+## AC-20：通用組合引擎（提案，NOT RUN）
+詳見 DYNAMIC_GENERATION_ENGINE.md §8：凍結 core/runtime/catalog/bundle，三種結構不同的規格（至少一個未預設組合及進度+排名分支），不得新增場景 handler 或 redeploy；獨立 schema/型別/安全/行為/動態元件驗證及雙帳號 UAT，無法表達明確拒絕。AC-18 真 AI 生成、AC-19 UX 仍獨立。
+
+
+## AC-21：手機級動態 UX 品質（提案，NOT RUN）
+EXPERIENCE_QUALITY_GATE.md 定義不可補償的安全/語意/可達/可及性/布局/穩定性閘門、候選排序指標、60則獨立需求樣本、真實手機與至少5人3種未見卡的盲測（5秒理解≥80%、主要任務無提示完成≥90%、錯誤承諾=0）。皆是待批准目標，不是 Apple 認證或實測數字。與 AC-18/19/20 獨立，不能互相代替。
+
+
+## AC-22：自適應內容正確性與少問（提案，NOT RUN）
+依 ADAPTIVE_FUNCTION_ENGINE.md：30 組獨立首次/重用配對，建議重用中位必問欄位減少≥50%，無重大錯誤、未確認義務或跨群/跨人洩漏；正確結果與真實 Auth/RLS、雙帳號、確認失效及人類驗收。合成 probe 不能取代。
+
+
+## AC-23：自然語言至可操作功能（提案，NOT RUN）
+詳見 DECISION_ALGORITHM_ARCHITECTURE.md §4。≥100條獨立自然語言、≥3種未見合法組合，支援正確≥90%、直接匹配 precision≥95%、重大錯誤與未授權義務0；報澄清/拒絕/coverage，真正 Runtime/A2UI/雙帳號/真機及人類盲測；不以合成模型、手寫合約或局部 DOM 原型代替。
