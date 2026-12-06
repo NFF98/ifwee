@@ -41,3 +41,7 @@
 | D-024 | Node 22 + Python 3.12 契約工具 | Sprint 0 以最少依賴驗證；產品 React/TS 版本 Sprint 1 鎖定 |
 | D-025 | 不使用其他產品 Supabase | 目前連線未發現 IFWEE 專案；部署另行確認，不啟用付費 |
 | D-026 | 先規格、參考算法、CI；DB migration 及產品 handler 留 Sprint 1 | 不將未測 SQL 或參考算法假裝商用產品；以正式契約及真實 RLS/整合測試驗收 |
+
+
+## D-027（2026-12-06，待 Founder 審核）
+Founder 要求先更新共用生成引擎設計文件。建議五層與兩路徑分離、預設 primitives/components 而非功能/卡片、可驗證圖與 semantic UI。拒絕逐場景硬寫、任意 AI code/布局與即時雲端依賴。詳見 DYNAMIC_GENERATION_ENGINE.md、AC-20；既有 CardPlan v0.1 保留相容。此次僅文件，不代表 Founder 已批准全部細節。

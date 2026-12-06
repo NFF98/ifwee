@@ -24,3 +24,7 @@ L1：本地規則及小型功能索引；L2：本地輕量語意搜尋/分類是
 
 ## MVP 人工批次實作（候選）
 先由 Founder 確認去個資需求；使用既有 ChatGPT 手動生成純 JSON，不配置新模型 API；原始輸出保留 SHA-256。執行 python scripts/validate-batch-schema.py candidate.json（獨立 Draft202012、重複 key 拒絕）及 node --experimental-strip-types scripts/validate-batch.mjs candidate.json --savings（只限省錢測試；其他 metric 省略 flag）。Runtime/adapter/surface 實際執行固定授權、計分、排名、重放與期限測試，輸出 needs_review。人工檢查規格/私密內容；報告加入 independentSchema=PASS（僅實際 Python PASS 才可記錄）。Founder 明確批准同一候選與指定群組後，資料庫管理員透過 private publish_reviewed_metric 原子發布；service_role 和客戶端不得呼叫。這是離線/人工 MVP，不含 app 自動佇列、模型 API、任意活動模板、版本 fork 或直接自助發布。人工審核無法由程式自動宣稱，禁止把測試 fixture 當 AI 輸出。
+
+
+## vNext 生成目標（待審核）
+AI 產出經本人確認的 IntentSpec 對應 FunctionSpec + InteractionSpec，不產生任意 CSS、可執行程式或權限。僅可使用發布 registry 的 primitive/component，未知能力回 unsupported_capability；先獨立驗證後人工批准。遵循 DYNAMIC_GENERATION_ENGINE.md，不將舊 metric-only 工廠當通用生成。

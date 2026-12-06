@@ -7,3 +7,6 @@ UI 是 IFWEE 內部安全語意（title/status/button/metric_form/condition_form
 A、B 在 fixtures/templates/；C 在 fixtures/requests/，等待真實 AI 生成。支援運動分鐘與日圓數值是同一 metric 積木，不依模板名稱分支。
 MVP 64 KiB、深度 16、12 人、1000 筆/人、運算節點及枚舉限制依 Runtime；整數運算限定 safe integer。未知事件、原語或版本一律拒絕，不能偷偷降級。新增原語必須走 PR、CI 和獨立測試。
 Sprint 0 只驗證契約及參考計算；真正的 DSL interpreter、A2UI adapter、權限、持久化及多人同步仍需 Sprint 1。
+
+## 目標 vNext（尚未實作，待審核）
+現有 schema 只接受兩類 config 及固定 program；不等於通用圖。DYNAMIC_GENERATION_ENGINE.md 定義目標 FunctionSpec、InteractionSpec、型別化無環圖、事件 policyRef、資料投影。正式 schema 另開 PR，保持 0.1 相容；不得直接讓 AI 送新 graph 給現有 Runtime。

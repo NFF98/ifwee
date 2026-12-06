@@ -39,3 +39,7 @@ AC-06 補充：A 與 B 依序確認同一 proposalRevision，A 確認仍保留�
 
 ## AC-19：Dynamic Card Generation Engine
 以 CARD_DESIGN_SYSTEM.md 為準。固定語意與版面規則，動態標題/資料/動作；30 則人工測試向量分別驗證真 DSL/Runtime/adapter 生成、待補資料、拒絕不支援能力，手機 viewport 瀏覽器與 Founder 真機 UX 分開。不可用預設功能選單、場景硬寫或假造任意需求支援替代。NOT RUN。
+
+
+## AC-20：通用組合引擎（提案，NOT RUN）
+詳見 DYNAMIC_GENERATION_ENGINE.md §8：凍結 core/runtime/catalog/bundle，三種結構不同的規格（至少一個未預設組合及進度+排名分支），不得新增場景 handler 或 redeploy；獨立 schema/型別/安全/行為/動態元件驗證及雙帳號 UAT，無法表達明確拒絕。AC-18 真 AI 生成、AC-19 UX 仍獨立。

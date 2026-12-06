@@ -78,3 +78,7 @@
 ## Dynamic Card Generation Engine（候選）
 - Founder 回報卡片混亂、無法理解；同意先完善動態生成引擎，不逐張硬修。凍結新增功能與 PR #13 部署（該 PR SQL CI 尚失敗，非本項前置）。
 - CARD_DESIGN_SYSTEM 定義固定語意區塊與動態資料、依本人狀態選唯一主動作、收合次要設定、A2UI 及 30 則測試閘門。先建立規格與測試，再實作；真人 UX 尚未驗收。
+
+
+## 共用生成引擎設計修正（待審核）
+PR #14 e4c6d18、CI 47618733533 及 main Pages 47621118106 PASS；v0.1 只有兩類能力狀態 UI 編譯，真機 UX 未完成，非通用組合。Founder 要求 design doc first；新增 DYNAMIC_GENERATION_ENGINE.md、關聯 SSOT 與 AC-20。暫停新程式/PR #13 部署，待 Founder 審核 P0。無 DB/APP 程式/付費變更；AC-20 NOT RUN。

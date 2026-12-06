@@ -50,3 +50,7 @@ V0.3 補充：共用 instance revision 用於 CAS 及事件一致性；條件活
 
 ## Sprint 1 Day 3 純轉移核心
 packages/social-function-runtime/runtime.ts 以現有三份機器契約中的 template/command schema 為驗證來源（限定目前所用關鍵字，新增關鍵字須同 PR 支援及測試）。createInstance 固定模板；execute 接收可信宿主提供的已驗證 actor、有效成員與伺服器時間，產出新 state + result，錯誤不改 state；readProjection 與 readMyCondition 分離。所有事件經同一入口及已註冊 primitive；狀態尚未接入 DB、CAS、真實 Auth、Registry 或 A2UI。內部 operation log 暫存 canonical command 供比對，正式持久化前須改為 canonical hash 並依資料庫存取權保護，不暴露原始私人 payload。模板撤銷、成員變動及版本由可信宿主強制驗證；不能讓客戶端自行提交 state/context。初版以每實例最多 12 個曾參與者限制累積範圍；後續 membership lifecycle 需設計並測試。A/B 單元測試非產品 AC 驗收。
+
+
+## 可組合圖的下一版設計（待審核）
+DYNAMIC_GENERATION_ENGINE.md 定義註冊原語、型別化無環圖、受控狀態/事件/權限/安全投影與版本。v0.1 固定 program 為相容基線；未經機器契約、獨立安全測試、正式遷移與相容證據，不接受新 graph。

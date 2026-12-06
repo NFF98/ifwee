@@ -40,3 +40,7 @@ Auth + RLS，所有公開 API 表先預設拒絕再授權；僅群組成員可�
 
 ## V0.3 實作契約
 資料庫/API/DSL/部署/測試細節分別由 DATABASE_SCHEMA、API_CONTRACT、FUNCTION_DSL、DEPLOYMENT、TEST_STRATEGY 管理。schemas/ 是機器驗證來源。Sprint 0 建立契約、參考算法與 CI；正式 DB migration、API handler、React PWA、A2UI adapter、Realtime 及產品測試屬 Sprint 1。不得將 fixtures 或參考算法視為已部署功能。
+
+
+## v0.2 通用生成引擎目標（待審核）
+新架構以 DYNAMIC_GENERATION_ENGINE.md 為目標架構權威：Intent → Logic → Interaction → UI → Design。既有 v0.1 兩類 program/adapter 為相容基線而非完成通用組合。將 FunctionSpec/InteractionSpec、primitive/component registry、驗證器、graph interpreter 與語意 CardPlan 分層。文件提案不改資料庫或產品程式。
