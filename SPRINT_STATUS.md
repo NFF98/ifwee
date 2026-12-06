@@ -98,3 +98,7 @@ PR #15 更新 ADAPTIVE_FUNCTION_ENGINE.md、AC-22、獨立 design-lab/adaptive-c
 
 ## Decision Algorithms v0.6（隔離實驗）
 PR #15 新增 DECISION_ALGORITHM_ARCHITECTURE.md、AC-23。低成本字元 TF-IDF/logistic + 符號：62,396 bytes（僅模型）、290訓練/60校準/60測試，49/60正確，支援33/44，11澄清漏辨識、0/16反例錯配，4個事後選定情境32 DOM布局/40操作 PASS。DNS 阻擋下載預訓練模型；人工合成非獨立盲測，未接正式 Runtime/DB/A2UI，原始程式及結果 ZIP 另交付，hash 已記錄。Conditional GO，P0 設計待審，不改 APP/SQL/付費。
+
+
+## v0.7 語意實驗
+同一62,396 bytes模型＋修正符號解析。舊60從49→60，新100從38→94，支援62/66，直接匹配precision 93.94%、4錯配（2個歧義），slot 15/16。首輪凍結結果保留，100新句子與既有語料無精確重複但非獨立盲測。正式GO未達。附件另交付，hash見 SEMANTIC_MATCHING_EXPERIMENT_V07.md，未改 APP/SQL。

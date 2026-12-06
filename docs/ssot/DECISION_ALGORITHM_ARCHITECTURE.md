@@ -38,3 +38,7 @@ E. 精美介面：SUPPLE/Draco 思路，依安全投影、任務、語意元件�
 - Decision_Lab.html 8ff03a206cbf0427286879ca0f202c776112e147fa9b4b2f75e5d45008cce2d5
 ## 6. 研究依據（借鑑，非原系統重現）
 RRF（Cormack et al., SIGIR 2009）；MISP（Model-based Interactive Semantic Parsing, EMNLP 2019）；PICARD（Parsing Incrementally for Constrained Auto-Regressive Decoding, EMNLP 2021）；CBR（Aamodt & Plaza 1994）；CEGIS/Program Sketching（Solar-Lezama）；Expecto / Socrates（前輪研究提案，實作前重核論文正式版本/授權/適用範圍）；KnowNo（Conformal Prediction for Language Model Planning, CoRL 2023）；minimax regret/VOI；SUPPLE（Gajos & Weld 2004）、Draco（Moritz et al. 2018）。本次使用簡化類比機制，不聲稱這些論文原系統整合達標。
+
+
+## v0.7 首輪語意修正證據
+SEMANTIC_MATCHING_EXPERIMENT_V07.md：原11失敗全部修正；新100測試94/100（舊38/100），支援62/66，precision 62/66 未達95%；4錯誤 MATCH（含2歧義），不得發布。仍有限 grammar、合成非獨立盲測、無正式 Runtime。AC-23 NOT RUN 正式端到端。
