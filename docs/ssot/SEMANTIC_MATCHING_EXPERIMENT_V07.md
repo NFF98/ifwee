@@ -38,3 +38,7 @@
 - evaluation.json 6b061c2d33df92cc3c14f653d610c141b4457342af40da56bda797a1a5348325
 - zip f706de83bab582585301901de728b7ef2f207af68b8124684528cb26bf8f3f00
 重現：解壓信任附件，Python/numpy/joblib/scikit-learn 1.8.0，sha256sum -c freeze.sha256 後 python evaluate.py。重跑覆寫結果且延遲變動，先保留首輪原始數據。不載入未知 joblib。無正式 APP/SQL/部署/付費變更。
+
+
+## v0.8 決策（取代本文件「下一輪」的優先級）
+保留全部歷史結果。L1 語意研究停止作為 P0 主線；AI_FACTORY 已有 L3 Batch AI 生成，核心工程按 ENGINEERING_EXECUTION.md 執行。

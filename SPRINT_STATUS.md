@@ -102,3 +102,7 @@ PR #15 新增 DECISION_ALGORITHM_ARCHITECTURE.md、AC-23。低成本字元 TF-ID
 
 ## v0.7 語意實驗
 同一62,396 bytes模型＋修正符號解析。舊60從49→60，新100從38→94，支援62/66，直接匹配precision 93.94%、4錯配（2個歧義），slot 15/16。首輪凍結結果保留，100新句子與既有語料無精確重複但非獨立盲測。正式GO未達。附件另交付，hash見 SEMANTIC_MATCHING_EXPERIMENT_V07.md，未改 APP/SQL。
+
+
+## 工程方向鎖定 v0.8
+Founder 授權工程實作。停止 v0.7 自製語意模型研究主線；ENGINEERING_EXECUTION.md 定義 P0.1–P2，先版本化機器契約及 typed graph 核心。現有 main e4c6d18 / Pages 47621118106 success；PR13 暫停 SQL failure。新產品 AC NOT RUN。
