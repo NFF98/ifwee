@@ -235,3 +235,6 @@ export function execute(state:Instance,ctx:AuthContext,input:unknown):{state:Ins
   return{state,result:{ok:false,...(operationId?{operationId}:{}),code,message:code}};
  }
 }
+
+// Reuse the fixed, allowlisted schema checker in the versioned graph core; no legacy behavior change.
+export {bounded as boundedJson,supportedSchema as supportedFixedSchema,matches as matchesFixedSchema};
