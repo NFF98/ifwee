@@ -18,7 +18,7 @@ export function deriveChatDraft(message:string,manual=false):ChatDraft|null{
  const m=specific[0]||matched[0];
  if(m&&contest.test(s)&&(manual||group.test(s))){
   const weight=s.match(/(?:每(?:一|1)?(?:分鐘|分|日圓|円|步|頁)|算)\s*(\d+(?:\.5)?)\s*(?:分|倍)/)?.[1]||'';
-  return {kind:'challenge',title:m[0]+'挑戰',metricLabel:m[0],metricUnit:m[2]!,maxValue:m[3]!,pointsPerUnit:weight};
+  return {kind:'challenge',title:m[0]+'挑戰',metricLabel:m[0]!,metricUnit:m[2]!,maxValue:m[3]!,pointsPerUnit:weight};
  }
  const n=nouns.find(x=>new RegExp(x[1]!).test(s));
  if(n&&(manual||group.test(s)&&when.test(s))){
