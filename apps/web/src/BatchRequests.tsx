@@ -57,9 +57,10 @@ export function BatchRequests({groupId,online,onCreated}:{groupId:string;online:
    {jobs.length===0&&!error&&<p className="small">目前沒有需求。每位群組擁有者每天最多 3 筆，累計 20 筆。</p>}
    {jobs.map(j=>{
     let candidate=null;try{if(j.candidate)candidate=validateTemplate(j.candidate);}catch{/* invalid spec is not executable */}
+    const metricConfig=candidate&&'metrics' in candidate.config?candidate.config:null;
     return <article key={j.id} className="function-card">
      <p>{j.description}</p><strong>{statuses[j.status]??'未知狀態'}</strong>
-     {candidate&&<><h4>{candidate.title}</h4>{'metrics' in candidate.config&&candidate.config.metrics.map(m=><p key={m.key}>{m.label}：每單位 {m.weight/('metrics' in candidate.config?candidate.config.displayDivisor:1)} 分；上限 {m.maxValue}</p>)}</>}
+     {candidate&&<><h4>{candidate.title}</h4>{metricConfig&&metricConfig.metrics.map(m=><p key={m.key}>{m.label}：每單位 {m.weight/metricConfig.displayDivisor} 分；上限 {m.maxValue}</p>)}</>}
      {j.status==='published'&&j.templateVersionId&&candidate&&<button disabled={!online||busy||!!pending||!!createPending&&createPending.version!==j.templateVersionId} onClick={()=>void create(j.templateVersionId!)}>{createPending?.version===j.templateVersionId?'重試同一功能建立':'使用已發布功能（截止明天）'}</button>}
      {j.status==='published'&&!j.templateVersionId&&<p>功能版本已撤銷或不可用。</p>}
     </article>;
