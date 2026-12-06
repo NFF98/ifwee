@@ -35,6 +35,18 @@ export async function handleRuntimeRequest(req:Request,deps:RuntimeDependencies)
   const actor=await deps.identify(match[1]);
   if(!uuid(actor))return err('UNAUTHENTICATED');
   const body=await json(req);if(!rec(body))return err('INVALID_INPUT');
+  if(body.action==='batch_submit'){
+   exact(body,['action','groupId','requestId','description','consent']);
+   if(body.consent!==true||typeof body.description!=='string')return err('INVALID_INPUT');
+   const description=body.description.trim();
+   // 保守阻擋常見識別資訊，不宣稱能識別所有個資；UI 必須明確確認。
+   if(!description||Array.from(description).length>2000||/https?:|www\.|@|sb_(?:secret|publishable)_|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b\d{8,}\b|[<>]/i.test(description))return err('INVALID_INPUT');
+   return response({ok:true,data:await deps.rpc('ifwee_batch_submit',{p_actor:actor,p_group:identifier(body.groupId),p_id:identifier(body.requestId),p_description:description,p_hash:await sha256(description)})});
+  }
+  if(body.action==='batch_list'){
+   exact(body,['action','groupId']);
+   return response({ok:true,data:await deps.rpc('ifwee_batch_list',{p_actor:actor,p_group:identifier(body.groupId)})});
+  }
   if(body.action==='catalog'){
    exact(body,['action','groupId']);
    return response({ok:true,data:await deps.rpc('ifwee_runtime_catalog',{p_actor:actor,p_group:identifier(body.groupId)})});

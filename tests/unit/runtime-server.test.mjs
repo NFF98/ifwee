@@ -60,3 +60,13 @@ test('derived creation 由 server 選取已授權的能力、保留 program、�
  assert.equal((await handleRuntimeRequest(req({...body,program:{eval:[]}}),deps)).status,400);
  assert.equal(calls.filter(x=>x[0]==='ifwee_runtime_create_derived').length,1);
 });
+
+test('batch request explicit consent, private text rejection and trusted actor',async()=>{
+ const calls=[];const deps={identify:async()=>actor,rpc:async(name,args)=>{calls.push([name,args]);return{requestId:op,status:'queued'};}};
+ const body={action:'batch_submit',groupId:group,requestId:op,description:'朋友比賽，每閱讀一頁得一分',consent:true};
+ for(const b of [{...body,consent:false},{...body,description:'someone@example.com'},{...body,description:'x'.repeat(2001)},{...body,actor:other},{...body,description:'https://example.com'},{...body,description:'www.example.com'},{...body,description:'123456789'}])assert.equal((await handleRuntimeRequest(req(b),deps)).status,400);
+ assert.equal(calls.length,0);assert.equal((await handleRuntimeRequest(req(body),deps)).status,200);
+ assert.equal(calls[0][0],'ifwee_batch_submit');assert.equal(calls[0][1].p_actor,actor);assert.match(calls[0][1].p_hash,/^[a-f0-9]{64}$/);
+ assert.equal((await handleRuntimeRequest(req({action:'batch_list',groupId:group}),deps)).status,200);
+ assert.equal(calls[1][0],'ifwee_batch_list');
+});

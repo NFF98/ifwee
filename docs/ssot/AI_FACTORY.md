@@ -24,3 +24,6 @@ L1：本地規則及小型功能索引；L2：本地輕量語意搜尋/分類是
 
 ## MVP 人工批次實作（候選）
 先由 Founder 確認去個資需求；使用既有 ChatGPT 手動生成純 JSON，不配置新模型 API；原始輸出保留 SHA-256。執行 python scripts/validate-batch-schema.py candidate.json（獨立 Draft202012、重複 key 拒絕）及 node --experimental-strip-types scripts/validate-batch.mjs candidate.json --savings（只限省錢測試；其他 metric 省略 flag）。Runtime/adapter/surface 實際執行固定授權、計分、排名、重放與期限測試，輸出 needs_review。人工檢查規格/私密內容；報告加入 independentSchema=PASS（僅實際 Python PASS 才可記錄）。Founder 明確批准同一候選與指定群組後，資料庫管理員透過 private publish_reviewed_metric 原子發布；service_role 和客戶端不得呼叫。這是離線/人工 MVP，不含 app 自動佇列、模型 API、任意活動模板、版本 fork 或直接自助發布。人工審核無法由程式自動宣稱，禁止把測試 fixture 當 AI 輸出。
+
+## APP 內人工批次佇列（候選）
+新玩法入口不自動複製聊天；本人另寫去識別規則、確認同意，Edge 驗證文字/身分/hash，再以群組擁有者身分建立 batch_jobs。每天 3、累計 20 筆/人；初版避免多人任意濫用。佇列/候選只本人與管理員可見，沒有自動模型執行、沒有自動上傳。管理員讀取已同意且檢查去識別化需求（送模型僅 description + 公開 schema）、明確轉 running，執行獨立驗證後轉 needs_review 或 rejected/failed；Founder 人工批准同一候選及指定群組後使用 batch_publish，原子連動 Registry 與 receipt。使用者可預覽候選、等待發布後按鈕建立實例（明日截止），不能自行發布。初版人工運行，無排程或模型 API。仍需真實 UAT 與人工審核，不將 CI fixture 當真實 AI 證據。

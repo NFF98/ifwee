@@ -3,6 +3,7 @@ import {adaptSurface,commandFromAction} from '../../../packages/a2ui-adapter/ada
 import type {Command} from '../../../packages/social-function-runtime/runtime.ts';
 import {runtimeApi,RuntimeError,runtimeError,type Catalog,type Snapshot,type DerivedRequest} from './runtime-api';
 import {SafeSurface} from './SafeSurface';
+import {BatchRequests} from './BatchRequests';
 import {draftConfig,type ChatDraft} from './chat-draft';
 type Pending={kind:'create';request:DerivedRequest}|{kind:'command';request:Command};
 const blank:Catalog={templates:[],instances:[]};
@@ -115,7 +116,7 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose}:{gro
   {catalogError&&<p className="warning" role="alert">{catalogError}</p>}
   {source&&<div className="notice function-create">
    <div className="section-head"><h3>從聊天建立功能</h3><button className="text-button" disabled={!!pending||busy} onClick={onClose}>關閉預覽</button></div>
-   {!draft?<p>這則訊息超出目前本地辨識能力，沒有建立任何卡片。新玩法需要批次 AI 生成與人工驗證；目前 APP 內尚未開放送審。</p>:<>
+   {!draft?<p>這則訊息超出目前本地辨識能力，沒有建立任何卡片。新玩法需要批次 AI 生成與人工驗證，可在下方送交需求。</p>:<>
    <p>這是從訊息抽取的草稿，不是固定功能選單。請補齊未確認欄位，再建立。</p>
    <label className="function-field">功能名稱<input value={draft.title} maxLength={100} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
    {draft.kind==='activity'?<>
@@ -133,6 +134,7 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose}:{gro
    <button type="button" disabled={!online||!!pending||busy||!capability||!!catalogError} onClick={create}>確認建立聊天衍生功能</button>
    </>}
   </div>}
+  <BatchRequests groupId={groupId} online={online} onCreated={id=>{choose(id);onClose();syncRef.current();}}/>
   {catalog.instances.length===0&&!catalogError&&<p className="small">群組還沒有共享功能。</p>}
   <div className="function-list">{catalog.instances.map(i=><button type="button" key={i.id} className="secondary" aria-pressed={selected===i.id} disabled={!!pending||busy||!online} onClick={()=>choose(i.id)}>{i.title} · v{i.revision}{i.status==='revoked'?'（已撤銷）':''}</button>)}</div>
   {selected&&<div className="function-card">

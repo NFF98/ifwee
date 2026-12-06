@@ -74,3 +74,7 @@
 
 ## 正式 Chat-derived staging 部署（2026-12-06）
 - PR #11 CI 47612960284 全綠：11 contracts / 48 unit / 22 SQL groups / 7 Playwright；main 3469755。專用 Supabase 已套用 20261206053747_batch_registry、20261206053759_chat_derived；下列 migration files 為實際雲端歷史快照。Edge ifwee-runtime v2 ACTIVE、verify_jwt=true，SHA256 6271664f0c27b515cf362b3cabbe312887c749bd57e1c93d0525d0fb89fa79b3。正式 DB rollback smoke PASS（派生規格、catalog、replay、任意 program 拒絕），兩舊實例保留；RLS/ACL 確認。security advisor 7 intentionally no-policy INFO，1 auth_leaked_password_protection WARN，尚未啟用（不自行購買）。main Pages run 47614069103 待完成；真實 UI UAT 尚未跑新版，C 未發布。
+
+## APP 內 Batch Request（候選）
+- Chat-derived main 3469755 Pages workflow 47614069103 成功；PR #12 歷史 migration 已合併 9c6fe70。新版雙帳號 UAT 尚未驗收。
+- 增加私有 batch_jobs、明確 consent、owner/每人配額/hash、人工狀態轉移與原子發布、APP 中去個資需求輸入/候選/狀態/已發布功能建立；不自動傳聊天或呼叫付費模型。現有 Runtime/Primitives 不改。未部署、CI 待確認；Function C 尚未發布。
