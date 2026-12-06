@@ -40,3 +40,4 @@
 
 ## Sprint 1 — Runtime 持久化（進行中）
 - 新增 service-only RPC 與 function_versions/action_instances/action_results/events，內建 A/B 模板、群組鎖/CAS、成員快照重查、事件 hash、私人通知。先隔離 PostgreSQL 測試；未部署、未接 Edge handler。真實產品 AC 未完成。
+- Edge HTTP host 已實作：每次驗 Auth /user，服務角色與使用者 token 分離；只接受受控 action，get 回安全投影及本人條件；用同一 Runtime 計算，SHA-256 事件 hash、CAS RPC，拒絕 body actor/state。新增 HTTP boundary 單元測試（替身 RPC/Auth，不是真服務驗收）。尚未部署。
