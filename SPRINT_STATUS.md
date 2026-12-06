@@ -71,3 +71,6 @@
 - 新增 chat-draft：每則訊息直接手動衍生，最近五則本地建議，抽取活動名稱/費用/人數或單項競賽/係數，必要參數不猜測；確認才以 create_derived 建立具有自己標題與初始 config 的單一實例。底層 A/B 是安全 capability，不再是主要選單。server 驗證、SQL 僅允許 base program/UI 規則；原 Registry 不變。未知玩法顯示未支援（尚無 APP 內批次送審），不假裝可任意生成。CI/正式 SQL/Edge/PWA 更新待完成。
 
 - 進一步查詢：2 個帳號、2 個群組、3 則訊息、2 個實例（活動 revision 2 collecting；競賽 revision 1 accepting_entries），證明曾建立和操作，不證明雙方 UI 或完整驗收。新增共享卡片計數與首次/新實例自動顯示（僅讀取）；複合/否定聊天不硬套單項。PR #11 待全綠與 staging 部署。
+
+## 正式 Chat-derived staging 部署（2026-12-06）
+- PR #11 CI 47612960284 全綠：11 contracts / 48 unit / 22 SQL groups / 7 Playwright；main 3469755。專用 Supabase 已套用 20261206053747_batch_registry、20261206053759_chat_derived；下列 migration files 為實際雲端歷史快照。Edge ifwee-runtime v2 ACTIVE、verify_jwt=true，SHA256 6271664f0c27b515cf362b3cabbe312887c749bd57e1c93d0525d0fb89fa79b3。正式 DB rollback smoke PASS（派生規格、catalog、replay、任意 program 拒絕），兩舊實例保留；RLS/ACL 確認。security advisor 7 intentionally no-policy INFO，1 auth_leaked_password_protection WARN，尚未啟用（不自行購買）。main Pages run 47614069103 待完成；真實 UI UAT 尚未跑新版，C 未發布。
