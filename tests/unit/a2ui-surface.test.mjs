@@ -9,7 +9,7 @@ const b=JSON.parse(readFileSync(new URL('../../fixtures/templates/sport-challeng
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const meta={id:id(1),groupId:id(2),ownerId:id(3),deadline:1000};
 const ctx={actor:meta.ownerId,groupId:meta.groupId,now:1,members:[{id:meta.ownerId,roles:[]}]};
-function wire(t){return adaptSurface('test',t,readProjection(createInstance(t,meta),ctx));}
+function wire(t){return adaptSurface('test',t,readProjection(createInstance(t,meta),ctx),null,{viewerId:meta.ownerId});}
 test('真 adapter 的 A/B wire 可解析，動作只取白名單草稿',()=>{
  for(const t of [a,b])assert.ok(parseSurface(wire(t)).components.has('root'));
  const s=parseSurface(wire(a));const btn=[...s.components.values()].find(c=>c.component==='Button'&&c.action.name==='save_my_condition');
