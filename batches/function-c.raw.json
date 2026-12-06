@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "0.1",
+  "runtimeVersion": "0.1",
+  "templateKey": "friends_savings_challenge",
+  "version": 1,
+  "title": "朋友省錢競賽",
+  "config": {
+    "metrics": [
+      {
+        "key": "saved_yen",
+        "label": "本次節省金額（日圓）",
+        "maxValue": 1000000,
+        "weight": 1
+      }
+    ],
+    "displayDivisor": 1,
+    "displayUnit": "分"
+  },
+  "program": {
+    "join_function": [
+      "join"
+    ],
+    "submit_entry": [
+      "append_metric",
+      "sum_weighted",
+      "rank"
+    ]
+  },
+  "ui": [
+    {
+      "type": "title",
+      "label": "朋友省錢競賽"
+    },
+    {
+      "type": "status",
+      "label": "競賽狀態"
+    },
+    {
+      "type": "button",
+      "label": "加入省錢競賽",
+      "event": "join_function"
+    },
+    {
+      "type": "metric_form",
+      "label": "申報自己的節省金額"
+    },
+    {
+      "type": "ranking",
+      "label": "累計省錢排行榜"
+    }
+  ]
+}
