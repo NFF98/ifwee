@@ -1,14 +1,14 @@
 import {useEffect,useRef,useState} from 'react';
 import {adaptSurface,commandFromAction} from '../../../packages/a2ui-adapter/adapter.ts';
 import type {Command} from '../../../packages/social-function-runtime/runtime.ts';
-import {runtimeApi,RuntimeError,runtimeError,type Catalog,type Snapshot,type CreateRequest} from './runtime-api';
+import {runtimeApi,RuntimeError,runtimeError,type Catalog,type Snapshot,type DerivedRequest} from './runtime-api';
 import {SafeSurface} from './SafeSurface';
-import type {Intent} from './intent';
-type Pending={kind:'create';request:CreateRequest}|{kind:'command';request:Command};
+import {draftConfig,type ChatDraft} from './chat-draft';
+type Pending={kind:'create';request:DerivedRequest}|{kind:'command';request:Command};
 const blank:Catalog={templates:[],instances:[]};
 const blocked=(e:unknown)=>e instanceof RuntimeError&&['FORBIDDEN','UNAUTHENTICATED','TEMPLATE_REVOKED','NOT_FOUND'].includes(e.code);
 function localDeadline(){const d=new Date(Date.now()+86400000);const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);}
-export function FunctionCards({groupId,userId,online,signal,manual,suggestion}:{groupId:string;userId:string;online:boolean;signal:number;manual:boolean;suggestion:Intent|null}){
+export function FunctionCards({groupId,userId,online,signal,source,onClose}:{groupId:string;userId:string;online:boolean;signal:number;source:{id:string;draft:ChatDraft|null}|null;onClose:()=>void}){
  const [catalog,setCatalog]=useState<Catalog>(blank);
  const [selected,setSelected]=useState('');
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
@@ -17,7 +17,8 @@ export function FunctionCards({groupId,userId,online,signal,manual,suggestion}:{
  const [actionError,setActionError]=useState('');
  const [ack,setAck]=useState('');
  const [deadline,setDeadline]=useState(localDeadline);
- const [templateId,setTemplateId]=useState('');
+ const [draft,setDraft]=useState<ChatDraft|null>(null);
+ useEffect(()=>{setDraft(source?.draft?structuredClone(source.draft):null);setDeadline(localDeadline());},[source]);
  const [pending,setPending]=useState<Pending|null>(null);
  const [busy,setBusy]=useState(false);
  const [fresh,setFresh]=useState(false);
@@ -69,9 +70,9 @@ export function FunctionCards({groupId,userId,online,signal,manual,suggestion}:{
   lock.current=true;setBusy(true);setActionError('');setAck('');
   try{
    if(p.kind==='create'){
-    const result=await runtimeApi.create(p.request);
+    const result=await runtimeApi.createDerived(p.request);
     if(!mounted.current)return;
-    choose(result.instanceId);setAck('共享功能已建立。');
+    choose(result.instanceId);onClose();setAck('聊天衍生功能已建立。');
    }else{
     const result=await runtimeApi.command(p.request);
     if(!mounted.current)return;
@@ -88,11 +89,11 @@ export function FunctionCards({groupId,userId,online,signal,manual,suggestion}:{
  }
  function create(){
   if(pending||lock.current||!online)return;
-  const id=selectedTemplate?.id;
+  if(!draft)return;
+  const id=capability?.id;
   const ms=new Date(deadline).getTime();
   if(!id||!Number.isSafeInteger(ms)||ms<=Date.now()){setActionError('請選擇功能及未來的截止時間。');return;}
-  const p:Pending={kind:'create',request:{groupId,templateVersionId:id,instanceId:crypto.randomUUID(),deadline:ms}};
-  setPending(p);void transmit(p);
+  try{const data=draftConfig(draft);const p:Pending={kind:'create',request:{groupId,templateVersionId:id,instanceId:crypto.randomUUID(),deadline:ms,...data}};setPending(p);void transmit(p);}catch{setActionError('請確認所有必要參數，系統不會自行補猜費用、人數或計分。');}
  }
  function act(action:unknown){
   if(!snapshot||!fresh||!online||pending||lock.current)return;
@@ -101,18 +102,31 @@ export function FunctionCards({groupId,userId,online,signal,manual,suggestion}:{
    const p:Pending={kind:'command',request:command};setPending(p);void transmit(p);
   }catch(e){setActionError(e instanceof Error&&e.message==='INVALID_INPUT'?'請確認輸入值及條件。':'此動作不受支援。');}
  }
- const suggestedTemplate=catalog.templates.find(t=>t.spec.templateKey===(suggestion==='activity'?'conditional_activity':suggestion==='challenge'?'sport_challenge':''));
- const selectedTemplate=catalog.templates.find(t=>t.id===templateId)||suggestedTemplate||catalog.templates[0];
+ const capability=catalog.templates.find(t=>draft&&('metrics' in t.spec.config)===(draft.kind==='challenge')&&t.spec.templateKey===(draft.kind==='challenge'?'sport_challenge':'conditional_activity'));
  let wire:unknown=null;
  if(snapshot){try{wire=adaptSurface(snapshot.id,snapshot.template,snapshot.projection,snapshot.myCondition,{canConfigure:snapshot.ownerId===userId});}catch{/* safe fallback */}}
  return <section className="function-cards" aria-label="共享功能">
   <div className="section-head"><h3>共享功能</h3><button className="text-button" disabled={!online} onClick={()=>syncRef.current()}>更新功能</button></div>
   {catalogError&&<p className="warning" role="alert">{catalogError}</p>}
-  {manual&&<div className="notice function-create">
-   <p>選擇功能並確認建立。只有你按下建立，才會共享給群組。</p>
-   <label className="function-field">功能模板<select value={selectedTemplate?.id??''} disabled={!!pending||busy||!online} onChange={e=>setTemplateId(e.target.value)}>{!selectedTemplate&&<option value="">尚無可用模板</option>}{catalog.templates.map(t=><option key={t.id} value={t.id}>{t.spec.title} v{t.spec.version}</option>)}</select></label>
-   <label className="function-field">截止時間（本地時間）<input type="datetime-local" value={deadline} onChange={e=>setDeadline(e.target.value)} disabled={!!pending||busy||!online}/></label>
-   <button type="button" disabled={!online||!!pending||busy||!selectedTemplate||!!catalogError} onClick={create}>建立共享功能</button>
+  {source&&<div className="notice function-create">
+   <div className="section-head"><h3>從聊天建立功能</h3><button className="text-button" disabled={!!pending||busy} onClick={onClose}>關閉預覽</button></div>
+   {!draft?<p>這則訊息超出目前本地辨識能力，沒有建立任何卡片。新玩法需要批次 AI 生成與人工驗證；目前 APP 內尚未開放送審。</p>:<>
+   <p>這是從訊息抽取的草稿，不是固定功能選單。請補齊未確認欄位，再建立。</p>
+   <label className="function-field">功能名稱<input value={draft.title} maxLength={100} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
+   {draft.kind==='activity'?<>
+    <label className="function-field">總費用（日圓）<input inputMode="numeric" value={draft.totalCost} onChange={e=>setDraft({...draft,totalCost:e.target.value})}/></label>
+    <label className="function-field">最少人數<input inputMode="numeric" value={draft.minParticipants} onChange={e=>setDraft({...draft,minParticipants:e.target.value})}/></label>
+    <label className="function-field">最多人數<input inputMode="numeric" value={draft.maxParticipants} onChange={e=>setDraft({...draft,maxParticipants:e.target.value})}/></label>
+   </>:<>
+    <label className="function-field">紀錄項目<input value={draft.metricLabel} onChange={e=>setDraft({...draft,metricLabel:e.target.value})}/></label>
+    <label className="function-field">紀錄單位<input value={draft.metricUnit} onChange={e=>setDraft({...draft,metricUnit:e.target.value})}/></label>
+    <label className="function-field">每單位得分<input inputMode="decimal" value={draft.pointsPerUnit} onChange={e=>setDraft({...draft,pointsPerUnit:e.target.value})}/></label>
+    <label className="function-field">每次紀錄上限（可修改的安全上限）<input inputMode="numeric" value={draft.maxValue} onChange={e=>setDraft({...draft,maxValue:e.target.value})}/></label>
+   </>}
+   <label className="function-field">截止時間（暫定明天，可修改）<input type="datetime-local" value={deadline} onChange={e=>setDeadline(e.target.value)} disabled={!!pending||busy||!online}/></label>
+   {!capability&&!catalogError&&<p role="status">等待可用執行能力…</p>}
+   <button type="button" disabled={!online||!!pending||busy||!capability||!!catalogError} onClick={create}>確認建立聊天衍生功能</button>
+   </>}
   </div>}
   {catalog.instances.length===0&&!catalogError&&<p className="small">群組還沒有共享功能。</p>}
   <div className="function-list">{catalog.instances.map(i=><button type="button" key={i.id} className="secondary" aria-pressed={selected===i.id} disabled={!!pending||busy||!online} onClick={()=>choose(i.id)}>{i.title} · v{i.revision}{i.status==='revoked'?'（已撤銷）':''}</button>)}</div>

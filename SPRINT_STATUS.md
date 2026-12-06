@@ -64,3 +64,8 @@
 - CI 47607522414：Registry 隔離 SQL PASS；工廠兩個測試 RUNTIME_FORBIDDEN，原因為測試器第二位成員 join 遺漏 actor；修正測試器（Runtime 不改），另強化 service_role 直接表 ACL、C 的官方 A2UI schema 檢查。候選 C 為本對話手動模型生成，仍需驗證與 Founder 批准，未發布。
 
 - CI 47607672625：43 項單元測試及 Registry SQL 通過；typecheck TS2339（callback 中 union 縮窄），保留已縮窄 divisor 常數後重跑，未改計算。
+
+## Chat-derived 修正（候選）
+- Founder 回報雙帳號註冊、邀請、互傳成功；A/B 卡片不可見。線上 log 144 POST 200、2 POST 403，現有 catalog 每群組可回兩模板；未證明前端卡片正常。原 UX 只把聊天建議導向模板選單，與 Founder 的聊天衍生目標有落差。
+- PR #10 工廠/Registry CI 47607802832 PASS 已合併 main 79e982a；尚未套用 Registry migration 或發布 C。
+- 新增 chat-draft：每則訊息直接手動衍生，最近五則本地建議，抽取活動名稱/費用/人數或單項競賽/係數，必要參數不猜測；確認才以 create_derived 建立具有自己標題與初始 config 的單一實例。底層 A/B 是安全 capability，不再是主要選單。server 驗證、SQL 僅允許 base program/UI 規則；原 Registry 不變。未知玩法顯示未支援（尚無 APP 內批次送審），不假裝可任意生成。CI/正式 SQL/Edge/PWA 更新待完成。

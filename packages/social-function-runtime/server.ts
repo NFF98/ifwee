@@ -52,7 +52,7 @@ export async function handleRuntimeRequest(req:Request,deps:RuntimeDependencies)
    const found=catalog.templates.find(v=>v.id===versionId);if(!found)return err('NOT_FOUND');
    const base=validateTemplate(found.spec);
    if(('metrics' in base.config)!==Object.hasOwn(body.config,'metrics'))return err('INVALID_INPUT');
-   const spec=validateTemplate({...base,title:body.title.trim(),config:body.config,ui:base.ui.map(u=>u.type==='title'?{...u,label:body.title as string}:u.type==='metric_form'?{...u,label:'申報自己的紀錄'}:u)});
+   const spec=validateTemplate({...base,title:body.title.trim(),config:body.config,ui:base.ui.map(u=>u.type==='title'?{...u,label:(body.title as string).trim()}:u.type==='metric_form'?{...u,label:'申報自己的紀錄'}:u)});
    return response({ok:true,data:await deps.rpc('ifwee_runtime_create_derived',{p_actor:actor,p_group:groupId,p_version:versionId,p_id:id,p_deadline_ms:body.deadline,p_spec:spec})});
   }
   if(body.action!=='get'&&body.action!=='command')return err('INVALID_INPUT');
