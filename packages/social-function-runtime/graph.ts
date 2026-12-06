@@ -15,7 +15,7 @@ type Entry={actor:string;value:number};
 type Logged={operationId:string;actor:string;fingerprint:string};
 export type GraphInstance={id:string;groupId:string;deadline:number;spec:GraphSpec;slots:Record<string,number>;revision:number;participants:string[];entries:Entry[];events:Logged[]};
 type Code='INVALID_INPUT'|'UNSUPPORTED_VERSION'|'FORBIDDEN'|'EXPIRED'|'REVOKED'|'OPERATION_CONFLICT'|'REVISION_CONFLICT'|'LIMIT_EXCEEDED'|'NOT_FOUND'|'INTERNAL_ERROR';
-class Reject extends Error{constructor(readonly code:Code){super(code);}}
+class Reject extends Error{readonly code:Code;constructor(code:Code){super(code);this.code=code;}}
 const fail=(code:Code):never=>{throw new Reject(code);};
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const integer=(x:unknown,min:number,max:number):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<=max;
