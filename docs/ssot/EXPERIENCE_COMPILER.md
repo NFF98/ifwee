@@ -43,3 +43,7 @@ DESIGN_INTELLIGENCE.md 具體定義 Information、Visual、Interaction、Layout 
 
 ## v0.5 正確性／客製化閘門（待審核）
 ADAPTIVE_FUNCTION_ENGINE.md 定義 typed slot、記憶來源/有效期、個人/群組/全球 scope、差異確認與三類批准。候選內容必須先通過此閘再生成正式體驗；已批准規則的合法參數客製不需 Founder 逐卡審；新規則仍需獨立驗證與人工批准。
+
+
+## v0.6 演算法實驗（待審核）
+DECISION_ALGORITHM_ARCHITECTURE.md 定義多候選、差異見證、約束解碼/驗證及品質閘門。低成本文字模型60條原始需求49/60正確，支援33/44；11漏辨識。4個選定情境32布局/40操作測試通過，未達正式 AC-20–23，不將論文方法的簡化原型冒充完整系統。

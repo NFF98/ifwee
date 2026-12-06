@@ -51,3 +51,7 @@ EXPERIENCE_QUALITY_GATE.md 定義不可補償的安全/語意/可達/可及性/�
 
 ## AC-22：自適應內容正確性與少問（提案，NOT RUN）
 依 ADAPTIVE_FUNCTION_ENGINE.md：30 組獨立首次/重用配對，建議重用中位必問欄位減少≥50%，無重大錯誤、未確認義務或跨群/跨人洩漏；正確結果與真實 Auth/RLS、雙帳號、確認失效及人類驗收。合成 probe 不能取代。
+
+
+## AC-23：自然語言至可操作功能（提案，NOT RUN）
+詳見 DECISION_ALGORITHM_ARCHITECTURE.md §4。≥100條獨立自然語言、≥3種未見合法組合，支援正確≥90%、直接匹配 precision≥95%、重大錯誤與未授權義務0；報澄清/拒絕/coverage，真正 Runtime/A2UI/雙帳號/真機及人類盲測；不以合成模型、手寫合約或局部 DOM 原型代替。

@@ -94,3 +94,7 @@ Founder 同意深入設計；新增 DESIGN_INTELLIGENCE.md，離線30個語意�
 
 ## Adaptive Function v0.5（P0 設計）
 PR #15 更新 ADAPTIVE_FUNCTION_ENGINE.md、AC-22、獨立 design-lab/adaptive-confirmation.mjs。30欄位＋3流程合成決策 probe PASS；首次3缺項/重用1缺項/最後僅可預覽，不能自動承諾。輸入人工構造、授權假設，未接聊天/真 Auth/DB/Runtime，不代表 AC-22 或真實詢問減量。無 APP/SQL/付費變更，待設計審核。
+
+
+## Decision Algorithms v0.6（隔離實驗）
+PR #15 新增 DECISION_ALGORITHM_ARCHITECTURE.md、AC-23。低成本字元 TF-IDF/logistic + 符號：62,396 bytes（僅模型）、290訓練/60校準/60測試，49/60正確，支援33/44，11澄清漏辨識、0/16反例錯配，4個事後選定情境32 DOM布局/40操作 PASS。DNS 阻擋下載預訓練模型；人工合成非獨立盲測，未接正式 Runtime/DB/A2UI，原始程式及結果 ZIP 另交付，hash 已記錄。Conditional GO，P0 設計待審，不改 APP/SQL/付費。
