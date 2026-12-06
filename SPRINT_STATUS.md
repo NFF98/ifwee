@@ -15,3 +15,9 @@
 - 真機、聊天、A2UI、Runtime、Batch AI 尚未完成。不得以瀏覽器未設定畫面或 JWT fixture 冒充實際登入。
 
 - 初次 [CI run 47584248626](https://github.com/NFF98/ifwee/actions/runs/47584248626)：隔離 PostgreSQL 六組 RLS/RPC 檢查 PASS；原有 18 項契約/算法、lint、typecheck、build 通過。Playwright 安裝因 ubuntu-latest 升為 26.04 不相容而 FAIL；修復為 Ubuntu 24.04 並提交實際 npm lockfile。最終結果須看修復後 CI。
+
+## Sprint 1 Day 2 — US-02（進行中）
+- 2026-12-06 核對 main 1399d50b 與 [Day 1 CI](https://github.com/NFF98/ifwee/actions/runs/47584393871)，bootstrap / postgres-rls 均 success。
+- 專用 Supabase munfefvnajownwgnupgl 已套用 20261206003515 messenger_foundation 與 20261206003920 restrict_rls_event_trigger_execute；實際 SQL 已同步 migration 歷史。四表 RLS 均啟用；ensure_rls event trigger 仍啟用，anon/authenticated 無 EXECUTE；Security Advisor 僅剩 invites 無 policy（刻意拒絕）。
+- 新訊息 SQL、ACK、游標、私人通知及隔離 SQL 測試已提交候選分支；CI 結果與實際 migration 尚待核對，非真 Auth 或 WebSocket 驗收。
+- Hosting、AC-01/02/03/10/11/12/13/14 真實產品驗收仍未完成。下一步：聊天 UI、Local Intent Engine、CI、實際部署及雙帳號測試。
