@@ -21,6 +21,16 @@ jobs:
       - run: npm ci
       - run: python -m pip install -r requirements-dev.txt
       - run: npm run check
+      - name: Independent batch candidate validation (no publishing)
+        run: |
+          python scripts/validate-batch-schema.py batches/function-c.raw.json
+          node --experimental-strip-types scripts/validate-batch.mjs batches/function-c.raw.json --savings > batch-review.json
+          node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync("batch-review.json","utf8"));r.independentSchema="PASS";fs.writeFileSync("batch-review.json",JSON.stringify(r,null,2));console.log("Candidate source SHA256",r.sourceSha256);console.log("Review status",r.status);console.log("Fixed tests",r.checks);console.log("Savings",r.savings)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: batch-review
+          path: batch-review.json
+          retention-days: 30
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
   postgres-rls:
@@ -46,7 +56,8 @@ jobs:
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < tests/integration/realtime-fixture.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/messenger-messages.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/runtime-persistence.sql
-          cat tests/integration/group-rls.sql tests/integration/messages-rls.sql tests/integration/runtime-persistence.sql | docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/batch-registry.sql
+          cat tests/integration/group-rls.sql tests/integration/messages-rls.sql tests/integration/runtime-persistence.sql tests/integration/batch-registry.sql | docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test
 
   pages-build:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
