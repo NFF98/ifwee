@@ -25,6 +25,7 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose}:{gro
  const [formEpoch,setFormEpoch]=useState(0);
  const syncRef=useRef<()=>void>(()=>{});
  const lock=useRef(false);
+ const seenInstances=useRef(new Set<string>());
  const mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  // 同一 group channel 的 revision-only 通知只觸發權威 GET；離線/失權時停止操作。
@@ -41,6 +42,10 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose}:{gro
      try{
       const c=await runtimeApi.catalog(groupId);
       if(!active)return;
+      const newCard=c.instances.find(i=>i.status!=='revoked'&&!seenInstances.current.has(i.id));
+      for(const i of c.instances)seenInstances.current.add(i.id);
+      // 初次/新共享實例可直接看見；只讀取，永不代替本人操作或重開已關閉的舊卡。
+      if(newCard&&!selected&&!lock.current){setSelected(newCard.id);setSnapshot(null);setFresh(false);}
       setCatalog(c);setCatalogError('');
      }catch(e){
       if(!active)return;setCatalogError(runtimeError(e));setFresh(false);
@@ -92,7 +97,7 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose}:{gro
   if(!draft)return;
   const id=capability?.id;
   const ms=new Date(deadline).getTime();
-  if(!id||!Number.isSafeInteger(ms)||ms<=Date.now()){setActionError('請選擇功能及未來的截止時間。');return;}
+  if(!id||!Number.isSafeInteger(ms)||ms<=Date.now()){setActionError('請確認網路及未來的截止時間。');return;}
   try{const data=draftConfig(draft);const p:Pending={kind:'create',request:{groupId,templateVersionId:id,instanceId:crypto.randomUUID(),deadline:ms,...data}};setPending(p);void transmit(p);}catch{setActionError('請確認所有必要參數，系統不會自行補猜費用、人數或計分。');}
  }
  function act(action:unknown){
@@ -106,7 +111,7 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose}:{gro
  let wire:unknown=null;
  if(snapshot){try{wire=adaptSurface(snapshot.id,snapshot.template,snapshot.projection,snapshot.myCondition,{canConfigure:snapshot.ownerId===userId});}catch{/* safe fallback */}}
  return <section className="function-cards" aria-label="共享功能">
-  <div className="section-head"><h3>共享功能</h3><button className="text-button" disabled={!online} onClick={()=>syncRef.current()}>更新功能</button></div>
+  <div className="section-head"><h3>共享功能（{catalog.instances.length}）</h3><button className="text-button" disabled={!online} onClick={()=>syncRef.current()}>更新功能</button></div>
   {catalogError&&<p className="warning" role="alert">{catalogError}</p>}
   {source&&<div className="notice function-create">
    <div className="section-head"><h3>從聊天建立功能</h3><button className="text-button" disabled={!!pending||busy} onClick={onClose}>關閉預覽</button></div>

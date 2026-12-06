@@ -7,11 +7,15 @@ const nouns=[['羽球','羽球|羽毛球|バドミントン'],['網球','網球|
 const metrics=[['省錢','省錢|節省金額|節約','日圓','1000000'],['步數','步數|走路|歩数','步','100000'],['閱讀','閱讀|讀書|看書|読書','頁','10000'],['跑步','跑步|ランニング','分鐘','1440'],['游泳','游泳|水泳','分鐘','1440'],['重訓','重訓|筋トレ','分鐘','1440'],['運動','運動|スポーツ','分鐘','1440']];
 export function deriveChatDraft(message:string,manual=false):ChatDraft|null{
  const s=message.normalize('NFKC').trim();
- if(!s||s.length>4000||(!manual&&neg.test(s)))return null;
+ if(!s||s.length>4000||neg.test(s))return null;
  const group=/一起|大家|揪|約|要不要|有人|誰想|我們|来|來|报名|報名|参加|參加|一緒|みんな|募集|行こう|しよう|どうですか|ませんか|競おう/;
  const contest=/比誰|比賽|競賽|挑戰|計分|積分|排名|勝負|競争|競い|チャレンジ|ポイント|ランキング/;
  const when=/週末|星期|禮拜|下週|今天|明天|幾點|場地|人數|預算|費用|周末|今週|来週|明日|今日|日曜|土曜|何時|人数|予算|会場|聚餐/;
- const m=metrics.find(x=>new RegExp(x[1]!).test(s));
+ const matched=metrics.filter(x=>new RegExp(x[1]!).test(s));
+ const specific=matched.filter(x=>x[0]!=='運動');
+ // 不把複合競賽悄悄壓成單項，未知規則交給批次審核。
+ if(contest.test(s)&&specific.length>1)return null;
+ const m=specific[0]||matched[0];
  if(m&&contest.test(s)&&(manual||group.test(s))){
   const weight=s.match(/(?:每(?:一|1)?(?:分鐘|分|日圓|円|步|頁)|算)\s*(\d+(?:\.5)?)\s*(?:分|倍)/)?.[1]||'';
   return {kind:'challenge',title:m[0]+'挑戰',metricLabel:m[0],metricUnit:m[2]!,maxValue:m[3]!,pointsPerUnit:weight};

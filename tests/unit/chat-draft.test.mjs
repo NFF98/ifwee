@@ -15,3 +15,8 @@ test('低信心、否定與引用不觸發，手動也不假造未知能力',()=
  for(const s of ['週末不要一起打網球','只是說「大家一起打羽球」','晚安','大家一起自動購買股票'])assert.equal(deriveChatDraft(s),null);
  assert.equal(deriveChatDraft('幫我完成銀行轉帳',true),null);
 });
+
+test('不把多項規則偷偷轉成單項，也不把否定變成草稿',()=>{
+ assert.equal(deriveChatDraft('大家來比跑步和游泳的積分'),null);
+ assert.equal(deriveChatDraft('週末不要一起打網球',true),null);
+});

@@ -69,3 +69,5 @@
 - Founder 回報雙帳號註冊、邀請、互傳成功；A/B 卡片不可見。線上 log 144 POST 200、2 POST 403，現有 catalog 每群組可回兩模板；未證明前端卡片正常。原 UX 只把聊天建議導向模板選單，與 Founder 的聊天衍生目標有落差。
 - PR #10 工廠/Registry CI 47607802832 PASS 已合併 main 79e982a；尚未套用 Registry migration 或發布 C。
 - 新增 chat-draft：每則訊息直接手動衍生，最近五則本地建議，抽取活動名稱/費用/人數或單項競賽/係數，必要參數不猜測；確認才以 create_derived 建立具有自己標題與初始 config 的單一實例。底層 A/B 是安全 capability，不再是主要選單。server 驗證、SQL 僅允許 base program/UI 規則；原 Registry 不變。未知玩法顯示未支援（尚無 APP 內批次送審），不假裝可任意生成。CI/正式 SQL/Edge/PWA 更新待完成。
+
+- 進一步查詢：2 個帳號、2 個群組、3 則訊息、2 個實例（活動 revision 2 collecting；競賽 revision 1 accepting_entries），證明曾建立和操作，不證明雙方 UI 或完整驗收。新增共享卡片計數與首次/新實例自動顯示（僅讀取）；複合/否定聊天不硬套單項。PR #11 待全綠與 staging 部署。
