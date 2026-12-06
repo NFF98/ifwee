@@ -86,9 +86,10 @@ export function adaptSurface(surfaceId:string,input:unknown,p:Projection,myCondi
   const config=p.config;
   section('card-rules',()=>{text('計分規則','h3');for(const m of config.metrics)text(m.label+'：每單位 '+(m.weight/config.displayDivisor)+' '+config.displayUnit+'，單筆上限 '+m.maxValue);});
  }
- if(plan.showSettings&&'totalCost' in p.config)section('card-settings',()=>{
+ const settingsConfig=p.config;
+ if(plan.showSettings&&'totalCost' in settingsConfig)section('card-settings',()=>{
   text('修改費用或人數可能使已確認方案失效。','caption');
-  model.configDraft={totalCost:String(p.config.totalCost),minParticipants:String(p.config.minParticipants),maxParticipants:String(p.config.maxParticipants)};
+  model.configDraft={totalCost:String(settingsConfig.totalCost),minParticipants:String(settingsConfig.minParticipants),maxParticipants:String(settingsConfig.maxParticipants)};
   field('總費用（日圓）','/configDraft/totalCost','number');
   field('活動最低人數','/configDraft/minParticipants','number');
   field('活動最高人數','/configDraft/maxParticipants','number');
