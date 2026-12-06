@@ -39,3 +39,19 @@ do $$ begin
 end $$;
 reset role;
 \echo PASS anon RPC denied
+-- 重新邀請第二帳號，測同群組互傳及序號由不同作者共用。
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select public.ifwee_create_invite(current_setting('ifwee.test.group')::uuid,24) as second_invite \gset
+select set_config('ifwee.test.second_token',(:'second_invite'::jsonb->>'token'),false);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+select public.ifwee_redeem_invite(current_setting('ifwee.test.second_token'));
+do $$ declare g uuid:=current_setting('ifwee.test.group')::uuid; begin
+ if (select count(*) from public.messages)<>2 then raise exception 'member read';end if;
+ if public.ifwee_send_message(g,'10000000-0000-4000-8000-000000000001','第二位作者')->>'seq'<>'3' then raise exception 'group sequence';end if;
+ if (select count(*) from realtime.messages)<>3 then raise exception 'member notification policy';end if;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $$ begin if (select count(*) from public.messages)<>3 then raise exception 'owner catchup';end if;end $$;
+reset role;
+\echo PASS two members exchange using shared sequence

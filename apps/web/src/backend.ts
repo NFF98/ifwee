@@ -15,6 +15,8 @@ export interface InvitePreview {id:string;name:string}
 export function readableError(e:unknown):string {
   const m=typeof e==='object'&&e!==null&&'message' in e?String(e.message):'';
   if(m.includes('INVITE_INVALID'))return '邀請無效、已過期或已撤銷。';
+  if(m.includes('OPERATION_CONFLICT'))return '訊息識別碼與既有內容衝突，請勿修改重試內容。';
+  if(m.includes('INVALID_INPUT'))return '請確認輸入內容及長度。';
   if(m.includes('FORBIDDEN'))return '你沒有執行此操作的權限。';
   if(m.includes('OWNER_CANNOT_LEAVE'))return '群組建立者暫時不能直接離開。';
   if(m.includes('LIMIT_EXCEEDED'))return '有效邀請已達上限，請先撤銷舊邀請。';
@@ -41,4 +43,12 @@ export const groupApi={
   redeem:(token:string)=>rpc<string>('ifwee_redeem_invite',{p_token:token}),
   revoke:(id:string)=>rpc<void>('ifwee_revoke_invite',{p_invite_id:id}),
   leave:(id:string)=>rpc<void>('ifwee_leave_group',{p_group_id:id})
+};
+
+export interface Message {id:string;group_id:string;author_id:string;client_message_id:string;seq:number;body:string;created_at:string}
+export interface MessagePage {messages:Message[];nextCursor:number;hasMore:boolean}
+export interface MessageAck {messageId:string;seq:number;createdAt:string}
+export const messageApi={
+  send:(groupId:string,clientMessageId:string,body:string)=>rpc<MessageAck>('ifwee_send_message',{p_group_id:groupId,p_client_message_id:clientMessageId,p_body:body}),
+  list:(groupId:string,afterSeq:number)=>rpc<MessagePage>('ifwee_list_messages',{p_group_id:groupId,p_after_seq:afterSeq,p_limit:100})
 };

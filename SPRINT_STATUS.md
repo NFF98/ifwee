@@ -21,3 +21,4 @@
 - 專用 Supabase munfefvnajownwgnupgl 已套用 20261206003515 messenger_foundation 與 20261206003920 restrict_rls_event_trigger_execute；實際 SQL 已同步 migration 歷史。四表 RLS 均啟用；ensure_rls event trigger 仍啟用，anon/authenticated 無 EXECUTE；Security Advisor 僅剩 invites 無 policy（刻意拒絕）。
 - 新訊息 SQL、ACK、游標、私人通知及隔離 SQL 測試已提交候選分支；CI 結果與實際 migration 尚待核對，非真 Auth 或 WebSocket 驗收。
 - Hosting、AC-01/02/03/10/11/12/13/14 真實產品驗收仍未完成。下一步：聊天 UI、Local Intent Engine、CI、實際部署及雙帳號測試。
+- 聊天 UI、記憶體待送、相同 ID 重試、私人訂閱/游標補回與繁中/日文本地建議已提交候選分支；功能入口明示 Runtime 未開放。意圖 smoke 測試非獨立 100 則 AC-11 評估，真實 WebSocket、斷線、並行及雙帳號瀏覽器驗收未完成。
