@@ -4,6 +4,7 @@ import {validateTemplate} from '../../../packages/social-function-runtime/runtim
 export type Catalog={templates:{id:string;spec:Template}[];instances:{id:string;title:string;revision:number;deadline:string;status:string}[]};
 export type Snapshot={id:string;groupId:string;ownerId:string;deadline:number;template:Template;projection:Projection;myCondition:{intent:string;maxCost?:number;minParticipants?:number;requiredMemberId?:string;requiredRole?:string}|null};
 export type CreateRequest={groupId:string;templateVersionId:string;instanceId:string;deadline:number};
+export type BatchJob={id:string;description:string;status:'queued'|'running'|'needs_review'|'failed'|'rejected'|'published';createdAt:string;candidate:Template|null;templateVersionId:string|null};
 export type DerivedRequest=CreateRequest&{title:string;config:Template['config']};
 export class RuntimeError extends Error{code:string;definite:boolean;constructor(code:string,definite=false){super(code);this.code=code;this.definite=definite;}}
 const known=new Set(['INVALID_INPUT','UNAUTHENTICATED','FORBIDDEN','NOT_FOUND','REVISION_CONFLICT','OPERATION_CONFLICT','EXPIRED','TEMPLATE_REVOKED','UNSUPPORTED_EVENT','UNSUPPORTED_VERSION','LIMIT_EXCEEDED','RATE_LIMITED','INTERNAL_ERROR']);
@@ -23,6 +24,8 @@ async function request<T>(body:Record<string,unknown>):Promise<T>{
  return (body.action==='command'?result:result.data) as T;
 }
 export const runtimeApi={
+ batchList:(groupId:string)=>request<BatchJob[]>({action:'batch_list',groupId}),
+ batchSubmit:(p:{groupId:string;requestId:string;description:string;consent:true})=>request<{requestId:string;status:BatchJob['status']}>({action:'batch_submit',...p}),
  async catalog(groupId:string){const data=await request<Catalog>({action:'catalog',groupId});return {...data,templates:data.templates.flatMap(t=>{try{return[{...t,spec:validateTemplate(t.spec)}];}catch{return[];}})};},
  createDerived:(p:DerivedRequest)=>request<{instanceId:string;revision:number}>({action:'create_derived',...p}),
  create:(p:CreateRequest)=>request<{instanceId:string;revision:number}>({action:'create',...p}),
