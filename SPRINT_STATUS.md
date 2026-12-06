@@ -32,3 +32,4 @@
 
 ## Sprint 1 Day 3 — US-04 / 共用 Runtime（進行中）
 - 先建立實際 Runtime 單元測試，非參考算法或正式部署。目標：相同事件入口、版本/角色/輸入/重放/修訂安全、私人條件投影、A/B 通用性。A2UI、資料庫 CAS、真機仍待完成。
+- 已提交純 TypeScript Runtime（真實可執行轉移核心，非原先 reference-primitives）：template/command schema、原語事件入口、權限、重放、revision、私人條件/公開投影、活動求解與 metric 計分。已新增 Runtime 型別及 lint 閘門與單元測試。CI 待驗證；未接入 DB/CAS/Auth/A2UI，不得宣稱產品 AC PASS。

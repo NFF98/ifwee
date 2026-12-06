@@ -29,6 +29,15 @@ function bounded(value:unknown):boolean{
 // 僅解釋 repository 目前機器契約使用的 JSON Schema 關鍵字；其他關鍵字安全拒絕。
 // 不是任意 JSON Schema 的通用驗證器。schema 本身由程式固定匯入，模板無法提供 schema。
 const keywords=new Set(['$schema','title','type','const','enum','properties','required','additionalProperties','minProperties','minItems','maxItems','items','minLength','maxLength','pattern','format','minimum','maximum','oneOf','anyOf','allOf','not','if','then','else']);
+function supportedSchema(schema:unknown):boolean{
+ if(!record(schema)||Object.keys(schema).some(k=>!keywords.has(k)))return false;
+ if(schema.type!==undefined&&!['object','array','string','integer'].includes(String(schema.type)))return false;
+ if(schema.format!==undefined&&schema.format!=='uuid')return false;
+ if(schema.properties!==undefined&&(!record(schema.properties)||!Object.values(schema.properties).every(supportedSchema)))return false;
+ for(const k of ['items','not','if','then','else'])if(schema[k]!==undefined&&!supportedSchema(schema[k]))return false;
+ for(const k of ['allOf','anyOf','oneOf'])if(schema[k]!==undefined&&(!Array.isArray(schema[k])||!(schema[k] as unknown[]).every(supportedSchema)))return false;
+ return true;
+}
 function matches(schema:unknown,value:unknown):boolean{
  if(!record(schema)||Object.keys(schema).some(k=>!keywords.has(k)))return false;
  if(schema.type==='object'&&!record(value))return false;
@@ -101,7 +110,7 @@ const metric=(c:Config):c is MetricConfig=>'metrics' in c;
 export function validateTemplate(input:unknown):Template{
  if(!bounded(input))return fail('LIMIT_EXCEEDED');
  if(record(input)&&(input.runtimeVersion!=='0.1'||input.schemaVersion!=='0.1'))return fail('UNSUPPORTED_VERSION');
- if(!matches(templateSchema,input))return fail('INVALID_INPUT');
+ if(!supportedSchema(templateSchema)||!matches(templateSchema,input))return fail('INVALID_INPUT');
  const t=input as Template;
  if(activity(t.config)&&t.config.minParticipants>t.config.maxParticipants)return fail('INVALID_INPUT');
  if(metric(t.config)&&new Set(t.config.metrics.map(m=>m.key)).size!==t.config.metrics.length)return fail('INVALID_INPUT');
@@ -147,7 +156,7 @@ function solve(s:Instance,ctx:AuthContext):Solution|null{
 }
 type Execution={s:Instance;before:Instance;ctx:AuthContext;command:Command;totals:Map<string,number>};
 const primitives:Record<Primitive,(e:Execution)=>void>={
- join:({s,ctx})=>{if(!s.participants.includes(ctx.actor))s.participants.push(ctx.actor);s.participants.sort(cmp);},
+ join:({s,ctx})=>{if(!s.participants.includes(ctx.actor)){if(s.participants.length>=12)return fail('LIMIT_EXCEEDED');s.participants.push(ctx.actor);}s.participants.sort(cmp);},
  append_metric:({s,ctx,command})=>{
   const c=s.config;if(!metric(c))return fail('UNSUPPORTED_EVENT');
   if(!s.participants.includes(ctx.actor))return fail('FORBIDDEN');
@@ -171,9 +180,10 @@ const primitives:Record<Primitive,(e:Execution)=>void>={
   const v=command.payload as Condition;
   if(v.requiredMemberId&&!ctx.members.some(m=>m.id===v.requiredMemberId))return fail('INVALID_INPUT');
   if(v.intent!=='conditional'&&Object.keys(v).length!==1)return fail('INVALID_INPUT');
+  if(!Object.hasOwn(s.conditions,ctx.actor)&&Object.keys(s.conditions).length>=12)return fail('LIMIT_EXCEEDED');
   s.conditions[ctx.actor]=structuredClone(v);
  },
- decline:({s,ctx})=>{s.conditions[ctx.actor]={intent:'decline'};},
+ decline:({s,ctx})=>{if(!Object.hasOwn(s.conditions,ctx.actor)&&Object.keys(s.conditions).length>=12)return fail('LIMIT_EXCEEDED');s.conditions[ctx.actor]={intent:'decline'};},
  configure:({s,ctx,command})=>{
   if(ctx.actor!==s.ownerId)return fail('FORBIDDEN');
   const c=command.payload as ActivityConfig;
@@ -197,7 +207,8 @@ export function execute(state:Instance,ctx:AuthContext,input:unknown):{state:Ins
  const operationId=record(input)&&uuid(input.operationId)?input.operationId:undefined;
  try{
   authorize(state,ctx);
-  if(!bounded(input)||!matches(commandSchema,input))return fail('INVALID_INPUT');
+  validateTemplate(state.template);
+  if(!supportedSchema(commandSchema)||!bounded(input)||!matches(commandSchema,input))return fail('INVALID_INPUT');
   const command=input as Command;
   if(command.instanceId!==state.id)return fail('NOT_FOUND');
   const fingerprint=canonical(command);

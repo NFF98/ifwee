@@ -14,7 +14,7 @@
     "build": "vite build --config apps/web/vite.config.ts",
     "preview": "vite preview --config apps/web/vite.config.ts",
     "typecheck": "tsc -p apps/web/tsconfig.json --noEmit && tsc -p tsconfig.runtime.json",
-    "lint": "eslint apps/web/src",
+    "lint": "eslint apps/web/src packages/social-function-runtime",
     "e2e": "playwright test"
   },
   "dependencies": {
