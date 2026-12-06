@@ -4,6 +4,7 @@ import { backend, groupApi, readableError, type Group, type Invitation, type Inv
 
 import {Chat,type PendingMessage} from './Chat';
 
+const appHome=()=>new URL(import.meta.env.BASE_URL,location.origin).href;
 const tokenPattern=/^[a-f0-9]{64}$/;
 function takeInvite():string {
   const fragment=new URLSearchParams(location.hash.slice(1)).get('invite');
@@ -50,7 +51,7 @@ function Auth({pending,online}:{pending:boolean;online:boolean}){
   async function submit(e:FormEvent){
     e.preventDefault();if(!backend||busy||!online)return;setBusy(true);setMessage('');
     try{
-      const res=signup?await backend.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:location.origin+'/'}}):await backend.auth.signInWithPassword({email:email.trim(),password});
+      const res=signup?await backend.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:appHome()}}):await backend.auth.signInWithPassword({email:email.trim(),password});
       if(res.error)throw res.error;
       if(signup&&!res.data.session)setMessage('若註冊成功，請依電子郵件指示驗證後登入。');
     }catch(err){setMessage(readableError(err));}finally{setBusy(false);setPassword('');}
@@ -73,7 +74,7 @@ function Workspace({session,token,clearInvite,online,notify}:{session:Session;to
   async function reload(){setGroups(await groupApi.list());setLoaded(true);}
   async function run(fn:()=>Promise<void>){if(busy||!online)return;setBusy(true);setError('');notify('');try{await fn();}catch(e){setError(readableError(e));}finally{setBusy(false);}}
   const group=groups.find(g=>g.id===selected);
-  const link=invite?location.origin+'/#invite='+invite.token:'';
+  const link=invite?appHome()+'#invite='+invite.token:'';
   return <><div className="workspace-head"><div><span className="eyebrow">你的空間</span><h1>群組</h1></div><button className="secondary" disabled={busy} onClick={()=>void run(async()=>{if(Object.values(outbox).some(Boolean)&&!window.confirm('仍有未確認的訊息，登出會清除本地待送資料。確定登出？'))return;const r=await backend!.auth.signOut();if(r.error)throw r.error;clearInvite();notify('已登出。');})}>登出</button></div>
   {token&&<section className="panel"><h2>朋友的邀請</h2>{preview?<><p>加入「{preview.name}」？你可以自行決定。</p><button disabled={busy||!online} onClick={()=>void run(async()=>{const id=await groupApi.redeem(token);clearInvite();await reload();setSelected(id);notify('已加入群組。');})}>確認加入</button></>:<p role="status">{previewError||'正在確認邀請…'}</p>}<button className="text-button" disabled={busy} onClick={clearInvite}>略過邀請</button></section>}
   <section className="panel"><h2>建立新群組</h2><form className="inline" onSubmit={e=>{e.preventDefault();void run(async()=>{const id=await groupApi.create(name.trim());setName('');await reload();setSelected(id);setInvite(null);notify('群組已建立。');});}}><label className="sr-only" htmlFor="group-name">群組名稱</label><input id="group-name" placeholder="例如：週末羽球" value={name} maxLength={80} required onChange={e=>setName(e.target.value)}/><button disabled={busy||!online||!name.trim()}>建立</button></form></section>

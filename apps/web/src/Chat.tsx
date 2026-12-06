@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {backend,messageApi,readableError,type Message} from './backend';
 import {detectIntent,type Intent} from './intent';
+import {FunctionCards} from './FunctionCards';
 
 export interface PendingMessage {id:string;body:string}
 const labels:Record<Intent,string>={activity:'條件式活動',challenge:'朋友運動挑戰'};
@@ -16,6 +17,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  const [dismissed,setDismissed]=useState('');
  const [manual,setManual]=useState(false);
  const [choice,setChoice]=useState<Intent|null>(null);
+ const [functionSignal,setFunctionSignal]=useState(0);
  const cursor=useRef(0);
  const syncRef=useRef<()=>void>(()=>{});
  const sendLock=useRef(false);
@@ -52,10 +54,11 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   syncRef.current=()=>void sync();
   const channel=client.channel('group:'+groupId,{config:{private:true}})
    .on('broadcast',{event:'message'},()=>void sync())
+   .on('broadcast',{event:'function'},()=>{if(alive)setFunctionSignal(n=>n+1);})
    .subscribe(status=>{
     if(!alive)return;
     setConnected(status==='SUBSCRIBED');
-    if(status==='SUBSCRIBED')void sync();
+    if(status==='SUBSCRIBED'){void sync();setFunctionSignal(n=>n+1);}
    });
   void sync();
   const timer=window.setInterval(()=>void sync(),15000);
@@ -94,6 +97,6 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   <p className="small">成功存入伺服器不代表已讀。未送訊息暫存在本次登入的記憶體，重新整理或登出會清除。</p>
   {suggested&&<div className="notice"><p>建議：{labels[suggested]}</p><button onClick={()=>{setChoice(suggested);setManual(true);}}>查看功能</button><button className="text-button" onClick={()=>setDismissed(last!.id)}>忽略</button></div>}
   <div className="section-head"><button className="secondary" onClick={()=>{setChoice(null);setManual(!manual);}}>功能入口</button><label><input className="intent-toggle" type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> 本地建議</label></div>
-  {manual&&<div className="notice"><p>功能入口（Runtime 尚未開放，現在不會建立共享卡片）</p>{(Object.keys(labels) as Intent[]).map(x=><button key={x} className="secondary" onClick={()=>setChoice(x)}>{labels[x]}</button>)}{choice&&<p>已選擇：{labels[choice]}。待共用 Runtime 啟用後才可建立。</p>}</div>}
+  <FunctionCards groupId={groupId} userId={userId} online={online} signal={functionSignal} manual={manual} suggestion={choice}/>
  </section>;
 }

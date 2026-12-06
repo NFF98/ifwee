@@ -8,7 +8,7 @@ type MyCondition={intent:string;maxCost?:number;minParticipants?:number;required
 type EventName=Command['eventType'];
 const binding=(path:string)=>({path});
 const statusLabels:Record<string,string>={collecting:'等待本人表態',feasible:'可行，尚待確認',confirmed:'已確認方案',expired:'已截止',accepting_entries:'自我申報中'};
-export function adaptSurface(surfaceId:string,input:unknown,p:Projection,myCondition:MyCondition|null=null){
+export function adaptSurface(surfaceId:string,input:unknown,p:Projection,myCondition:MyCondition|null=null,options:{canConfigure?:boolean}={}){
  const t=validateTemplate(input);
  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(surfaceId))throw new Error('INVALID_INPUT');
  if(p.title!==t.title)throw new Error('INVALID_INPUT');
@@ -34,13 +34,14 @@ export function adaptSurface(surfaceId:string,input:unknown,p:Projection,myCondi
   add({component:'ChoicePicker',label,variant:'mutuallyExclusive',options,value:binding(path)});
  }
  const stringValue=(x:number|string|undefined)=>x===undefined?'':String(x);
+ text(statusLabels[p.status]??'功能狀態未知','caption');
  for(const u of t.ui){
   switch(u.type){
    case 'title':text(u.label,'h2');break;
    case 'status':text(statusLabels[p.status]??'功能狀態未知');break;
    case 'solution':{
     text(u.label,'h3');
-    text(p.solution?'可行 '+p.solution.ids.length+' 人；待本人確認。':'目前沒有可行方案。');
+    text(p.solution?'可行 '+p.solution.ids.length+' 人；'+(p.status==='confirmed'?'已確認':'待本人確認')+'。':'目前沒有可行方案。');
     if(p.solution)for(const id of p.solution.ids)text('成員 '+id.slice(-6)+' · '+p.solution.costs[id]+' 日圓');
     text('已確認 '+p.confirmed.length+' 人。');
     break;
@@ -79,6 +80,14 @@ export function adaptSurface(surfaceId:string,input:unknown,p:Projection,myCondi
    default:throw new Error('UNSUPPORTED_COMPONENT');
   }
  }
+ if(options.canConfigure&&'totalCost' in p.config&&Object.hasOwn(t.program,'configure_activity')){
+  text('主辦者設定','h3');text('修改費用或人數將使舊方案確認失效。','caption');
+  model.configDraft={totalCost:String(p.config.totalCost),minParticipants:String(p.config.minParticipants),maxParticipants:String(p.config.maxParticipants)};
+  field('總費用（日圓）','/configDraft/totalCost','number');
+  field('活動最低人數','/configDraft/minParticipants','number');
+  field('活動最高人數','/configDraft/maxParticipants','number');
+  button('更新活動設定','configure_activity',{totalCost:binding('/configDraft/totalCost'),minParticipants:binding('/configDraft/minParticipants'),maxParticipants:binding('/configDraft/maxParticipants')});
+ }
  return [
   {version:'v0.9.1',createSurface:{surfaceId,catalogId:CATALOG,sendDataModel:false}},
   {version:'v0.9.1',updateComponents:{surfaceId,components:[{id:'root',component:'Column',children},...components]}},
@@ -107,6 +116,7 @@ export function commandFromAction(input:unknown,meta:{instanceId:string;expected
   case 'join_function':case 'decline':case 'request_solve':keys(c,[]);break;
   case 'confirm_revision':keys(c,['proposalRevision']);payload={proposalRevision:number(c.proposalRevision)};break;
   case 'submit_entry':keys(c,['metricKey','value']);payload={metricKey:one(c.metricKey),value:number(c.value)};break;
+  case 'configure_activity':keys(c,['totalCost','minParticipants','maxParticipants']);payload={totalCost:number(c.totalCost),minParticipants:number(c.minParticipants),maxParticipants:number(c.maxParticipants)};break;
   case 'save_my_condition':{
    keys(c,['intent','maxCost','minParticipants','requiredMemberId','requiredRole']);
    const intent=one(c.intent);if(!['accept','decline','conditional'].includes(intent))throw new Error('INVALID_INPUT');

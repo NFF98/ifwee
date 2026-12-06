@@ -29,3 +29,6 @@ open_action、save_my_condition、request_solve、confirm_revision、decline、c
 
 ## Sprint 1 Day 3 Adapter 候選
 依官方 v0.9.1 commit aaf3b14ece0688a1818bd968cf2991ed85899d8e 的 server-to-client/common/basic catalog schema，catalogId 固定 https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json（官方 URI 沿用 v0_9）。已加入固定版本 Apache-2.0 schema 與離線驗證測試；packages/a2ui-adapter/adapter.ts 將 A/B template UI 和安全投影轉成三種 wire message；表單 action 轉型後仍必須交由 Runtime 驗權。元件白名單 Column/Text/Button/ChoicePicker/TextField，禁止外部載入與 sendDataModel。含輸入的事件須經固定表單，初版顯式 button 僅 join/decline/request_solve/confirm；configure 的主辦者表單留後續。尚無 React renderer 或 DB handler，手機驗收 NOT RUN。
+
+## 共享功能卡片候選
+SafeSurface 解析固定 v0.9.1 wire，白名單 Column/Text/TextField/ChoicePicker/Button；拒絕額外屬性、遠端 catalog、函數、未知元件/路徑、重複/循環/孤立節點。React 只顯示純文字和受控輸入，事件透過 commandFromAction 及 Edge Runtime；主辦者配置表單也用同一 adapter。測試入口 apps/web/test-fixtures 僅 Vite dev server，不進 production build；Playwright 隔離測試使用真 adapter/renderer/runtime，沒有真 Auth/DB。正式手機及跨帳號尚未驗收。

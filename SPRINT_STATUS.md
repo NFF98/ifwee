@@ -45,3 +45,14 @@
 - [SQL 版 CI 47591461442](https://github.com/NFF98/ifwee/actions/runs/47591461442) 與 [Edge 版 CI 47591605649](https://github.com/NFF98/ifwee/actions/runs/47591605649) 全數 PASS；隔離 PostgreSQL 16 組（原 11＋新增 5）。Edge handler 使用替身 Auth/RPC 的測試不代表真實 HTTP。
 - 2026-12-06 專用 Supabase 套用 20261206010953 runtime_persistence；四表 RLS=true，anon/authenticated 無 SELECT/INSERT，四個 public runtime RPC anon/authenticated EXECUTE=false、service_role=true；A/B 內建版本 1 已 seed。Security Advisor 僅 5 項 RLS 無 policy INFO（四表及 invites 故意封鎖）；無額外警告。實際 migration 已同步。
 - Edge ifwee-runtime v1 已部署 ACTIVE，verify_jwt=true，source commit 03cd97bb，bundle SHA256 750122739f45c14a76c4c38cff884f0b54745861d8ccccde7a522b4ebded62a0；平台部署狀態非真實 HTTP 驗收。未配置 Hosting、真 Auth、跨帳號實例互動與 A2UI React Renderer，產品 AC 均不得報 PASS。下一步接前端 catalog/create/get/command、共用 renderer、同 group revision-only 補回與真機 UAT。
+
+- PR #7 已合併 main 0b466645；[最終 CI 47591816665](https://github.com/NFF98/ifwee/actions/runs/47591816665) PASS，專用 Edge v1 與四筆 migration 已核對。
+
+## Sprint 1 — 聊天室共享功能卡片（進行中）
+- 先加入 A2UI 安全 surface parser 與攻擊/動作測試；僅允許固定版本/元件、已知 path、有限樹及事件。未開放任意 renderer 或遠端載入。
+
+- Chat 實際接入 ifwee-runtime Edge 的 catalog/create/get/command；同一 private group channel 接 function 通知，GET 補回、focus/reconnect/15 秒保底。手動建立，截止時間可選；主辦者配置/本人條件/確認/競賽共用 SafeSurface。未知結果保留原 operation ID 手動重試，不自動重送。待確認操作僅本次卡片記憶體，切群/重新整理/登出會清除；新 revision 重設未送草稿且介面明示。隔離 renderer Playwright 測試已加入；真 Auth/HTTP/Realtime/真機尚未驗收，CI 待核對。尚無成員選擇器（指定成員用 ID），driver/host 授權 UI、持久 outbox、模板分享仍待完成。
+
+- CI 47595749931：4/6 Playwright PASS，兩個 A/B 操作測試於 select accessible name 精確定位逾時；SQL、npm check PASS。修正實際 ChoicePicker 的 aria-label，不修改測試預期，重新驗證。
+
+- Founder 已啟用 GitHub Pages（repository has_pages=true）。新增 main CI 成功後 Pages 部署工作、子路徑資源/邀請/登入回跳與隔離 PWA 路徑 Playwright。缺 repository variable VITE_SUPABASE_PUBLISHABLE_KEY 則部署安全停止；需 Founder 設定公開金鑰與 Supabase Auth 回跳。尚未上線。

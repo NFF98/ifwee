@@ -1,0 +1,133 @@
+import {useEffect,useRef,useState} from 'react';
+import {adaptSurface,commandFromAction} from '../../../packages/a2ui-adapter/adapter.ts';
+import type {Command} from '../../../packages/social-function-runtime/runtime.ts';
+import {runtimeApi,RuntimeError,runtimeError,type Catalog,type Snapshot,type CreateRequest} from './runtime-api';
+import {SafeSurface} from './SafeSurface';
+import type {Intent} from './intent';
+type Pending={kind:'create';request:CreateRequest}|{kind:'command';request:Command};
+const blank:Catalog={templates:[],instances:[]};
+const blocked=(e:unknown)=>e instanceof RuntimeError&&['FORBIDDEN','UNAUTHENTICATED','TEMPLATE_REVOKED','NOT_FOUND'].includes(e.code);
+function localDeadline(){const d=new Date(Date.now()+86400000);const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);}
+export function FunctionCards({groupId,userId,online,signal,manual,suggestion}:{groupId:string;userId:string;online:boolean;signal:number;manual:boolean;suggestion:Intent|null}){
+ const [catalog,setCatalog]=useState<Catalog>(blank);
+ const [selected,setSelected]=useState('');
+ const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
+ const [catalogError,setCatalogError]=useState('');
+ const [cardError,setCardError]=useState('');
+ const [actionError,setActionError]=useState('');
+ const [ack,setAck]=useState('');
+ const [deadline,setDeadline]=useState(localDeadline);
+ const [templateId,setTemplateId]=useState('');
+ const [pending,setPending]=useState<Pending|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [fresh,setFresh]=useState(false);
+ const [formEpoch,setFormEpoch]=useState(0);
+ const syncRef=useRef<()=>void>(()=>{});
+ const lock=useRef(false);
+ const mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+ // 同一 group channel 的 revision-only 通知只觸發權威 GET；離線/失權時停止操作。
+ useEffect(()=>{
+  if(!online){setFresh(false);return;}
+  let active=true,running=false,again=false;
+  async function sync(){
+   if(!active)return;
+   if(running){again=true;return;}
+   running=true;
+   try{
+    do{
+     again=false;
+     try{
+      const c=await runtimeApi.catalog(groupId);
+      if(!active)return;
+      setCatalog(c);setCatalogError('');
+     }catch(e){
+      if(!active)return;setCatalogError(runtimeError(e));setFresh(false);
+      if(blocked(e)){setCatalog(blank);setSnapshot(null);setSelected('');return;}
+     }
+     if(selected){
+      try{
+       const s=await runtimeApi.get(selected);
+       if(!active)return;
+       if(s.groupId!==groupId||s.id!==selected)throw new RuntimeError('FORBIDDEN',true);
+       setSnapshot(prev=>prev&&prev.id===s.id&&prev.projection.revision>s.projection.revision?prev:s);
+       setCardError('');setFresh(true);
+      }catch(e){if(!active)return;setCardError(runtimeError(e));setFresh(false);if(blocked(e))setSnapshot(null);}
+     }
+    }while(active&&again);
+   }finally{running=false;}
+  }
+  syncRef.current=()=>void sync();void sync();
+  const timer=window.setInterval(()=>void sync(),15000);
+  const focus=()=>void sync();window.addEventListener('focus',focus);
+  return()=>{active=false;syncRef.current=()=>{};window.clearInterval(timer);window.removeEventListener('focus',focus);};
+ },[groupId,selected,online]);
+ useEffect(()=>{syncRef.current();},[signal]);
+ function choose(id:string){setSelected(id);setSnapshot(null);setFresh(false);setCardError('');setAck('');setActionError('');}
+ async function transmit(p:Pending){
+  if(!online||lock.current)return;
+  lock.current=true;setBusy(true);setActionError('');setAck('');
+  try{
+   if(p.kind==='create'){
+    const result=await runtimeApi.create(p.request);
+    if(!mounted.current)return;
+    choose(result.instanceId);setAck('共享功能已建立。');
+   }else{
+    const result=await runtimeApi.command(p.request);
+    if(!mounted.current)return;
+    setAck('伺服器已確認操作（版本 '+result.revision+'）。');
+    setFresh(false);setFormEpoch(x=>x+1);
+   }
+   setPending(null);syncRef.current();
+  }catch(e){
+   if(!mounted.current)return;
+   setActionError(runtimeError(e));
+   if(e instanceof RuntimeError&&e.definite){setPending(null);setFresh(false);if(blocked(e))setSnapshot(null);syncRef.current();}
+   // 網路/5xx 可能已提交：保留原 ID 及原 payload，絕不暗中重送或更換意圖。
+  }finally{lock.current=false;if(mounted.current)setBusy(false);}
+ }
+ function create(){
+  if(pending||lock.current||!online)return;
+  const id=selectedTemplate?.id;
+  const ms=new Date(deadline).getTime();
+  if(!id||!Number.isSafeInteger(ms)||ms<=Date.now()){setActionError('請選擇功能及未來的截止時間。');return;}
+  const p:Pending={kind:'create',request:{groupId,templateVersionId:id,instanceId:crypto.randomUUID(),deadline:ms}};
+  setPending(p);void transmit(p);
+ }
+ function act(action:unknown){
+  if(!snapshot||!fresh||!online||pending||lock.current)return;
+  try{
+   const command=commandFromAction(snapshot.template,{instanceId:snapshot.id,expectedRevision:snapshot.projection.revision,operationId:crypto.randomUUID()},action);
+   const p:Pending={kind:'command',request:command};setPending(p);void transmit(p);
+  }catch(e){setActionError(e instanceof Error&&e.message==='INVALID_INPUT'?'請確認輸入值及條件。':'此動作不受支援。');}
+ }
+ const suggestedTemplate=catalog.templates.find(t=>t.spec.templateKey===(suggestion==='activity'?'conditional_activity':suggestion==='challenge'?'sport_challenge':''));
+ const selectedTemplate=catalog.templates.find(t=>t.id===templateId)||suggestedTemplate||catalog.templates[0];
+ let wire:unknown=null;
+ if(snapshot){try{wire=adaptSurface(snapshot.id,snapshot.template,snapshot.projection,snapshot.myCondition,{canConfigure:snapshot.ownerId===userId});}catch{/* safe fallback */}}
+ return <section className="function-cards" aria-label="共享功能">
+  <div className="section-head"><h3>共享功能</h3><button className="text-button" disabled={!online} onClick={()=>syncRef.current()}>更新功能</button></div>
+  {catalogError&&<p className="warning" role="alert">{catalogError}</p>}
+  {manual&&<div className="notice function-create">
+   <p>選擇功能並確認建立。只有你按下建立，才會共享給群組。</p>
+   <label className="function-field">功能模板<select value={selectedTemplate?.id??''} disabled={!!pending||busy||!online} onChange={e=>setTemplateId(e.target.value)}>{!selectedTemplate&&<option value="">尚無可用模板</option>}{catalog.templates.map(t=><option key={t.id} value={t.id}>{t.spec.title} v{t.spec.version}</option>)}</select></label>
+   <label className="function-field">截止時間（本地時間）<input type="datetime-local" value={deadline} onChange={e=>setDeadline(e.target.value)} disabled={!!pending||busy||!online}/></label>
+   <button type="button" disabled={!online||!!pending||busy||!selectedTemplate||!!catalogError} onClick={create}>建立共享功能</button>
+  </div>}
+  {catalog.instances.length===0&&!catalogError&&<p className="small">群組還沒有共享功能。</p>}
+  <div className="function-list">{catalog.instances.map(i=><button type="button" key={i.id} className="secondary" aria-pressed={selected===i.id} disabled={!!pending||busy||!online} onClick={()=>choose(i.id)}>{i.title} · v{i.revision}{i.status==='revoked'?'（已撤銷）':''}</button>)}</div>
+  {selected&&<div className="function-card">
+   <div className="section-head"><small>功能版本 {snapshot?.projection.revision??'—'}</small><button className="text-button" disabled={!!pending||busy} onClick={()=>choose('')}>關閉卡片</button></div>
+   {cardError&&<p role="alert" className="warning">{cardError}</p>}
+   {!snapshot&&!cardError&&<p role="status">讀取功能中…</p>}
+   {snapshot&&<><p className="small">截止：{new Date(snapshot.deadline).toLocaleString('zh-TW')} · 未送草稿僅本機，版本更新時會重置。</p>
+    {!fresh&&<p className="small">尚未取得最新狀態，暫停操作。</p>}
+    <SafeSurface key={snapshot.id+':'+snapshot.projection.revision+':'+snapshot.projection.status+':'+formEpoch} wire={wire} disabled={!online||!fresh||!!pending||busy||snapshot.projection.status==='expired'} onAction={act}/>
+   </>}
+  </div>}
+  {ack&&<p role="status" className="notice">{ack}</p>}
+  {actionError&&<p role="alert" className="warning">{actionError}</p>}
+  {pending&&<div className="warning"><p>{busy?'等待伺服器確認…':'操作尚未確認；可用原識別碼重試。'}</p><button disabled={!online||busy} onClick={()=>void transmit(pending)}>以相同識別碼重試功能操作</button><button className="text-button" disabled={busy} onClick={()=>{if(window.confirm('操作可能已成功，放棄本機待確認紀錄不會撤銷伺服器操作。確定？')){setPending(null);setFresh(false);syncRef.current();}}}>放棄本機待確認紀錄</button></div>}
+  <p className="small">切換群組、重新整理或登出會清除本機未確認操作；已提交的伺服器紀錄不會撤銷。</p>
+ </section>;
+}
