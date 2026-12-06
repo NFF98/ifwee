@@ -44,3 +44,7 @@ Renderer 只渲染，不理解「羽球」「投票」「省錢」等場景名�
 ## 8. 遷移順序與 GO/NO GO
 P0 本文件及關聯設計審核；不改程式。P1 定義 primitive/component registry、FunctionSpec/InteractionSpec 機器 schema、獨立驗證器；保留 v0.1 可用與相容。P2 有界通用 graph interpreter、server 權限與 projection、UI semantic resolver；至少先補共同進度用原語，不一次擴十個場景。P3 以一條合併進度+排名圖證明通用組合，通過全回歸與兩人真實 UAT，再凍結 Runtime/前端 bundle。P4 由實際 AI 從未見需求生成僅資料規格，驗證/人工批准/Registry 發布；不更改 core 或 redeploy，兩個帳號在另一授權群組使用。若無法表達或需新 primitive，標不支援，不能算成功。
 AC-20：固定 runtime/catalog/bundle 後，至少三個結構不同的規格，含一個以前未註冊且不屬於 v0.1 兩個固定 program 的組合，及進度+排名分支資料流；新增規格只能改資料，不得改 core/新增場景 UI/發布程式碼。驗證無新 handler、原語組合執行、動態元件與安全完整操作、人工審查與雙帳號同結果；惡意/缺資料/不支援要求不得變成功卡片。AC-18（真實 AI 生成）及 AC-19（手機 UX）繼續獨立驗收。所有 AC-20 NOT RUN。設計不是已完成產品。
+
+
+## v0.3 深化：Experience Compiler（待審核）
+本文件 v0.2 僅為功能圖/語意 UI 底層。真正產品品質契約以 EXPERIENCE_COMPILER.md、EXPERIENCE_LAYOUT_CONTRACT.md、EXPERIENCE_QUALITY_GATE.md 為準；以 intent provenance、task/result graph、雙表面、有限候選編譯、獨立硬閘及真機盲測取代只靠型別選元件。不可將目前兩類 CardPlan/30則測試宣稱達標。

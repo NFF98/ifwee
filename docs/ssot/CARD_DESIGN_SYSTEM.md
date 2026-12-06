@@ -28,3 +28,7 @@ AI 工廠輸出既有 DSL；驗證器用同一 engine 生成初始/執行後卡�
 
 ## 下一版共用生成契約（待審核）
 上述 v0.1 UI 規範保留；不是按 activity/metric 分支就稱為通用引擎。目標依 DYNAMIC_GENERATION_ENGINE.md 的 InteractionSpec/result semantic/eventRef 與宿主授權組合元件；不新增場景卡片，不將目前支援的元件冒充任意元件。Header/Summary/Action/Details/Settings 是固定設計語言，不固定各卡功能或必有欄位。
+
+
+## v0.3 品質提案
+EXPERIENCE_LAYOUT_CONTRACT.md 定義語意元件 registry、有限布局 grammar、Inline/Expanded、設計 tokens、生命週期/焦點穩定；EXPERIENCE_QUALITY_GATE.md 為發佈閘門。保留舊版為相容基線，不直接將固定槽位的平鋪稱為手機級品質。

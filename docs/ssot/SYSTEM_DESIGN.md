@@ -44,3 +44,7 @@ Auth + RLS，所有公開 API 表先預設拒絕再授權；僅群組成員可�
 
 ## v0.2 通用生成引擎目標（待審核）
 新架構以 DYNAMIC_GENERATION_ENGINE.md 為目標架構權威：Intent → Logic → Interaction → UI → Design。既有 v0.1 兩類 program/adapter 為相容基線而非完成通用組合。將 FunctionSpec/InteractionSpec、primitive/component registry、驗證器、graph interpreter 與語意 CardPlan 分層。文件提案不改資料庫或產品程式。
+
+
+## Experience Compiler v0.3（待審核）
+EXPERIENCE_COMPILER.md 補足生成系統的八階段、雙表面、Outcome/Task Graph、Result Graph、layout grammar、獨立品質閘門與增量狀態更新；Function graph/semantic UI 仍以 DYNAMIC_GENERATION_ENGINE.md 為基礎。PWA/現有資料庫及零即時雲端推論原則不變。

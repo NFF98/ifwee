@@ -45,3 +45,7 @@
 
 ## D-027（2026-12-06，待 Founder 審核）
 Founder 要求先更新共用生成引擎設計文件。建議五層與兩路徑分離、預設 primitives/components 而非功能/卡片、可驗證圖與 semantic UI。拒絕逐場景硬寫、任意 AI code/布局與即時雲端依賴。詳見 DYNAMIC_GENERATION_ENGINE.md、AC-20；既有 CardPlan v0.1 保留相容。此次僅文件，不代表 Founder 已批准全部細節。
+
+
+## D-028（待 Founder 審核）
+Founder 指出生成引擎品質是產品核心，要求手機級 WOW。提出 Experience Compiler v0.3：八階段、同一 instance 的 Inline/Expanded、角色/狀態適應、受限布局候選＋獨立品質閘門與盲測。Apple HIG 作參照，非認證；不增加模型/原生平台/付費依賴。設計文件更新，不代表已實作或已批准具體門檻。

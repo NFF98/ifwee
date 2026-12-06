@@ -82,3 +82,7 @@
 
 ## 共用生成引擎設計修正（待審核）
 PR #14 e4c6d18、CI 47618733533 及 main Pages 47621118106 PASS；v0.1 只有兩類能力狀態 UI 編譯，真機 UX 未完成，非通用組合。Founder 要求 design doc first；新增 DYNAMIC_GENERATION_ENGINE.md、關聯 SSOT 與 AC-20。暫停新程式/PR #13 部署，待 Founder 審核 P0。無 DB/APP 程式/付費變更；AC-20 NOT RUN。
+
+
+## Experience Compiler v0.3（設計提案）
+Founder 認為 v0.2 過淺。PR #15 深化 3 份核心契約：EXPERIENCE_COMPILER、EXPERIENCE_LAYOUT_CONTRACT、EXPERIENCE_QUALITY_GATE；新增 AC-21，保留 v0.1 相容及 v0.2 功能圖。P0 審核未完成；未改任何產品程式、SQL、部署或付費，品質與通用組合尚未實測。

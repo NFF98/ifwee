@@ -43,3 +43,7 @@ AC-06 補充：A 與 B 依序確認同一 proposalRevision，A 確認仍保留�
 
 ## AC-20：通用組合引擎（提案，NOT RUN）
 詳見 DYNAMIC_GENERATION_ENGINE.md §8：凍結 core/runtime/catalog/bundle，三種結構不同的規格（至少一個未預設組合及進度+排名分支），不得新增場景 handler 或 redeploy；獨立 schema/型別/安全/行為/動態元件驗證及雙帳號 UAT，無法表達明確拒絕。AC-18 真 AI 生成、AC-19 UX 仍獨立。
+
+
+## AC-21：手機級動態 UX 品質（提案，NOT RUN）
+EXPERIENCE_QUALITY_GATE.md 定義不可補償的安全/語意/可達/可及性/布局/穩定性閘門、候選排序指標、60則獨立需求樣本、真實手機與至少5人3種未見卡的盲測（5秒理解≥80%、主要任務無提示完成≥90%、錯誤承諾=0）。皆是待批准目標，不是 Apple 認證或實測數字。與 AC-18/19/20 獨立，不能互相代替。
