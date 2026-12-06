@@ -44,7 +44,7 @@ returns jsonb language sql security invoker set search_path='' as $$
  select ifwee_private.send_message(p_group_id,p_client_message_id,p_body)
 $$;
 create function ifwee_private.list_messages(p_group_id uuid,p_after_seq bigint,p_limit integer)
-returns jsonb language plpgsql security definer set search_path='' as $$
+returns jsonb language plpgsql security invoker set search_path='' as $
 declare result jsonb;
 begin
  if not ifwee_private.is_member(p_group_id) then raise exception 'FORBIDDEN' using errcode='42501'; end if;
