@@ -14,3 +14,6 @@ Sprint 1 鎖定 React/Vite/TS/Supabase client 版本與 lockfile，核對 A2UI �
 成本目標：初期 0–35 美元/月、批次上限 10、即時雲端 AI 0。免費資源不等於無上限；監控資料庫、Realtime、出站流量、CI 及批次成本。若無法取得 changelog.md，改用官方 changelog 網頁及實作版本文件核對。
 ## Runtime Edge staging
 ifwee-runtime v1 已部署至 munfefvnajownwgnupgl（verify_jwt=true）。Edge 使用 Supabase 環境注入的 publishable/secret 或 legacy anon/service-role key；不在 Git 保存任何實值。部署檔案以 repository 路徑保存，entrypoint 為 supabase/functions/ifwee-runtime/index.ts，依賴 packages/social-function-runtime/server.ts、runtime.ts、schemas/function-template.schema.json、command.schema.json。所有檔案取同一 commit；不得擅改 Runtime 副本。平台 ACTIVE 不等於 HTTP 已驗收。前端 Hosting 仍未配置，兩真實帳號 UAT 待完成。
+
+## GitHub Pages staging（候選）
+2026-12-06 Founder 已啟用 GitHub Actions Source；repository API has_pages=true。採公開 repo 的免費靜態 Pages（候選 URL https://nff98.github.io/ifwee/），私人資料仍在專用 Supabase，無秘密放前端。main push 經 bootstrap、postgres-rls 全通過才 pages-build/deploy；configure-pages base_path 供 Vite，PWA manifest/icon/SW/離線頁及邀請/登入回跳支援子路徑。GitHub repository variable VITE_SUPABASE_PUBLISHABLE_KEY 必須由 Founder 設 IFWEE sb_publishable_ 公開金鑰，工具無權設定 repository variable；URL 固定專用專案，不 commit 實際 key。缺變數 fail closed，不發假登入頁。Supabase Auth URL Configuration 的 Site URL/Redirect URLs 設 https://nff98.github.io/ifwee/（保留 email 驗證、不使用萬用 wildcard）。實際 Pages URL 由 deploy action 核對；真實 UAT 未完成。

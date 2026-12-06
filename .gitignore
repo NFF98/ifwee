@@ -8,3 +8,5 @@ __pycache__/
 .venv/
 playwright-report/
 test-results/
+
+apps/web/dist-pages-test/

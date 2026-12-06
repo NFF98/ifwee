@@ -54,3 +54,5 @@
 - Chat 實際接入 ifwee-runtime Edge 的 catalog/create/get/command；同一 private group channel 接 function 通知，GET 補回、focus/reconnect/15 秒保底。手動建立，截止時間可選；主辦者配置/本人條件/確認/競賽共用 SafeSurface。未知結果保留原 operation ID 手動重試，不自動重送。待確認操作僅本次卡片記憶體，切群/重新整理/登出會清除；新 revision 重設未送草稿且介面明示。隔離 renderer Playwright 測試已加入；真 Auth/HTTP/Realtime/真機尚未驗收，CI 待核對。尚無成員選擇器（指定成員用 ID），driver/host 授權 UI、持久 outbox、模板分享仍待完成。
 
 - CI 47595749931：4/6 Playwright PASS，兩個 A/B 操作測試於 select accessible name 精確定位逾時；SQL、npm check PASS。修正實際 ChoicePicker 的 aria-label，不修改測試預期，重新驗證。
+
+- Founder 已啟用 GitHub Pages（repository has_pages=true）。新增 main CI 成功後 Pages 部署工作、子路徑資源/邀請/登入回跳與隔離 PWA 路徑 Playwright。缺 repository variable VITE_SUPABASE_PUBLISHABLE_KEY 則部署安全停止；需 Founder 設定公開金鑰與 Supabase Auth 回跳。尚未上線。
