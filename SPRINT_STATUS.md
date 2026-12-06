@@ -35,3 +35,8 @@
 - 已提交純 TypeScript Runtime（真實可執行轉移核心，非原先 reference-primitives）：template/command schema、原語事件入口、權限、重放、revision、私人條件/公開投影、活動求解與 metric 計分。已新增 Runtime 型別及 lint 閘門與單元測試。CI 待驗證；未接入 DB/CAS/Auth/A2UI，不得宣稱產品 AC PASS。
 
 - A2UI v0.9.1：核對官方固定 commit aaf3b14ece0688a1818bd968cf2991ed85899d8e；官方 basic catalog URI 使用 v0_9，修正舊 fixture。已提交共用 adapter、固定元件、本人草稿與 action-to-command，離線官方 schema 驗證測試及上游授權。CI 尚待確認；未接入 React renderer 或權威資料庫。
+
+- Day 3 PR #6 已合併 main b3a3a641；[CI 47590571297](https://github.com/NFF98/ifwee/actions/runs/47590571297) 全數 PASS（含官方 A2UI schema）。
+
+## Sprint 1 — Runtime 持久化（進行中）
+- 新增 service-only RPC 與 function_versions/action_instances/action_results/events，內建 A/B 模板、群組鎖/CAS、成員快照重查、事件 hash、私人通知。先隔離 PostgreSQL 測試；未部署、未接 Edge handler。真實產品 AC 未完成。
