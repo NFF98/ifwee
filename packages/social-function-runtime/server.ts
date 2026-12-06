@@ -1,6 +1,6 @@
 // 權威 HTTP 邊界：驗證身分後才可呼叫 service-only RPC。
 // 同一 TypeScript Runtime；不得從請求接收 actor、group membership、state 或計算結果。
-import {execute,readProjection,readMyCondition,validateCommand,canonicalCommand,type Instance,type AuthContext,type Result} from './runtime.ts';
+import {execute,readProjection,readMyCondition,validateCommand,canonicalCommand,validateTemplate,type Template,type Instance,type AuthContext,type Result} from './runtime.ts';
 export interface RuntimeDependencies{
  identify(token:string):Promise<string|null>;
  rpc(name:string,args:Record<string,unknown>):Promise<unknown>;
@@ -43,6 +43,17 @@ export async function handleRuntimeRequest(req:Request,deps:RuntimeDependencies)
    exact(body,['action','groupId','templateVersionId','instanceId','deadline']);
    if(typeof body.deadline!=='number'||!Number.isSafeInteger(body.deadline)||body.deadline<1||body.deadline>8640000000000000)return err('INVALID_INPUT');
    return response({ok:true,data:await deps.rpc('ifwee_runtime_create',{p_actor:actor,p_group:identifier(body.groupId),p_version:identifier(body.templateVersionId),p_id:identifier(body.instanceId),p_deadline_ms:body.deadline})});
+  }
+  if(body.action==='create_derived'){
+   exact(body,['action','groupId','templateVersionId','instanceId','deadline','title','config']);
+   const groupId=identifier(body.groupId),versionId=identifier(body.templateVersionId),id=identifier(body.instanceId);
+   if(typeof body.deadline!=='number'||!Number.isSafeInteger(body.deadline)||body.deadline<1||body.deadline>8640000000000000||typeof body.title!=='string'||!body.title.trim()||body.title.length>100||!rec(body.config))return err('INVALID_INPUT');
+   const catalog=await deps.rpc('ifwee_runtime_catalog',{p_actor:actor,p_group:groupId}) as {templates:{id:string;spec:Template}[]};
+   const found=catalog.templates.find(v=>v.id===versionId);if(!found)return err('NOT_FOUND');
+   const base=validateTemplate(found.spec);
+   if(('metrics' in base.config)!==Object.hasOwn(body.config,'metrics'))return err('INVALID_INPUT');
+   const spec=validateTemplate({...base,title:body.title.trim(),config:body.config,ui:base.ui.map(u=>u.type==='title'?{...u,label:body.title as string}:u.type==='metric_form'?{...u,label:'申報自己的紀錄'}:u)});
+   return response({ok:true,data:await deps.rpc('ifwee_runtime_create_derived',{p_actor:actor,p_group:groupId,p_version:versionId,p_id:id,p_deadline_ms:body.deadline,p_spec:spec})});
   }
   if(body.action!=='get'&&body.action!=='command')return err('INVALID_INPUT');
   let command:ReturnType<typeof validateCommand>|null=null;

@@ -48,3 +48,15 @@ test('超限 body 與不支援事件安全拒絕',async()=>{
  const h=harness();const res=await handleRuntimeRequest(req({action:'get',instanceId:'x'.repeat(66000)}),h.deps);assert.equal(res.status,422);
  const bad=await handleRuntimeRequest(req({action:'command',instanceId:instance,command:{operationId:op,instanceId:instance,expectedRevision:0,eventType:'eval',payload:{}}}),h.deps);assert.equal(bad.status,400);assert.equal(h.calls.length,0);
 });
+
+test('derived creation 由 server 選取已授權的能力、保留 program、驗證聊天參數',async()=>{
+ const calls=[];const version=id(9);
+ const deps={identify:async()=>actor,rpc:async(name,args)=>{calls.push([name,args]);if(name==='ifwee_runtime_catalog')return{templates:[{id:version,spec:template}]};return{instanceId:instance,revision:0};}};
+ const body={action:'create_derived',groupId:group,templateVersionId:version,instanceId:instance,deadline:10000,title:'網球活動',config:{totalCost:1600,minParticipants:2,maxParticipants:4}};
+ const good=await handleRuntimeRequest(req(body),deps);assert.equal(good.status,200);
+ const spec=calls.at(-1)[1].p_spec;assert.equal(spec.title,'網球活動');assert.equal(spec.ui[0].label,'網球活動');assert.deepEqual(spec.program,template.program);assert.deepEqual(spec.config,body.config);
+ assert.equal((await handleRuntimeRequest(req({...body,config:{...body.config,minParticipants:12,maxParticipants:2}}),deps)).status,400);
+ assert.equal((await handleRuntimeRequest(req({...body,templateVersionId:id(99)}),deps)).status,404);
+ assert.equal((await handleRuntimeRequest(req({...body,program:{eval:[]}}),deps)).status,400);
+ assert.equal(calls.filter(x=>x[0]==='ifwee_runtime_create_derived').length,1);
+});
