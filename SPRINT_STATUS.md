@@ -33,3 +33,5 @@
 ## Sprint 1 Day 3 — US-04 / 共用 Runtime（進行中）
 - 先建立實際 Runtime 單元測試，非參考算法或正式部署。目標：相同事件入口、版本/角色/輸入/重放/修訂安全、私人條件投影、A/B 通用性。A2UI、資料庫 CAS、真機仍待完成。
 - 已提交純 TypeScript Runtime（真實可執行轉移核心，非原先 reference-primitives）：template/command schema、原語事件入口、權限、重放、revision、私人條件/公開投影、活動求解與 metric 計分。已新增 Runtime 型別及 lint 閘門與單元測試。CI 待驗證；未接入 DB/CAS/Auth/A2UI，不得宣稱產品 AC PASS。
+
+- A2UI v0.9.1：核對官方固定 commit aaf3b14ece0688a1818bd968cf2991ed85899d8e；官方 basic catalog URI 使用 v0_9，修正舊 fixture。已提交共用 adapter、固定元件、本人草稿與 action-to-command，離線官方 schema 驗證測試及上游授權。CI 尚待確認；未接入 React renderer 或權威資料庫。
