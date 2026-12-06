@@ -25,3 +25,6 @@
 operationId UUID、instanceId UUID、expectedRevision、eventType、payload。加入/拒絕/求解為空 payload；提交 metric 為 metricKey/value；提交條件為 intent + 可選限制；確認為 proposalRevision。配置事件僅主辦者，變更費用及人數界限需重新求解；非空 ID/版本/型別均驗證。模板未宣告事件、無授權及超界拒絕。命令 success/error 由 result schema 驗證，重放同一 actor、同一 canonical command hash 返回原結果；不同內容同 ID 拒絕。先驗證當前存取權才回傳去重結果，避免離群後取得內容。競爭修訂衝突回 409，客戶端讀新快照重試（新 operationId；原事件未成功）；已成功重放不加分。proposalRevision 不等於 command revision，逐人確認不取消其他已確認。
 HTTP：400 INVALID_INPUT、401 UNAUTHENTICATED、403 FORBIDDEN、404 NOT_FOUND（可隱藏不可見資源）、409 REVISION_CONFLICT / OPERATION_CONFLICT、410 EXPIRED / TEMPLATE_REVOKED、422 UNSUPPORTED_EVENT / UNSUPPORTED_VERSION / LIMIT_EXCEEDED、429 RATE_LIMITED、500 INTERNAL_ERROR。不得把錯誤當 success；無解為正常業務結果，不是伺服器錯誤。
 Realtime：group:<groupId> / instance:<instanceId> 私人通知只含 seq 或 revision；通知可遺失或重複，權威 HTTP 補回；後端重查成員資格。
+
+## Sprint 1 Day 1 實作映射
+群組列表為 RLS SELECT(id,name,owner_id,created_at)，建立/邀請/預覽/接受/撤銷/離開分別為 public.ifwee_create_group、ifwee_create_invite、ifwee_preview_invite、ifwee_redeem_invite、ifwee_revoke_invite、ifwee_leave_group。公開 wrapper SECURITY INVOKER，私有 handler 逐次驗 auth.uid 與角色。邀請 URL 使用 fragment；token 只一次返回，DB 僅存 hash；預覽需登入及有效 token，不自動加入。初版邀請由 owner 建立，每組同時最多 10 個有效邀請，期限 1–168 小時、UI 預設 24 小時。群組名上限 80 字。RPC 錯誤使用受控 SQLSTATE/錯誤碼，前端顯示人話。正式 Supabase API/登入整合尚待專用 staging。

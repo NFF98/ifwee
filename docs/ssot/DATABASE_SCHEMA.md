@@ -29,3 +29,6 @@
 ## 原子交易
 聊天：鎖 group counter → 檢查 active member → 去重相同作者/ID（不同內容衝突）→ 分配 seq → insert message → commit → 通知。用 group counter 而非不保證提交順序的全域序列，重連按 seq > cursor 補回。功能：讀模板及 revision → 確認權限與截止 → 計算 → 在同一交易/CAS 重查成員、版本及操作 ID → 寫 state、event、result、revision → commit → 通知。確認以獨立 proposal_revision 綁方案，普通確認增加 command revision 但不清除同方案其他確認；只有方案或條件真正變更才使舊 proposal_revision 失效。避免重試導致二次計分。
 Sprint 1 用 Supabase CLI 產生 migration、實際在隔離環境執行，再測 RLS、重放、並行與回補；不得直接改其他專案。
+
+## Sprint 1 Day 1
+supabase/sql/messenger-foundation.sql 實作 profiles、groups、group_members、invites 的 DDL、RLS、列/欄位授權及原子 RPC。先在隔離 PostgreSQL 測試，CI auth.uid fixture 僅模擬 JWT subject；正式 migration 需 CLI 建立並於 IFWEE 專用環境驗證，未套用雲端。profile 目前自動建立非識別名稱、只本人讀；群組其他成員的有限顯示名稱與訊息 schema 留後續。非 owner 離開群組立即失去讀取權；owner 移交、刪除帳號、封鎖/檢舉、邀請清單及實際 Realtime 權限仍待完成。公開使用前不得略過。

@@ -9,6 +9,26 @@
   "scripts": {
     "test": "node --test tests/unit/*.test.mjs",
     "test:contracts": "python -m unittest discover -s tests/contracts -v",
-    "check": "npm run test:contracts && npm test"
+    "check": "npm run test:contracts && npm test && npm run lint && npm run typecheck && npm run build",
+    "dev": "vite --config apps/web/vite.config.ts",
+    "build": "vite build --config apps/web/vite.config.ts",
+    "preview": "vite preview --config apps/web/vite.config.ts",
+    "typecheck": "tsc -p apps/web/tsconfig.json --noEmit",
+    "lint": "eslint apps/web/src",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "eslint": "9.39.1",
+    "typescript-eslint": "8.48.1",
+    "@playwright/test": "1.56.1"
   }
 }

@@ -1,0 +1,44 @@
+import { createClient } from '@supabase/supabase-js';
+const url=import.meta.env.VITE_SUPABASE_URL?.trim();
+const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+// 前端僅接受 publishable 或 legacy anon key；拒絕服務金鑰。
+function publicKey(value:string|undefined):boolean {
+  if(!value) return false;
+  if(value.startsWith('sb_publishable_')) return true;
+  try {return JSON.parse(atob(value.split('.')[1]!.replace(/-/g,'+').replace(/_/g,'/'))).role==='anon';}
+  catch {return false;}
+}
+export const backend=url&&/^https:\/\//.test(url)&&publicKey(key)?createClient(url,key!):null;
+export interface Group {id:string;name:string;owner_id:string;created_at:string}
+export interface Invitation {invite_id:string;token:string;expires_at:string}
+export interface InvitePreview {id:string;name:string}
+export function readableError(e:unknown):string {
+  const m=typeof e==='object'&&e!==null&&'message' in e?String(e.message):'';
+  if(m.includes('INVITE_INVALID'))return '邀請無效、已過期或已撤銷。';
+  if(m.includes('FORBIDDEN'))return '你沒有執行此操作的權限。';
+  if(m.includes('OWNER_CANNOT_LEAVE'))return '群組建立者暫時不能直接離開。';
+  if(m.includes('LIMIT_EXCEEDED'))return '有效邀請已達上限，請先撤銷舊邀請。';
+  if(m.includes('Invalid login credentials'))return '電子郵件或密碼不正確。';
+  if(m.includes('Email not confirmed'))return '請先完成電子郵件驗證。';
+  return '操作未完成，請確認網路及設定後重試。';
+}
+async function rpc<T>(fn:string,args:Record<string,unknown>={}):Promise<T> {
+  if(!backend)throw new Error('NOT_CONFIGURED');
+  const {data,error}=await backend.rpc(fn,args);
+  if(error)throw error;
+  return data as T;
+}
+export const groupApi={
+  async list():Promise<Group[]>{
+    if(!backend)throw new Error('NOT_CONFIGURED');
+    const {data,error}=await backend.from('groups').select('id,name,owner_id,created_at').order('created_at',{ascending:false});
+    if(error)throw error;
+    return data as Group[];
+  },
+  create:(name:string)=>rpc<string>('ifwee_create_group',{p_name:name}),
+  invite:(id:string)=>rpc<Invitation>('ifwee_create_invite',{p_group_id:id,p_expires_hours:24}),
+  preview:(token:string)=>rpc<InvitePreview>('ifwee_preview_invite',{p_token:token}),
+  redeem:(token:string)=>rpc<string>('ifwee_redeem_invite',{p_token:token}),
+  revoke:(id:string)=>rpc<void>('ifwee_revoke_invite',{p_invite_id:id}),
+  leave:(id:string)=>rpc<void>('ifwee_leave_group',{p_group_id:id})
+};
