@@ -106,3 +106,7 @@ PR #15 新增 DECISION_ALGORITHM_ARCHITECTURE.md、AC-23。低成本字元 TF-ID
 
 ## 工程方向鎖定 v0.8
 Founder 授權工程實作。停止 v0.7 自製語意模型研究主線；ENGINEERING_EXECUTION.md 定義 P0.1–P2，先版本化機器契約及 typed graph 核心。現有 main e4c6d18 / Pages 47621118106 success；PR13 暫停 SQL failure。新產品 AC NOT RUN。
+
+
+## P0.1 Graph Runtime 0.2（工程候選）
+新增 graph-template/command 機器契約、版本化四種原語與純可信宿主核心、三種 graph 結構與獨立契約/單元測試。0.1 相容、無前端接線、SQL、Edge 或部署變更；CI 待核對。AC-20–23 尚未 RUN。
