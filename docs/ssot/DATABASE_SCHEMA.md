@@ -32,3 +32,6 @@ Sprint 1 用 Supabase CLI 產生 migration、實際在隔離環境執行，再�
 
 ## Sprint 1 Day 1
 supabase/sql/messenger-foundation.sql 實作 profiles、groups、group_members、invites 的 DDL、RLS、列/欄位授權及原子 RPC。先在隔離 PostgreSQL 測試，CI auth.uid fixture 僅模擬 JWT subject；正式 migration 需 CLI 建立並於 IFWEE 專用環境驗證，未套用雲端。profile 目前自動建立非識別名稱、只本人讀；群組其他成員的有限顯示名稱與訊息 schema 留後續。非 owner 離開群組立即失去讀取權；owner 移交、刪除帳號、封鎖/檢舉、邀請清單及實際 Realtime 權限仍待完成。公開使用前不得略過。
+
+## Sprint 1 Day 2
+IFWEE 專用 staging 已套用 20261206003515、20261206003920、20261206004616 三筆 migration，歷史 SQL 存於 supabase/migrations。messages 表、RLS、訊息寫入/讀取 RPC、每組 seq 與 realtime.messages 成員 SELECT policy 已存在。隔離 PostgreSQL 11 組權限/交易測試 PASS，Realtime fixture 只檢查 SQL 通知/授權，未測真實 WebSocket。invites 無 policy 為刻意封鎖。實際登入、雙裝置、並行與 public channel 設定待驗證。
