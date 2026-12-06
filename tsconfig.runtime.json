@@ -16,6 +16,7 @@
   },
   "include": [
     "packages/social-function-runtime/**/*.ts",
-    "packages/a2ui-adapter/**/*.ts"
+    "packages/a2ui-adapter/**/*.ts",
+    "packages/batch-factory/**/*.ts"
   ]
 }

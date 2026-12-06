@@ -56,3 +56,7 @@
 - CI 47595749931：4/6 Playwright PASS，兩個 A/B 操作測試於 select accessible name 精確定位逾時；SQL、npm check PASS。修正實際 ChoicePicker 的 aria-label，不修改測試預期，重新驗證。
 
 - Founder 已啟用 GitHub Pages（repository has_pages=true）。新增 main CI 成功後 Pages 部署工作、子路徑資源/邀請/登入回跳與隔離 PWA 路徑 Playwright。缺 repository variable VITE_SUPABASE_PUBLISHABLE_KEY 則部署安全停止；需 Founder 設定公開金鑰與 Supabase Auth 回跳。尚未上線。
+
+## Batch Factory（候選）
+- main 92b54c1 已部署；[Pages run 47605137038](https://github.com/NFF98/ifwee/actions/runs/47605137038) PASS。[UAT #9](https://github.com/NFF98/ifwee/issues/9) Founder 回報首次六項線上 smoke 成功，未將雙帳號/真機 AC 標 PASS。
+- 新增離線批次工廠驗證；限制 metric 類、既有 Runtime/Adapter/Renderer、獨立 schema、計分/並列/重放/授權/上限/截止測試；模型輸出仍需人工審核，不得自動發布。Function C 尚未生成及發布。
