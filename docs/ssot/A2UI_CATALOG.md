@@ -26,3 +26,6 @@ open_action、save_my_condition、request_solve、confirm_revision、decline、c
 
 ## Sprint 0 版本閘門
 官方 https://a2ui.org/ 的版本表將 v1.0 標為 Candidate、v0.9.1 標為 Current；官方資料仍可能更新。V0.3 暫以 v0.9.1 wire 格式作 Adapter 基線，v1.0 保留升級目標。Runtime 及模板內部 UI 語意不綁 wire 版本。參考 https://a2ui.org/specification/v0.9.1-a2ui/ 。fixtures/a2ui/ 只提供最小官方格式範例；未通過官方 schema、實際 React renderer、手機互動驗證前，不宣稱 A2UI 整合完成。自訂元件必須有明確 catalog 和授權；不讓 AI 載入遠端程式或動態 catalog。
+
+## Sprint 1 Day 3 Adapter 候選
+依官方 v0.9.1 commit aaf3b14ece0688a1818bd968cf2991ed85899d8e 的 server-to-client/common/basic catalog schema，catalogId 固定 https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json（官方 URI 沿用 v0_9）。已加入固定版本 Apache-2.0 schema 與離線驗證測試；packages/a2ui-adapter/adapter.ts 將 A/B template UI 和安全投影轉成三種 wire message；表單 action 轉型後仍必須交由 Runtime 驗權。元件白名單 Column/Text/Button/ChoicePicker/TextField，禁止外部載入與 sendDataModel。含輸入的事件須經固定表單，初版顯式 button 僅 join/decline/request_solve/confirm；configure 的主辦者表單留後續。尚無 React renderer 或 DB handler，手機驗收 NOT RUN。

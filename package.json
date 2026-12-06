@@ -13,8 +13,8 @@
     "dev": "vite --config apps/web/vite.config.ts",
     "build": "vite build --config apps/web/vite.config.ts",
     "preview": "vite preview --config apps/web/vite.config.ts",
-    "typecheck": "tsc -p apps/web/tsconfig.json --noEmit",
-    "lint": "eslint apps/web/src",
+    "typecheck": "tsc -p apps/web/tsconfig.json --noEmit && tsc -p tsconfig.runtime.json",
+    "lint": "eslint apps/web/src packages/social-function-runtime packages/a2ui-adapter",
     "e2e": "playwright test"
   },
   "dependencies": {

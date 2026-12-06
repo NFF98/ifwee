@@ -47,3 +47,6 @@ B 運動競賽：各自加入 → 提交運動分鐘 → 公式 → 排名 → �
 schemas/function-template.schema.json、schemas/command.schema.json、schemas/result.schema.json 是初版機器契約，見 FUNCTION_DSL、API_CONTRACT。模板中事件序列只能使用白名單且遵守固定安全順序；不是任意程式語言。Runtime 按 event program 執行，不依 templateId 或產品名稱硬編碼。Sprint 0 參考算法不是權威伺服器 handler。
 
 V0.3 補充：共用 instance revision 用於 CAS 及事件一致性；條件活動的 proposalRevision 獨立追蹤方案內容。個人確認事件不得因普通 command revision 變動而使其他人的同方案確認失效。參照 CONDITION_ENGINE、DATABASE_SCHEMA。
+
+## Sprint 1 Day 3 純轉移核心
+packages/social-function-runtime/runtime.ts 以現有三份機器契約中的 template/command schema 為驗證來源（限定目前所用關鍵字，新增關鍵字須同 PR 支援及測試）。createInstance 固定模板；execute 接收可信宿主提供的已驗證 actor、有效成員與伺服器時間，產出新 state + result，錯誤不改 state；readProjection 與 readMyCondition 分離。所有事件經同一入口及已註冊 primitive；狀態尚未接入 DB、CAS、真實 Auth、Registry 或 A2UI。內部 operation log 暫存 canonical command 供比對，正式持久化前須改為 canonical hash 並依資料庫存取權保護，不暴露原始私人 payload。模板撤銷、成員變動及版本由可信宿主強制驗證；不能讓客戶端自行提交 state/context。初版以每實例最多 12 個曾參與者限制累積範圍；後續 membership lifecycle 需設計並測試。A/B 單元測試非產品 AC 驗收。

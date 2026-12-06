@@ -27,3 +27,11 @@
 - [47589479038](https://github.com/NFF98/ifwee/actions/runs/47589479038)（decc2e8）隔離 PostgreSQL 11 組 PASS（Day 1 六組＋Day 2 五組），npm run check PASS；Playwright 及整體 CI 在記錄時尚未完成。
 - 專用 Supabase 已實際套用 20261206004616 messenger_messages，核對 messages RLS=true、anon SELECT=false、authenticated INSERT=false、authenticated SELECT=true（受 RLS 限制）；public.messages 與 realtime.messages 的 SELECT policies 已存在。Security Advisor 僅 invites 無 policy INFO。實際 migration 檔已同步。
 - 前端待送僅本次登入的記憶體；重新整理/登出清除，斷線後相同 ID 手動重試；尚未證明瀏覽器持久 outbox、並行與真實連線。Realtime 已存在權限政策，但仍需核對公共頻道設定、退出後舊訂閱快取及實際雙帳號事件；通知只有 seq。AC-01/02/03/10/11/12/13/14 未完成，不可報產品 PASS。
+
+- Day 2 PR #5 已合併 main b2217a53；[最新版 CI 47589608021](https://github.com/NFF98/ifwee/actions/runs/47589608021) 全數 PASS。真實產品驗收仍未完成。
+
+## Sprint 1 Day 3 — US-04 / 共用 Runtime（進行中）
+- 先建立實際 Runtime 單元測試，非參考算法或正式部署。目標：相同事件入口、版本/角色/輸入/重放/修訂安全、私人條件投影、A/B 通用性。A2UI、資料庫 CAS、真機仍待完成。
+- 已提交純 TypeScript Runtime（真實可執行轉移核心，非原先 reference-primitives）：template/command schema、原語事件入口、權限、重放、revision、私人條件/公開投影、活動求解與 metric 計分。已新增 Runtime 型別及 lint 閘門與單元測試。CI 待驗證；未接入 DB/CAS/Auth/A2UI，不得宣稱產品 AC PASS。
+
+- A2UI v0.9.1：核對官方固定 commit aaf3b14ece0688a1818bd968cf2991ed85899d8e；官方 basic catalog URI 使用 v0_9，修正舊 fixture。已提交共用 adapter、固定元件、本人草稿與 action-to-command，離線官方 schema 驗證測試及上游授權。CI 尚待確認；未接入 React renderer 或權威資料庫。
