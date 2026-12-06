@@ -38,3 +38,5 @@ IFWEE 專用 staging 已套用 20261206003515、20261206003920、20261206004616 
 
 ## Runtime 持久化第一階段（候選）
 四表 function_versions/action_instances/action_results/events 均 RLS 且拒絕 anon/authenticated 直接存取。內建 A/B 由已審查 repository fixtures seed，builtin author 為 null（不是用戶生成或人工批次審查）；規格不可更新，僅可撤銷。初版以 action_instances.state 私有 aggregate 保存 conditions/entries/confirmations，尚未建立同名正規化表；之後是否拆表需維持同一交易及契約，不得雙重權威。service-only RPC 由 Edge 驗證登入後傳 actor、以群組鎖及 active members 快照做 CAS；事件只存 SHA-256 和安全結果。新建/提交通知走既有 group 私人 topic（instanceId/revision）。初版資源界限 50 實例/群組、20000 操作/實例、4MB state；只提供 organizer（實例建立者），driver/host 的授權 UI 尚未開放。這些為暫定工程限制，未做真實負載測試。未完成 template grants、批次發布、退出清理及真實 WebSocket。
+
+- 20261206010953 runtime_persistence 已於專用 staging 套用並同步 migration；實際權限核對與 CI 連結見 SPRINT_STATUS。尚未通過真實使用者 HTTP/Realtime 驗收。

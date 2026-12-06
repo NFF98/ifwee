@@ -41,3 +41,7 @@
 ## Sprint 1 — Runtime 持久化（進行中）
 - 新增 service-only RPC 與 function_versions/action_instances/action_results/events，內建 A/B 模板、群組鎖/CAS、成員快照重查、事件 hash、私人通知。先隔離 PostgreSQL 測試；未部署、未接 Edge handler。真實產品 AC 未完成。
 - Edge HTTP host 已實作：每次驗 Auth /user，服務角色與使用者 token 分離；只接受受控 action，get 回安全投影及本人條件；用同一 Runtime 計算，SHA-256 事件 hash、CAS RPC，拒絕 body actor/state。新增 HTTP boundary 單元測試（替身 RPC/Auth，不是真服務驗收）。尚未部署。
+
+- [SQL 版 CI 47591461442](https://github.com/NFF98/ifwee/actions/runs/47591461442) 與 [Edge 版 CI 47591605649](https://github.com/NFF98/ifwee/actions/runs/47591605649) 全數 PASS；隔離 PostgreSQL 16 組（原 11＋新增 5）。Edge handler 使用替身 Auth/RPC 的測試不代表真實 HTTP。
+- 2026-12-06 專用 Supabase 套用 20261206010953 runtime_persistence；四表 RLS=true，anon/authenticated 無 SELECT/INSERT，四個 public runtime RPC anon/authenticated EXECUTE=false、service_role=true；A/B 內建版本 1 已 seed。Security Advisor 僅 5 項 RLS 無 policy INFO（四表及 invites 故意封鎖）；無額外警告。實際 migration 已同步。
+- Edge ifwee-runtime v1 已部署 ACTIVE，verify_jwt=true，source commit 03cd97bb，bundle SHA256 750122739f45c14a76c4c38cff884f0b54745861d8ccccde7a522b4ebded62a0；平台部署狀態非真實 HTTP 驗收。未配置 Hosting、真 Auth、跨帳號實例互動與 A2UI React Renderer，產品 AC 均不得報 PASS。下一步接前端 catalog/create/get/command、共用 renderer、同 group revision-only 補回與真機 UAT。

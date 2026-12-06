@@ -12,3 +12,5 @@ GitHub 連線可建立 PR 與 Actions；Supabase 連線目前未發現 IFWEE 專
 設定模板見 .env.example；前端只放專案 URL 與 publishable key，服務金鑰、DB URL、模型憑證只放安全伺服器環境，禁止 commit；測試不用真實私人資料。環境變數由工具/CI secrets 管理；缺憑證即標 BLOCKED，不印出金鑰。
 Sprint 1 鎖定 React/Vite/TS/Supabase client 版本與 lockfile，核對 A2UI 官方協定及 renderer，建立可回滾 migration 與 staging URL。CI 綠燈、安全、真機及人工審查後才允許發佈；不自動部署到正式環境。
 成本目標：初期 0–35 美元/月、批次上限 10、即時雲端 AI 0。免費資源不等於無上限；監控資料庫、Realtime、出站流量、CI 及批次成本。若無法取得 changelog.md，改用官方 changelog 網頁及實作版本文件核對。
+## Runtime Edge staging
+ifwee-runtime v1 已部署至 munfefvnajownwgnupgl（verify_jwt=true）。Edge 使用 Supabase 環境注入的 publishable/secret 或 legacy anon/service-role key；不在 Git 保存任何實值。部署檔案以 repository 路徑保存，entrypoint 為 supabase/functions/ifwee-runtime/index.ts，依賴 packages/social-function-runtime/server.ts、runtime.ts、schemas/function-template.schema.json、command.schema.json。所有檔案取同一 commit；不得擅改 Runtime 副本。平台 ACTIVE 不等於 HTTP 已驗收。前端 Hosting 仍未配置，兩真實帳號 UAT 待完成。
