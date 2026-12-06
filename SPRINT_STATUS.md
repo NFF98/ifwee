@@ -74,3 +74,7 @@
 
 ## 正式 Chat-derived staging 部署（2026-12-06）
 - PR #11 CI 47612960284 全綠：11 contracts / 48 unit / 22 SQL groups / 7 Playwright；main 3469755。專用 Supabase 已套用 20261206053747_batch_registry、20261206053759_chat_derived；下列 migration files 為實際雲端歷史快照。Edge ifwee-runtime v2 ACTIVE、verify_jwt=true，SHA256 6271664f0c27b515cf362b3cabbe312887c749bd57e1c93d0525d0fb89fa79b3。正式 DB rollback smoke PASS（派生規格、catalog、replay、任意 program 拒絕），兩舊實例保留；RLS/ACL 確認。security advisor 7 intentionally no-policy INFO，1 auth_leaked_password_protection WARN，尚未啟用（不自行購買）。main Pages run 47614069103 待完成；真實 UI UAT 尚未跑新版，C 未發布。
+
+## Dynamic Card Generation Engine（候選）
+- Founder 回報卡片混亂、無法理解；同意先完善動態生成引擎，不逐張硬修。凍結新增功能與 PR #13 部署（該 PR SQL CI 尚失敗，非本項前置）。
+- CARD_DESIGN_SYSTEM 定義固定語意區塊與動態資料、依本人狀態選唯一主動作、收合次要設定、A2UI 及 30 則測試閘門。先建立規格與測試，再實作；真人 UX 尚未驗收。
