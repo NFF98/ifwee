@@ -35,3 +35,7 @@ L1 只用可證明的規則和語意 registry，本地 compile cache 以 spec ha
 ## 6. 技術選擇與交付次序
 P0 先批准本設計、layout/quality 契約；P1 先做機器 schema、能力 registry、驗證器、可重現排序與單元測試；P2 只新增能證明混合圖的原語、typed graph interpreter、可信 projection/allowedActions；P3 實作 semantic layout compiler、元件組合、inline/expanded 與穩定更新，實際瀏覽器驗收；P4 凍結 runtime/bundle，獨立生成未見需求、真實批次 AI + 人工審查 + 雙帳號；P5 真人盲測校準，未達標不宣布 Apple 級。保留已部署0.1相容，不把整個 PWA 改成 native、不自行接新付費模型。不做全部功能一次完成；先證明兩種不同的組合及混合圖，再擴展。
 參考：Apple HIG [Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles), [Designing for iOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-ios), [Typography](https://developer.apple.com/design/human-interface-guidelines/typography), [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), [Writing](https://developer.apple.com/design/human-interface-guidelines/writing)；A2UI [Catalogs](https://a2ui.org/concepts/components/), [Data Binding](https://a2ui.org/concepts/data-binding/), [Renderer SDK](https://a2ui.org/concepts/sdks/)（2026-12-06 核對）。A2UI 是宣告式 UI 協定，不提供 IFWEE 的語意品質評分或業務規則；現有 v0.9.1 繼續鎖版，新增 catalog/元件先核對對應版本 schema，不直接採用 v1.0 欄位。
+
+
+## v0.4 決策深化
+DESIGN_INTELLIGENCE.md 具體定義 Information、Visual、Interaction、Layout Intelligence 與 Design Critic 的依賴、選擇、淘汰與失敗規則；30 個獨立離線原型樣本非正式產品、非通用功能生成，先 Founder 審查。

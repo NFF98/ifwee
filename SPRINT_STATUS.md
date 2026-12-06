@@ -86,3 +86,7 @@ PR #14 e4c6d18、CI 47618733533 及 main Pages 47621118106 PASS；v0.1 只有兩
 
 ## Experience Compiler v0.3（設計提案）
 Founder 認為 v0.2 過淺。PR #15 深化 3 份核心契約：EXPERIENCE_COMPILER、EXPERIENCE_LAYOUT_CONTRACT、EXPERIENCE_QUALITY_GATE；新增 AC-21，保留 v0.1 相容及 v0.2 功能圖。P0 審核未完成；未改任何產品程式、SQL、部署或付費，品質與通用組合尚未實測。
+
+
+## Design Intelligence P0 深化（2026-12-06）
+Founder 同意深入設計；新增 DESIGN_INTELLIGENCE.md，離線30個語意樣本原型另交付。Chromium 5種寬度（320–1280）、30張卡渲染與頁面水平溢出、淺色 CTA高度及4種本地示意輸入 PASS；file:// 環境阻擋改同一HTML set_content。不是語意生成、Runtime、真機或美學驗收；AC-20/21 NOT RUN，原型源碼未入庫。正式 APP、DB 不改，待 Founder 審查。
