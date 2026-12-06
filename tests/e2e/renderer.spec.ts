@@ -44,3 +44,23 @@ test('不受支援的 catalog 文字備援，不影響外層聊天',async({page}
  await expect(page.getByRole('button',{name:'儲存我的意願'})).toHaveCount(0);
  await expect(page.getByText('聊天仍可使用',{exact:true})).toBeVisible();
 });
+
+test('手機卡片：主區塊唯一動作、未表態不預填、次要設定收合、加入前不可申報',async({page})=>{
+ await page.setViewportSize({width:360,height:800});await page.goto(host);
+ const card=page.locator('.dynamic-card');
+ await expect(card.locator('h2')).toHaveCount(1);
+ await expect(card.locator('.card-primary button')).toHaveCount(1);
+ await expect(card.locator('.card-primary button')).toBeDisabled();
+ await expect(card.locator('details')).toHaveCount(1);
+ await expect(card.locator('details')).not.toHaveAttribute('open','');
+ await expect(card.getByLabel('費用上限（日圓，選填）')).toHaveCount(0);
+ await expect(card.getByLabel('我的意願')).toHaveValue('__empty__');
+ await page.goto(host+'?kind=b');
+ await expect(card.locator('.card-primary button')).toHaveText('加入競賽');
+ await expect(card.getByRole('button',{name:'提交紀錄'})).toHaveCount(0);
+ expect((await card.locator('.card-primary button').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+ await card.getByRole('button',{name:'加入競賽'}).click();
+ await expect(card.locator('.card-primary button')).toHaveText('提交紀錄');
+ await expect(card.getByRole('button',{name:'加入競賽'})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+});

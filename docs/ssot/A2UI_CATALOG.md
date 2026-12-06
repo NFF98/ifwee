@@ -32,3 +32,6 @@ open_action、save_my_condition、request_solve、confirm_revision、decline、c
 
 ## 共享功能卡片候選
 SafeSurface 解析固定 v0.9.1 wire，白名單 Column/Text/TextField/ChoicePicker/Button；拒絕額外屬性、遠端 catalog、函數、未知元件/路徑、重複/循環/孤立節點。React 只顯示純文字和受控輸入，事件透過 commandFromAction 及 Edge Runtime；主辦者配置表單也用同一 adapter。測試入口 apps/web/test-fixtures 僅 Vite dev server，不進 production build；Playwright 隔離測試使用真 adapter/renderer/runtime，沒有真 Auth/DB。正式手機及跨帳號尚未驗收。
+
+## Dynamic CardPlan（候選）
+以 CARD_DESIGN_SYSTEM.md 為 UI 權威；固定 A2UI wire 版本及元件白名單不變。Column 區塊保留 ID 由宿主產生，AI 不得任意設定；CardPlan 根據已驗證能力與本人狀態排列 Header/Summary/Primary/Detail/Settings，所有動作仍經原 Runtime。既有 templates 無需改寫；新實例與批次生成走同一路徑。真機 UX 待驗收。
