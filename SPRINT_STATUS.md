@@ -50,3 +50,5 @@
 
 ## Sprint 1 — 聊天室共享功能卡片（進行中）
 - 先加入 A2UI 安全 surface parser 與攻擊/動作測試；僅允許固定版本/元件、已知 path、有限樹及事件。未開放任意 renderer 或遠端載入。
+
+- Chat 實際接入 ifwee-runtime Edge 的 catalog/create/get/command；同一 private group channel 接 function 通知，GET 補回、focus/reconnect/15 秒保底。手動建立，截止時間可選；主辦者配置/本人條件/確認/競賽共用 SafeSurface。未知結果保留原 operation ID 手動重試，不自動重送。待確認操作僅本次卡片記憶體，切群/重新整理/登出會清除；新 revision 重設未送草稿且介面明示。隔離 renderer Playwright 測試已加入；真 Auth/HTTP/Realtime/真機尚未驗收，CI 待核對。尚無成員選擇器（指定成員用 ID），driver/host 授權 UI、持久 outbox、模板分享仍待完成。

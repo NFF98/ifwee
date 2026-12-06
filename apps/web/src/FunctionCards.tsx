@@ -88,7 +88,7 @@ export function FunctionCards({groupId,userId,online,signal,manual,suggestion}:{
  }
  function create(){
   if(pending||lock.current||!online)return;
-  const id=templateId||suggestedTemplate?.id||catalog.templates[0]?.id;
+  const id=selectedTemplate?.id;
   const ms=new Date(deadline).getTime();
   if(!id||!Number.isSafeInteger(ms)||ms<=Date.now()){setActionError('請選擇功能及未來的截止時間。');return;}
   const p:Pending={kind:'create',request:{groupId,templateVersionId:id,instanceId:crypto.randomUUID(),deadline:ms}};
