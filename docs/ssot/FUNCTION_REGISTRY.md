@@ -18,3 +18,7 @@ draft → validated → reviewed → published → deprecated / revoked。
 發布前驗證模板引用的原語版本、資料 schema、事件、權限與 A2UI 綁定。未知版本拒絕執行，保留文字備援。修改係數的已發布版本同樣不可覆寫；新實例使用新版本，舊競賽排名不得被偷偷改寫。
 
 V0.3：模板發布時存規格內容雜湊、審核者及驗證報告，舊版本不可覆寫；實例綁定內容版本。C 的發布不得更動 App bundle，通過 AC-18 才證明功能庫可獨立於程式部署更新。
+
+
+## 自適應 slot 與重用（提案）
+ADAPTIVE_FUNCTION_ENGINE.md 定義可客製 SlotContract 及 immutable 規格/實例區分；群組與個人記憶不得混入共用規格；只重用已批准能力與合法參數，改算法/權限須新版本及審核。

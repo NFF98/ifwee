@@ -90,3 +90,7 @@ Founder 認為 v0.2 過淺。PR #15 深化 3 份核心契約：EXPERIENCE_COMPIL
 
 ## Design Intelligence P0 深化（2026-12-06）
 Founder 同意深入設計；新增 DESIGN_INTELLIGENCE.md，離線30個語意樣本原型另交付。Chromium 5種寬度（320–1280）、30張卡渲染與頁面水平溢出、淺色 CTA高度及4種本地示意輸入 PASS；file:// 環境阻擋改同一HTML set_content。不是語意生成、Runtime、真機或美學驗收；AC-20/21 NOT RUN，原型源碼未入庫。正式 APP、DB 不改，待 Founder 審查。
+
+
+## Adaptive Function v0.5（P0 設計）
+PR #15 更新 ADAPTIVE_FUNCTION_ENGINE.md、AC-22、獨立 design-lab/adaptive-confirmation.mjs。30欄位＋3流程合成決策 probe PASS；首次3缺項/重用1缺項/最後僅可預覽，不能自動承諾。輸入人工構造、授權假設，未接聊天/真 Auth/DB/Runtime，不代表 AC-22 或真實詢問減量。無 APP/SQL/付費變更，待設計審核。

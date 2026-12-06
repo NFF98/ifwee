@@ -39,3 +39,7 @@ P0 先批准本設計、layout/quality 契約；P1 先做機器 schema、能力 
 
 ## v0.4 決策深化
 DESIGN_INTELLIGENCE.md 具體定義 Information、Visual、Interaction、Layout Intelligence 與 Design Critic 的依賴、選擇、淘汰與失敗規則；30 個獨立離線原型樣本非正式產品、非通用功能生成，先 Founder 審查。
+
+
+## v0.5 正確性／客製化閘門（待審核）
+ADAPTIVE_FUNCTION_ENGINE.md 定義 typed slot、記憶來源/有效期、個人/群組/全球 scope、差異確認與三類批准。候選內容必須先通過此閘再生成正式體驗；已批准規則的合法參數客製不需 Founder 逐卡審；新規則仍需獨立驗證與人工批准。
