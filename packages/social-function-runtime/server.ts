@@ -1,0 +1,79 @@
+// 權威 HTTP 邊界：驗證身分後才可呼叫 service-only RPC。
+// 同一 TypeScript Runtime；不得從請求接收 actor、group membership、state 或計算結果。
+import {execute,readProjection,readMyCondition,validateCommand,canonicalCommand,type Instance,type AuthContext,type Result} from './runtime.ts';
+export interface RuntimeDependencies{
+ identify(token:string):Promise<string|null>;
+ rpc(name:string,args:Record<string,unknown>):Promise<unknown>;
+}
+type Obj=Record<string,unknown>;
+const rec=(x:unknown):x is Obj=>typeof x==='object'&&x!==null&&!Array.isArray(x);
+const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const codes:Record<string,number>={INVALID_INPUT:400,UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,REVISION_CONFLICT:409,OPERATION_CONFLICT:409,EXPIRED:410,TEMPLATE_REVOKED:410,UNSUPPORTED_EVENT:422,UNSUPPORTED_VERSION:422,LIMIT_EXCEEDED:422,RATE_LIMITED:429,INTERNAL_ERROR:500};
+function response(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json; charset=utf-8'}});}
+function err(code:string,operationId?:string){return response({ok:false,code,message:code,...(operationId?{operationId}:{})},codes[code]??500);}
+function reject(code:string):never{throw new Error(code);}
+function exact(o:Obj,keys:string[]){if(Object.keys(o).length!==keys.length||keys.some(k=>!Object.hasOwn(o,k)))reject('INVALID_INPUT');}
+function identifier(value:unknown):string{if(!uuid(value))return reject('INVALID_INPUT');return value;}
+async function json(req:Request):Promise<unknown>{
+ if(!req.body)return reject('INVALID_INPUT');
+ const reader=req.body.getReader();let size=0;const decoder=new TextDecoder('utf-8',{fatal:true});let value='';
+ try{for(;;){const {done,value:chunk}=await reader.read();if(done)break;size+=chunk.byteLength;if(size>65536){await reader.cancel();return reject('LIMIT_EXCEEDED');}value+=decoder.decode(chunk,{stream:true});}value+=decoder.decode();return JSON.parse(value);}
+ catch(e){if(e instanceof Error&&e.message==='LIMIT_EXCEEDED')throw e;return reject('INVALID_INPUT');}
+ finally{reader.releaseLock();}
+}
+async function sha256(s:string){const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+type Loaded={state:Instance;members:AuthContext['members'];now:number;prior:null|{actor:string;hash:string;result:Result}};
+export async function handleRuntimeRequest(req:Request,deps:RuntimeDependencies):Promise<Response>{
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ if(req.method!=='POST')return response({ok:false,code:'INVALID_INPUT',message:'INVALID_INPUT'},405);
+ let operationId:string|undefined;
+ try{
+  const auth=req.headers.get('Authorization')??'';
+  const match=/^Bearer ([^\s]{1,16384})$/i.exec(auth);
+  if(!match?.[1])return err('UNAUTHENTICATED');
+  const actor=await deps.identify(match[1]);
+  if(!uuid(actor))return err('UNAUTHENTICATED');
+  const body=await json(req);if(!rec(body))return err('INVALID_INPUT');
+  if(body.action==='catalog'){
+   exact(body,['action','groupId']);
+   return response({ok:true,data:await deps.rpc('ifwee_runtime_catalog',{p_actor:actor,p_group:identifier(body.groupId)})});
+  }
+  if(body.action==='create'){
+   exact(body,['action','groupId','templateVersionId','instanceId','deadline']);
+   if(typeof body.deadline!=='number'||!Number.isSafeInteger(body.deadline)||body.deadline<1||body.deadline>8640000000000000)return err('INVALID_INPUT');
+   return response({ok:true,data:await deps.rpc('ifwee_runtime_create',{p_actor:actor,p_group:identifier(body.groupId),p_version:identifier(body.templateVersionId),p_id:identifier(body.instanceId),p_deadline_ms:body.deadline})});
+  }
+  if(body.action!=='get'&&body.action!=='command')return err('INVALID_INPUT');
+  let command:ReturnType<typeof validateCommand>|null=null;
+  let id:string;
+  if(body.action==='get'){exact(body,['action','instanceId']);id=identifier(body.instanceId);}
+  else{
+   exact(body,['action','instanceId','command']);id=identifier(body.instanceId);
+   if(rec(body.command)&&uuid(body.command.operationId))operationId=body.command.operationId;
+   command=validateCommand(body.command);
+   if(command.instanceId!==id)return err('NOT_FOUND',operationId);
+  }
+  const snap=await deps.rpc('ifwee_runtime_load',{p_actor:actor,p_id:id,p_operation:command?.operationId??null}) as Loaded;
+  const {state}=snap;
+  const ctx:AuthContext={actor,groupId:state.groupId,members:snap.members,now:snap.now};
+  const projection=readProjection(state,ctx);
+  if(!command){
+   return response({ok:true,data:{id:state.id,groupId:state.groupId,ownerId:state.ownerId,deadline:state.deadline,template:state.template,projection,myCondition:readMyCondition(state,ctx)}});
+  }
+  const hash=await sha256(canonicalCommand(command));
+  if(snap.prior){
+   if(snap.prior.actor!==actor||snap.prior.hash!==hash)return err('OPERATION_CONFLICT',operationId);
+   return response(snap.prior.result);
+  }
+  const transition=execute(state,ctx,command);
+  if(!transition.result.ok)return response(transition.result,codes[transition.result.code]??500);
+  // 原始 canonical payload 不落 event log；持久化只存 SHA-256 與安全結果。
+  const next={...transition.state,events:[]};
+  const result=await deps.rpc('ifwee_runtime_commit',{p_actor:actor,p_id:id,p_operation:command.operationId,p_hash:hash,p_expected:state.revision,p_members:snap.members,p_state:next,p_result:transition.result});
+  return response(result);
+ }catch(e){
+  const code=e instanceof Error&&Object.hasOwn(codes,e.message)?e.message:'INTERNAL_ERROR';
+  return err(code,operationId);
+ }
+}

@@ -203,13 +203,17 @@ const primitives:Record<Primitive,(e:Execution)=>void>={
   if(!s.confirmed.includes(ctx.actor))s.confirmed.push(ctx.actor);s.confirmed.sort(cmp);
  }
 };
+export function validateCommand(input:unknown):Command{
+ if(!supportedSchema(commandSchema)||!bounded(input)||!matches(commandSchema,input))return fail('INVALID_INPUT');
+ return input as Command;
+}
+export function canonicalCommand(input:unknown):string{return canonical(validateCommand(input));}
 export function execute(state:Instance,ctx:AuthContext,input:unknown):{state:Instance;result:Result}{
  const operationId=record(input)&&uuid(input.operationId)?input.operationId:undefined;
  try{
   authorize(state,ctx);
   validateTemplate(state.template);
-  if(!supportedSchema(commandSchema)||!bounded(input)||!matches(commandSchema,input))return fail('INVALID_INPUT');
-  const command=input as Command;
+  const command=validateCommand(input);
   if(command.instanceId!==state.id)return fail('NOT_FOUND');
   const fingerprint=canonical(command);
   const previous=state.events.find(e=>e.operationId===command.operationId);
