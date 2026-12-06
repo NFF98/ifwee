@@ -109,7 +109,7 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose}:{gro
  }
  const capability=catalog.templates.find(t=>draft&&('metrics' in t.spec.config)===(draft.kind==='challenge')&&t.spec.templateKey===(draft.kind==='challenge'?'sport_challenge':'conditional_activity'));
  let wire:unknown=null;
- if(snapshot){try{wire=adaptSurface(snapshot.id,snapshot.template,snapshot.projection,snapshot.myCondition,{canConfigure:snapshot.ownerId===userId});}catch{/* safe fallback */}}
+ if(snapshot){try{wire=adaptSurface(snapshot.id,snapshot.template,snapshot.projection,snapshot.myCondition,{viewerId:userId,canConfigure:snapshot.ownerId===userId});}catch{/* safe fallback */}}
  return <section className="function-cards" aria-label="共享功能">
   <div className="section-head"><h3>共享功能（{catalog.instances.length}）</h3><button className="text-button" disabled={!online} onClick={()=>syncRef.current()}>更新功能</button></div>
   {catalogError&&<p className="warning" role="alert">{catalogError}</p>}

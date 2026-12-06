@@ -33,7 +33,7 @@ export function validateMetricCandidate(raw:unknown){
  function denied(c:Command,context=ctx()){
   const x=execute(state,context,c);check(!x.result.ok&&x.state===state,'REJECTION_FAILED');
  }
- function surface(s:Instance,actor=owner){return parseSurface(adaptSurface(instanceId,t,readProjection(s,ctx(actor))));}
+ function surface(s:Instance,actor=owner){return parseSurface(adaptSurface(instanceId,t,readProjection(s,ctx(actor)),null,{viewerId:actor}));}
  function uiAction(event:string,actor:string,fields:Record<string,string|string[]>= {}){
   const s=surface(state,actor);
   const button=[...s.components.values()].find(c=>c.component==='Button'&&c.action.name===event);

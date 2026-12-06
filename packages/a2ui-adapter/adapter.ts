@@ -1,93 +1,99 @@
-// A2UI v0.9.1 basic catalog 子集。僅產生固定元件、固定資料綁定及已宣告事件。
-// 此 adapter 不執行動作，不是 renderer；所有動作仍須經權威 Runtime。
+// A2UI v0.9.1：宿主 CardPlan 組合固定元件；所有事件仍由權威 Runtime 驗證。
 import {validateTemplate,type Projection,type Command} from '../social-function-runtime/runtime.ts';
+import {composeCardPlan,type Viewer} from './card-plan.ts';
 export const CATALOG='https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json';
 type Json=string|number|boolean|null|Json[]|{[key:string]:Json};
 type Component={id:string;component:string;[key:string]:Json};
 type MyCondition={intent:string;maxCost?:number;minParticipants?:number;requiredMemberId?:string;requiredRole?:string};
 type EventName=Command['eventType'];
 const binding=(path:string)=>({path});
-const statusLabels:Record<string,string>={collecting:'等待本人表態',feasible:'可行，尚待確認',confirmed:'已確認方案',expired:'已截止',accepting_entries:'自我申報中'};
-export function adaptSurface(surfaceId:string,input:unknown,p:Projection,myCondition:MyCondition|null=null,options:{canConfigure?:boolean}={}){
- const t=validateTemplate(input);
- if(!/^[a-zA-Z0-9_-]{1,100}$/.test(surfaceId))throw new Error('INVALID_INPUT');
- if(p.title!==t.title)throw new Error('INVALID_INPUT');
- const components:Component[]=[];
- const children:string[]=[];
+export function adaptSurface(surfaceId:string,input:unknown,p:Projection,myCondition:MyCondition|null=null,options:Viewer={}){
+ const plan=composeCardPlan(input,p,options),t=plan.template;
+ if(!/^[a-zA-Z0-9_-]{1,100}$/.test(surfaceId))throw Error('INVALID_INPUT');
+ const components:Component[]=[],children:string[]=[];
+ let current=children;
  const model:Record<string,Json>={};
  function add(x:Omit<Component,'id'>,rootChild=true):string{
   const id='c'+String(components.length);
   components.push({id,...x} as Component);
-  if(rootChild)children.push(id);
+  if(rootChild)current.push(id);
   return id;
+ }
+ function section(id:string,build:()=>void){
+  const before=current,items:string[]=[];current=items;
+  components.push({id,component:'Column',children:items});before.push(id);
+  build();current=before;
  }
  function text(value:string,variant='body',rootChild=true){return add({component:'Text',text:value,variant},rootChild);}
  function button(label:string,event:EventName,context:Record<string,Json>={}){
-  if(!Object.hasOwn(t.program,event))throw new Error('UNSUPPORTED_EVENT');
+  if(!Object.hasOwn(t.program,event))throw Error('UNSUPPORTED_EVENT');
   const child=text(label,'body',false);
   add({component:'Button',child,variant:'primary',action:{event:{name:event,context}}});
  }
- function field(label:string,path:string,variant='shortText'){
-  add({component:'TextField',label,variant,value:binding(path)});
- }
- function picker(label:string,path:string,options:{label:string;value:string}[]){
-  add({component:'ChoicePicker',label,variant:'mutuallyExclusive',options,value:binding(path)});
- }
+ function field(label:string,path:string,variant='shortText'){add({component:'TextField',label,variant,value:binding(path)});}
+ function picker(label:string,path:string,options:{label:string;value:string}[]){add({component:'ChoicePicker',label,variant:'mutuallyExclusive',options,value:binding(path)});}
  const stringValue=(x:number|string|undefined)=>x===undefined?'':String(x);
- text(statusLabels[p.status]??'功能狀態未知','caption');
- for(const u of t.ui){
-  switch(u.type){
-   case 'title':text(u.label,'h2');break;
-   case 'status':text(statusLabels[p.status]??'功能狀態未知');break;
-   case 'solution':{
-    text(u.label,'h3');
-    text(p.solution?'可行 '+p.solution.ids.length+' 人；'+(p.status==='confirmed'?'已確認':'待本人確認')+'。':'目前沒有可行方案。');
-    if(p.solution)for(const id of p.solution.ids)text('成員 '+id.slice(-6)+' · '+p.solution.costs[id]+' 日圓');
-    text('已確認 '+p.confirmed.length+' 人。');
-    break;
-   }
-   case 'ranking':{
-    text(u.label,'h3');
-    if('metrics' in p.config){const unit=p.config.displayUnit;for(const row of p.ranking)text(row.rank+'. 成員 '+row.id.slice(-6)+' · '+row.score+' '+unit);}
-    break;
-   }
-   case 'condition_form':{
-    text(u.label,'h3');
-    model.conditionDraft={intent:[myCondition?.intent??'accept'],maxCost:stringValue(myCondition?.maxCost),minParticipants:stringValue(myCondition?.minParticipants),requiredMemberId:stringValue(myCondition?.requiredMemberId),requiredRole:myCondition?.requiredRole?[myCondition.requiredRole]:[]};
-    picker('我的意願','/conditionDraft/intent',[{label:'願意',value:'accept'},{label:'拒絕',value:'decline'},{label:'有條件',value:'conditional'}]);
-    field('費用上限（日圓，選填）','/conditionDraft/maxCost','number');
-    field('最少人數（選填）','/conditionDraft/minParticipants','number');
-    field('指定成員 ID（選填）','/conditionDraft/requiredMemberId');
-    picker('所需角色（選填）','/conditionDraft/requiredRole',[{label:'不指定',value:''},{label:'駕駛',value:'driver'},{label:'接待者',value:'host'},{label:'主辦者',value:'organizer'}]);
-    button('儲存我的條件','save_my_condition',{intent:binding('/conditionDraft/intent'),maxCost:binding('/conditionDraft/maxCost'),minParticipants:binding('/conditionDraft/minParticipants'),requiredMemberId:binding('/conditionDraft/requiredMemberId'),requiredRole:binding('/conditionDraft/requiredRole')});
-    break;
-   }
-   case 'metric_form':{
-    if(!('metrics' in p.config))throw new Error('INVALID_INPUT');
-    text(u.label,'h3');text('紀錄為自我申報，未經外部驗證。','caption');
-    model.metricDraft={key:[],value:''};
-    picker('項目','/metricDraft/key',p.config.metrics.map(m=>({label:m.label,value:m.key})));
-    field('數值','/metricDraft/value','number');
-    button('提交自己的紀錄','submit_entry',{metricKey:binding('/metricDraft/key'),value:binding('/metricDraft/value')});
-    break;
-   }
-   case 'button':{
-    if(u.event==='confirm_revision')button(u.label,u.event,{proposalRevision:p.proposalRevision});
-    else if(u.event==='join_function'||u.event==='decline'||u.event==='request_solve')button(u.label,u.event);
-    else throw new Error('UNSUPPORTED_EVENT'); // 帶輸入的事件須由固定表單生成，不能直接附空 payload。
-    break;
-   }
-   default:throw new Error('UNSUPPORTED_COMPONENT');
+ const yen=(n:number)=>'¥'+n.toLocaleString('ja-JP');
+ const visibleIds=[...new Set([...p.participants,...(p.solution?.ids??[]),...p.ranking.map(x=>x.id)])].sort();
+ const name=(id:string)=>id===options.viewerId?'你':'成員 '+(visibleIds.indexOf(id)+1);
+ section('card-header',()=>{text(t.title,'h2');text(plan.status,'caption');});
+ section('card-summary',()=>{
+  if('metrics' in p.config){
+   text('參加人數 '+p.participants.length+' 人','body');
+   text('排行榜','h3');
+   if(!p.ranking.length)text('尚無紀錄，加入後即可開始。');
+   for(const row of p.ranking)text('第 '+row.rank+' 名 · '+name(row.id)+' · '+row.score+' '+p.config.displayUnit);
+  }else{
+   text('活動總費用 '+yen(p.config.totalCost),'body');
+   text('需要 '+p.config.minParticipants+'–'+p.config.maxParticipants+' 人','body');
+   text('目前方案','h3');
+   if(p.solution){
+    text('可行 '+p.solution.ids.length+' 人；'+(p.status==='confirmed'?'已確認':'待本人確認')+'。');
+    if(options.viewerId&&Object.hasOwn(p.solution.costs,options.viewerId))text('你的費用 '+yen(p.solution.costs[options.viewerId]!),'h3');
+    for(const id of p.solution.ids)text(name(id)+' · '+yen(p.solution.costs[id]!));
+    text('已確認 '+p.confirmed.length+' / '+p.solution.ids.length+' 人。');
+   }else text('目前沒有可行方案，等待參加意願或條件調整。');
+   text('你的意願：'+(myCondition?.intent==='accept'?'願意參加':myCondition?.intent==='decline'?'不參加':myCondition?.intent==='conditional'?'有條件參加':'尚未表態'),'caption');
   }
+ });
+ function conditionForm(){
+  text('我的參加意願','h3');
+  model.conditionDraft={intent:myCondition?.intent?[myCondition.intent]:[],maxCost:stringValue(myCondition?.maxCost),minParticipants:stringValue(myCondition?.minParticipants),requiredMemberId:stringValue(myCondition?.requiredMemberId),requiredRole:myCondition?.requiredRole?[myCondition.requiredRole]:[]};
+  picker('我的意願','/conditionDraft/intent',[{label:'願意參加',value:'accept'},{label:'不參加',value:'decline'},{label:'有條件參加',value:'conditional'}]);
+  field('費用上限（日圓，選填）','/conditionDraft/maxCost','number');
+  field('最少人數（選填）','/conditionDraft/minParticipants','number');
+  if(myCondition?.requiredMemberId)text('原有指定成員條件將保留；選擇其他意願可清除。','caption');
+  if(myCondition?.requiredRole)text('原有所需角色條件將保留；選擇其他意願可清除。','caption');
+  button('儲存我的意願','save_my_condition',{intent:binding('/conditionDraft/intent'),maxCost:binding('/conditionDraft/maxCost'),minParticipants:binding('/conditionDraft/minParticipants'),requiredMemberId:binding('/conditionDraft/requiredMemberId'),requiredRole:binding('/conditionDraft/requiredRole')});
  }
- if(options.canConfigure&&'totalCost' in p.config&&Object.hasOwn(t.program,'configure_activity')){
-  text('主辦者設定','h3');text('修改費用或人數將使舊方案確認失效。','caption');
+ if(plan.main!=='none')section('card-primary',()=>{
+  if(plan.main==='join'){text('加入後可以提交自己的紀錄。');button('加入競賽','join_function');}
+  else if(plan.main==='entry'&&'metrics' in p.config){
+   text('新增我的紀錄','h3');
+   const single=p.config.metrics.length===1?p.config.metrics[0]:undefined;
+   model.metricDraft={key:single?[single.key]:[],value:''};
+   if(!single)picker('項目','/metricDraft/key',p.config.metrics.map(m=>({label:m.label,value:m.key})));
+   field(single?single.label:'紀錄數值','/metricDraft/value','number');
+   text('本人申報，未經外部驗證。','caption');
+   button('提交紀錄','submit_entry',{metricKey:binding('/metricDraft/key'),value:binding('/metricDraft/value')});
+  }else if(plan.main==='confirm'){
+   text('方案符合你的條件。請本人確認後才算承諾。');
+   button('確認參加','confirm_revision',{proposalRevision:p.proposalRevision});
+  }else if(plan.main==='condition')conditionForm();
+ });
+ if(plan.showConditionDetail)section('card-detail',conditionForm);
+ if('metrics' in p.config){
+  const config=p.config;
+  section('card-rules',()=>{text('計分規則','h3');for(const m of config.metrics)text(m.label+'：每單位 '+(m.weight/config.displayDivisor)+' '+config.displayUnit+'，單筆上限 '+m.maxValue);});
+ }
+ if(plan.showSettings&&'totalCost' in p.config)section('card-settings',()=>{
+  text('修改費用或人數可能使已確認方案失效。','caption');
   model.configDraft={totalCost:String(p.config.totalCost),minParticipants:String(p.config.minParticipants),maxParticipants:String(p.config.maxParticipants)};
   field('總費用（日圓）','/configDraft/totalCost','number');
   field('活動最低人數','/configDraft/minParticipants','number');
   field('活動最高人數','/configDraft/maxParticipants','number');
   button('更新活動設定','configure_activity',{totalCost:binding('/configDraft/totalCost'),minParticipants:binding('/configDraft/minParticipants'),maxParticipants:binding('/configDraft/maxParticipants')});
- }
+ });
  return [
   {version:'v0.9.1',createSurface:{surfaceId,catalogId:CATALOG,sendDataModel:false}},
   {version:'v0.9.1',updateComponents:{surfaceId,components:[{id:'root',component:'Column',children},...components]}},
