@@ -52,7 +52,8 @@ export function validateMetricCandidate(raw:unknown){
   expected+=n*m.weight;
  }
  const ranking=readProjection(state,ctx()).ranking;
- check(ranking.length===2&&ranking.every(x=>x.rank===1&&x.score===expected/t.config.displayDivisor),'TIE_OR_SCORE');
+ const divisor=t.config.displayDivisor;
+ check(ranking.length===2&&ranking.every(x=>x.rank===1&&x.score===expected/divisor),'TIE_OR_SCORE');
  tests.push('independent score and tie');
  const next=command('submit_entry',{metricKey:metric.key,value:1});
  apply(next,member);const replay=execute(state,ctx(member),next);
