@@ -25,6 +25,28 @@ test('oracle rejects wrong output, no variation, and false output type',async()=
  await assert.rejects(reviewTypedCandidate(spec,[fixtures[0],fixtures[0]]),/ORACLE_VARIATION/);
  await assert.rejects(reviewTypedCandidate({...spec,outputs:[p('r','integer','count:option')]},fixtures),/OUTPUT_PORT_MISMATCH/);
 });
+test('oracle variation is measured on normalized sets and time intervals',async()=>{
+ await assert.rejects(
+  reviewTypedCandidate(spec,[fixtures[0],fixture(['y','x'],['z','y'],['y'])]),
+  /ORACLE_VARIATION_REQUIRED/,
+ );
+
+ const intervalSpec={
+  version:'0.1',functionKey:'common_time',
+  inputs:[p('a','intervals','utc_minute'),p('b','intervals','utc_minute')],
+  outputs:[p('r','intervals','utc_minute')],
+  graph:[node('r','overlap','a','b')],
+ };
+ const intervalFixture=(a,b)=>({
+  inputs:{a:val('intervals',a),b:val('intervals',b)},
+  expected:{r:{...val('intervals',[[3,4]]),unit:'utc_minute'}},
+ });
+ const original=intervalFixture([[1,4]],[[3,5]]);
+ const equivalent=intervalFixture([[2,4],[1,2]],[[3,4],[3,5]]);
+ await assert.rejects(reviewTypedCandidate(intervalSpec,[original,equivalent]),/ORACLE_VARIATION_REQUIRED/);
+ const different=intervalFixture([[2,4]],[[3,5]]);
+ assert.equal((await reviewTypedCandidate(intervalSpec,[original,different])).fixtureCount,2);
+});
 test('typed hard gate rejects mismatches; revoked, mutated or forged approval rejects',async()=>{
  const rec=await approve();
  assert.equal((await planTypedProduction({...signature,functionKey:'other'},[rec],policy)).status,'needs_batch');

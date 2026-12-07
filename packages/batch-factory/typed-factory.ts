@@ -1,5 +1,6 @@
 // Offline factory path for typed logic candidates; not wired to public host or automatic publication.
 import {evaluateBoundLogic} from '../social-function-runtime/logic-bindings.ts';
+import {evaluateLogic} from '../social-function-runtime/logic.ts';
 type Kind='set'|'integer'|'boolean'|'intervals';
 type Port={id:string;kind:Kind;unit:string|null};
 type Signature={functionKey:string;inputs:Port[];outputs:Port[]};
@@ -52,13 +53,14 @@ export async function reviewTypedCandidate(raw:unknown,fixtures:unknown){
  const spec=specOf(raw);
  if(!Array.isArray(fixtures)||fixtures.length<2||fixtures.length>64)return fail('ORACLE_REQUIRED');
  const uniqueInputs=new Set<string>();
+ const inputIds=spec.inputs.map(p=>p.id);
+ const bindings=Object.fromEntries(spec.inputs.map(p=>[p.id,{unit:p.unit,source:p.id}]));
  for(const f of fixtures){
   if(!exact(f,['inputs','expected'])||!obj(f.expected))return fail('INVALID_ORACLE');
-  const bindings=Object.fromEntries(spec.inputs.map(p=>[p.id,{unit:p.unit,source:p.id}]));
   const result=run(spec,f.inputs,bindings);
   const actual=Object.fromEntries(Object.entries(result).map(([id,v])=>[id,{kind:v.kind,value:v.value,unit:v.unit}]));
   if(canonical(actual)!==canonical(f.expected))return fail('ORACLE_MISMATCH');
-  uniqueInputs.add(canonical(f.inputs));
+  uniqueInputs.add(canonical(evaluateLogic(f.inputs,[],inputIds)));
  }
  if(uniqueInputs.size<2)return fail('ORACLE_VARIATION_REQUIRED');
  return {status:'needs_review' as const,spec,hash:await hash(spec),fixtureCount:fixtures.length};

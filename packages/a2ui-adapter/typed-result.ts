@@ -7,7 +7,12 @@ type Component={id:string;component:'Text';text:string;variant:'h2'|'h3'|'body'|
 const fail=():never=>{throw Error('INVALID_TYPED_EXPERIENCE');};
 const safe=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0&&s.length<=100&&!/[<>\x00-\x1f\x7f]/.test(s);
 function label(map:Record<string,string>|undefined,id:string){if(!map||!Object.hasOwn(map,id)||!safe(map[id]))return fail();return map[id]!;}
-function minute(n:number){const d=new Date(n*60000);return Number.isNaN(d.getTime())?'UTC 分鐘 '+String(n):d.toISOString().slice(0,16).replace('T',' ')+' UTC';}
+function minute(n:number){
+ const date=new Date(n*60000);
+ if(Number.isNaN(date.getTime()))return 'UTC 分鐘 '+String(n);
+ const [day,time]=date.toISOString().split('T');
+ return `${day} ${time!.slice(0,5)} UTC`;
+}
 // Labels must originate from the reviewed host configuration, not from arbitrary result data.
 // No raw input, ownership, source lineage or result actions are exposed.
 export function compileTypedResult(surfaceId:string,p:Projection,labels:Labels){

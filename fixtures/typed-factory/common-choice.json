@@ -1,0 +1,10 @@
+{
+  "version": "0.1",
+  "functionKey": "common_choice",
+  "inputs": [
+    {"id": "a", "kind": "set", "unit": "option"},
+    {"id": "b", "kind": "set", "unit": "option"}
+  ],
+  "outputs": [{"id": "r", "kind": "set", "unit": "option"}],
+  "graph": [{"id": "r", "op": "intersect@1", "args": ["a", "b"]}]
+}

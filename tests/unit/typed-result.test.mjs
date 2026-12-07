@@ -17,6 +17,12 @@ test('awaiting input never emits result and empty sets are explicit',()=>{
  assert.ok(texts({...result,results:{choice:{kind:'set',unit:'option',value:[]}}}).includes('沒有共同選項'));
  assert.throws(()=>compileTypedResult('sample',{...result,status:'awaiting_inputs',submitted:1},labels),/INVALID_TYPED_EXPERIENCE/);
 });
+test('UTC display preserves minutes in extended ISO years',()=>{
+ const start=Date.parse('+010000-01-01T01:23:00.000Z')/60000;
+ const end=start+45;
+ const time={kind:'intervals',unit:'utc_minute',value:[[start,end]]};
+ assert.ok(texts({...result,results:{time}}).includes('+010000-01-01 01:23 UTC ～ +010000-01-01 02:08 UTC'));
+});
 test('missing reviewed labels and invalid units reject',()=>{
  assert.throws(()=>compileTypedResult('sample',{...result,results:{choice:{kind:'set',unit:'option',value:['private_id']}}},labels),/INVALID_TYPED_EXPERIENCE/);
  assert.throws(()=>compileTypedResult('sample',result,{...labels,units:{}}),/INVALID_TYPED_EXPERIENCE/);

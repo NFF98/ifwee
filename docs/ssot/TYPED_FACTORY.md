@@ -1,2 +1,16 @@
-# Typed factory candidate integration
-Offline candidate pipeline: typed port declaration + bounded DAG → independent reviewer-supplied vectors → hash-bound review → trusted registry approval → exact interface match (zero = batch, multiple = clarify) → bound runtime preview. No private values are in reusable spec. Global approval and instance review are distinct. Two distinct test vectors are a minimum gate, not proof of natural language intent or correctness for all inputs. The trusted host must supply real approval records, authorize source values and independently verify review provenance; no production host, persistence, RRF, A2UI, or live deployment changes. Synthetic fixtures are not human UAT. Existing numeric factory remains unchanged.
+# 型別化 Factory 整合（工程候選）
+
+離線流程先以型別化輸入、輸出及有界 DAG 建立候選規格，由獨立審查者提供驗證案例，再以規格雜湊綁定審核與功能庫批准。依介面精確配對，零筆轉批次，多筆請使用者澄清。選定規格後以 Runtime 試算。可重用規格只保存規則與介面，全球重用批准與本次實例確認各自授權。兩筆案例是最低門檻，完整正確性與自然語言原意仍需另外驗證。正式宿主須提供批准紀錄、確認輸入授權及審查來源。
+
+最少兩筆驗證案例須在 Runtime 正規化後仍有不同輸入。集合重新排序、同一 UTC 時段拆成相鄰或重疊的區間，都視為同一筆。預期結果仍由獨立審查者提供。不同輸入即使得到相同結果，仍可作為兩筆案例。
+
+## 人工批次送審入口
+
+先對原始候選執行獨立 JSON Schema 驗證，再使用獨立審查者提供的案例執行 Runtime。型別化候選的機器契約是 `schemas/typed-factory.schema.json`，運算節點沿用 `schemas/typed-logic.schema.json`。CLI 離線讀取兩份各自受 64 KiB 限制的 JSON 檔，產出 `needs_review` 及候選原始檔、案例原始檔和正規化規格的 SHA-256，供人工核對。送審入口止於產出審查報告。
+
+```sh
+python scripts/validate-batch-schema.py candidate.json --typed
+node --experimental-strip-types scripts/validate-batch.mjs candidate.json --typed reviewer-cases.json
+```
+
+CI 使用 `fixtures/typed-factory/` 的合成樣本執行相同流程。JSON Schema 驗證結構、型別資料及運算子形狀，Runtime 另驗證欄位 ID 唯一性、引用順序、輸入輸出型別與單位、資源上限及預期結果。正式 AC-18 與 AC-20 仍需要獨立的產品驗收證據。

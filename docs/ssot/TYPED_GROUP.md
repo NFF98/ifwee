@@ -1,2 +1,9 @@
-# Typed group candidate host
-Candidate pure host adapter for approved typed DAGs. Trusted group context and reviewed owner mapping bind each input port to an active member. Submit requires explicit group-result consent, exact command shape, ownership, matching revision and active approval. Missing inputs produce no result. Public projection removes values until all required ports exist, and excludes owner IDs and lineage. A complete projection is a group-visible review candidate, NOT a confirmed instance or action. Roster changes, expiry, approval revocation, stale policy fail closed. No production HTTP route, storage, atomic CAS, authenticated client UI, or live SQL change. Current fixed ports do not implement dynamic group cardinality. Host must enforce trusted config, real auth, atomic CAS and revocation/consent lifecycle before deployment. Synthetic two-actor tests do not count as human UAT.
+# 型別化群組 Runtime（工程候選）
+
+可信群組上下文及經審查的分配設定，將每個固定輸入欄位綁定給一位有效成員。提交須通過命令格式、本人權限、版本、規格批准及共同結果同意檢查。必要條件齊備後才產生待確認結果，共享投影省略提交者識別碼及資料來源參照。成員名單異動、截止、批准撤銷或政策過期時拒絕操作。現有雙成員測試使用合成身分，正式 Auth、HTTP、CAS、可變成員欄位及真人驗收待完成。
+
+## 正式讀寫接線前待決策
+
+候選執行器允許 DAG 直接輸出輸入欄位，提交時只確認同意提供共同結果。[共用生成引擎](DYNAMIC_GENERATION_ENGINE.md) 與 [AC-04](ACCEPTANCE.md) 要求私人原值留在本人及權威計算邊界。目前的輸入規格沒有區分可公開值與私人值，宿主也缺少經審查的逐輸出可見性政策，無法用通用同意欄位驗證這項要求。
+
+提案是在宿主審查時為輸入指定可見範圍，並以可見性政策逐項批准群組投影。未分類輸入預設私人，私人原值不得寫入可供群組讀取的結果或操作回執；可以合理回推出原值的結果須納入獨立審查與反例。正式接線前需確認允許的投影、成員變動及撤回同意的處置，加入真實 PostgreSQL 的授權、CAS、重放及回補測試。沿用共用 Runtime 的身分、交易及通知流程。

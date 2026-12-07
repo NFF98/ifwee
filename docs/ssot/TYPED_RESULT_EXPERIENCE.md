@@ -1,2 +1,5 @@
-# Typed result experience candidate
-Read-only compiler selects shared A2UI text and column components by result type (not application category). It consumes the group-authorized projection and reviewed label metadata; absent labels reject instead of exposing opaque IDs. Explicit empty, pending, and review states. UTC interval display, no timezone guessing. Fixed existing graph profile and SafeSurface; no arbitrary markup or result actions. Oversized result rejects instead of silently truncating. This is not adaptive layout optimization or input/confirmation UI. Browser fixture runs actual candidate group state and factory; the actor switches and consent are synthetic test controls, not production auth. Eight browser combinations and independent unit tests submitted; CI pending. Live database/Edge/UI integration and human UAT remain outstanding.
+# 型別化結果介面（工程候選）
+
+編譯器以群組授權的投影與經審查的標籤為輸入，依結果型別選用既有 graph profile 的唯讀 A2UI 元件，由 SafeSurface 渲染。缺少標籤或超出元件上限時拒絕該結果，避免顯示內部識別碼或截斷內容。畫面明示等待提交、空結果及待確認狀態。瀏覽器測試涵蓋八種介面組合，透過測試控制項切換合成帳號與提交同意，並執行候選 Runtime 與 Factory。正式輸入與確認介面、Auth、持久化及真人驗收待完成。
+
+UTC 區間顯示保留完整年份及時分。若 UTC 分鐘超出日期格式可表示的範圍，顯示原始 UTC 分鐘數供核對。
