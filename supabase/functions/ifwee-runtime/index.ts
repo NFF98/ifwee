@@ -24,7 +24,7 @@ Deno.serve(async req=>{
    const res=await fetch(url+'/rest/v1/rpc/'+name,{method:'POST',headers,body:JSON.stringify(args)});
    if(!res.ok){
     let code='INTERNAL_ERROR';try{const e=await res.json();
-    if(['INVALID_INPUT','FORBIDDEN','NOT_FOUND','REVISION_CONFLICT','OPERATION_CONFLICT','EXPIRED','TEMPLATE_REVOKED','LIMIT_EXCEEDED'].includes(e.message))code=e.message;
+    if(['INVALID_INPUT','FORBIDDEN','NOT_FOUND','REVISION_CONFLICT','OPERATION_CONFLICT','EXPIRED','TEMPLATE_REVOKED','LIMIT_EXCEEDED','RATE_LIMITED'].includes(e.message))code=e.message;
     else if(e.code==='42501')code='FORBIDDEN';else if(e.code==='40001')code='REVISION_CONFLICT';}catch{/* no details */}
     throw new Error(code);
    }

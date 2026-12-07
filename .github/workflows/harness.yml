@@ -93,6 +93,8 @@ jobs:
         run: |
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/graph-factory-persistence.sql
           node --experimental-strip-types scripts/test-persistent-factory.mjs ${{ job.services.postgres.id }}
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/graph-batch-queue.sql
+          node --experimental-strip-types scripts/test-graph-batch.mjs ${{ job.services.postgres.id }}
 
   pages-build:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -36,7 +36,34 @@ export async function handleGraphAction(actor:string,body:Obj,deps:RuntimeDepend
   return {...x,library};
  }
  try{
-  if(body.action==='graph_catalog'){exact(body,['action','groupId']);return rpc('catalog',{groupId:identifier(body.groupId)});}
+  if(body.action==='graph_catalog'){
+   exact(body,['action','groupId']);const groupId=identifier(body.groupId),x=await load('context',{groupId});
+   const catalog=await rpc('catalog',{groupId}) as {instances:unknown[]};
+   return {instances:catalog.instances,capabilities:x.library.map(r=>({hash:r.approval.hash,metricKey:r.candidate.metricKey,title:r.candidate.spec.title,metricLabel:r.candidate.spec.metric.label,unit:r.candidate.spec.metric.unit,version:r.candidate.spec.version,results:r.candidate.spec.results.map(s=>({semantic:s.semantic,label:s.label})),slots:r.candidate.spec.slots.map(s=>({id:s.id,min:s.min,max:s.max})),maxValue:r.candidate.spec.metric.maxValue})),canSubmit:x.context.groupApprovers?.includes(actor)===true};
+  }
+  if(body.action==='graph_batch_submit'||body.action==='graph_batch_list'){
+   const submit=body.action==='graph_batch_submit';exact(body,submit?['action','groupId','requestId','description','consent']:['action','groupId']);
+   const groupId=identifier(body.groupId);
+   if(!submit)return deps.rpc('ifwee_graph_batch',{p_actor:actor,p_action:'list',p_args:{groupId}});
+   if(body.consent!==true||typeof body.description!=='string')return reject('INVALID_INPUT');
+   const description=body.description.trim();
+   if(!description||Array.from(description).length>2000||/https?:|www\.|@|sb_(?:secret|publishable)_|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\b\d{8,}\b|[<>]/i.test(description))return reject('INVALID_INPUT');
+   const requestHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(description)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+   return deps.rpc('ifwee_graph_batch',{p_actor:actor,p_action:'submit',p_args:{groupId,requestId:identifier(body.requestId),description,requestHash}});
+  }
+  if(body.action==='graph_start_job'||body.action==='graph_start_reviewed'){
+   const isJob=body.action==='graph_start_job';
+   exact(body,isJob?['action','groupId','requestId','sessionId']:['action','groupId','hash','sessionId']);
+   const groupId=identifier(body.groupId),sessionId=identifier(body.sessionId);
+   const result=isJob?await deps.rpc('ifwee_graph_batch',{p_actor:actor,p_action:'resolve',p_args:{groupId,requestId:identifier(body.requestId)}}) as {hash:string}:{hash:hash(body.hash)};
+   const x=await load('context',{groupId}),record=x.library.find(r=>r.approval.hash===result.hash);
+   if(!record)return reject('TEMPLATE_REVOKED');
+   const spec=record.candidate.spec,required=spec.results.map(r=>r.semantic);
+   const intent={schemaVersion:'0.2',metricKey:record.candidate.metricKey,unit:spec.metric.unit,required,forbidden:['progress','ranking','total'].filter(s=>!required.includes(s as typeof required[number])),slots:{},deadline:null,unresolved:[]};
+   const s=await beginProduction(intent,x.library,x.memory,x.context,[record.approval.hash]);
+   await rpc('session_start',{groupId,sessionId,token:x.token,session:s});
+   return publicSession(sessionId,s,x.library,x.memory,x.context);
+  }
   if(body.action==='graph_start'){
    exact(body,['action','groupId','sessionId','intent']);
    const groupId=identifier(body.groupId),sessionId=identifier(body.sessionId),x=await load('context',{groupId});
