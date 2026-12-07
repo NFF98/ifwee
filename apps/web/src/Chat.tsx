@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {backend,messageApi,readableError,type Message} from './backend';
 import {deriveChatDraft,type ChatDraft} from './chat-draft';
 import {FunctionCards} from './FunctionCards';
+import {GraphFactoryChat} from './GraphFactoryChat';
 
 export interface PendingMessage {id:string;body:string}
 
@@ -16,6 +17,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  const [enabled,setEnabled]=useState(true);
  const [dismissed,setDismissed]=useState('');
  const [source,setSource]=useState<{id:string;draft:ChatDraft|null}|null>(null);
+ const [graphSource,setGraphSource]=useState<{id:string;text:string}|null>(null);
  const [functionSignal,setFunctionSignal]=useState(0);
  const cursor=useRef(0);
  const syncRef=useRef<()=>void>(()=>{});
@@ -83,7 +85,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   if(online)void transmit(p);
  }
  const suggestion=enabled?messages.slice(-5).reverse().map(m=>({id:m.id,draft:deriveChatDraft(m.body)})).find(m=>m.draft&&m.id!==dismissed):undefined;
- function openSource(m:Message){setSource({id:m.id,draft:deriveChatDraft(m.body,true)});}
+ function openSource(m:Message){setSource({id:m.id,draft:deriveChatDraft(m.body,true)});setGraphSource({id:m.id,text:m.body});}
  return <section className="panel chat">
   <div className="section-head"><h2>聊天</h2><small role="status">{!online?'離線':connected?'即時已連線':'同步中／定期補回'}</small></div>
   {!ready&&<p className="small">尚未讀取訊息。</p>}
@@ -94,8 +96,9 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   {pending&&<div className="warning"><p>{pending.body}</p><small>{sending?'傳送中，尚未收到 ACK':sendError?'尚未確認送達：'+sendError:'待送／尚未收到 ACK'}</small><button disabled={!online||sending} onClick={()=>void transmit(pending)}>以相同識別碼重試</button></div>}
   <form className="inline" onSubmit={submit}><label className="sr-only" htmlFor="message-body">訊息</label><input id="message-body" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={4000} placeholder="輸入訊息"/><button disabled={!!pending||sending||!draft.trim()}>送出</button></form>
   <p className="small">成功存入伺服器不代表已讀。未送訊息暫存在本次登入的記憶體，重新整理或登出會清除。</p>
-  {suggestion?.draft&&<div className="notice"><p>從聊天發現：{suggestion.draft.title}</p><button onClick={()=>setSource(suggestion)}>預覽聊天衍生功能</button><button className="text-button" onClick={()=>setDismissed(suggestion.id)}>忽略</button></div>}
+  {suggestion?.draft&&<div className="notice"><p>從聊天發現：{suggestion.draft.title}</p><button onClick={()=>{const m=messages.find(m=>m.id===suggestion.id);if(m)openSource(m);}}>預覽聊天衍生功能</button><button className="text-button" onClick={()=>setDismissed(suggestion.id)}>忽略</button></div>}
   <div className="section-head"><small>功能由聊天需求衍生</small><label><input className="intent-toggle" type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> 本地建議</label></div>
-  <FunctionCards groupId={groupId} userId={userId} online={online} signal={functionSignal} source={source} onClose={()=>setSource(null)}/>
+  <FunctionCards groupId={groupId} userId={userId} online={online} signal={functionSignal} source={source} onClose={()=>{setSource(null);setGraphSource(null);}}/>
+  <GraphFactoryChat groupId={groupId} userId={userId} online={online} signal={functionSignal} source={graphSource} onClose={()=>{setSource(null);setGraphSource(null);}}/>
  </section>;
 }

@@ -219,8 +219,8 @@ async function computeSession(raw:unknown,selected:string[]|null,revision:number
  const registry=library.filter(r=>r.candidate.metricKey===request.metricKey&&r.candidate.spec.metric.unit===request.unit).map(r=>r.approval).sort((a,b)=>cmp(a.hash,b.hash));
  return {...binding,hash:await digest({...binding,question:fixedQuestion,registry})};
 }
-export function beginProduction(raw:unknown,library:RegistryRecord[],memory:Memory[],c:Context){
- return computeSession(raw,null,0,library,memory,c);
+export function beginProduction(raw:unknown,library:RegistryRecord[],memory:Memory[],c:Context,selected:string[]|null=null){
+ return computeSession(raw,selected,0,library,memory,c);
 }
 export async function currentSession(previous:ProductionSession,library:RegistryRecord[],memory:Memory[],c:Context){
  check(previous.actor===c.actor&&previous.groupId===c.groupId,'SESSION_FORBIDDEN');

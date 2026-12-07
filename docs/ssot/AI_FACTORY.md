@@ -28,3 +28,7 @@ L1：本地規則及小型功能索引；L2：本地輕量語意搜尋/分類是
 
 ## vNext 生成目標（待審核）
 AI 產出經本人確認的 IntentSpec 對應 FunctionSpec + InteractionSpec，不產生任意 CSS、可執行程式或權限。僅可使用發布 registry 的 primitive/component，未知能力回 unsupported_capability；先獨立驗證後人工批准。遵循 DYNAMIC_GENERATION_ENGINE.md，不將舊 metric-only 工廠當通用生成。
+
+
+## Graph factory 人工批次候選（取代未合併 PR13 的舊 queue）
+聊天原文僅在本地匹配已審查 catalog 標籤（詞彙檢索，非語意證明），不自動送出。本人選擇既有規格後伺服器依 immutable hash 開啟同一確認工廠；本次值/截止仍確認。群組 owner 可自行寫去識別功能規則及 consent，服務端私有 graph_batch_jobs，3/day、20 lifetime。管理員 claim 後在既有 ChatGPT 人工生成 candidate；獨立 Python schema + TS reviewCandidate，report 綁原始候選及 request SHA256，管理員 review/publish；同一 hash 經另一群組 owner 送審及人工批准可新授權，不複製 instance、memory 或私人資料。不使用即時模型 API、不自動執行/發布。正式 UI GraphFactoryChat 接用既有 runtime-api、同一 graph runtime、同一 compiler。舊 Edge 未提供 graph API 時不啟用新入口，原聊天室仍運作。尚待 CI、live migration、Edge/真機 UAT；不稱正式 AC PASS。
