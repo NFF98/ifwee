@@ -55,6 +55,13 @@ jobs:
           retention-days: 30
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-quality-browser-evidence
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 30
   postgres-rls:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

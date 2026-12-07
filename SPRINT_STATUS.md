@@ -122,3 +122,7 @@ main 8a8ad3f (#17) CI 47768850947 success。新 PR 實作 revision-bound 確認�
 
 ## Persistent Graph Factory（候選）
 PR #18 合併 main 2d80525，CI 47770138002：16契約、100單元、18E2E，30合成配對60→30問。新 PR 私有持久化、service-only RPC、Auth handler 路由及真實 PostgreSQL 測試；待 CI，未套用 live migration 或 Edge，無付費。舊聊天及 runtime 0.1 相容。
+
+
+## Graph factory staging + v0.4 quality audit
+#19 CI 47778083187 PASS 合併 603cb8e（5組真實 SQL/HTTP、合成 Auth）；#20 CI 47779539163 PASS 合併 97cdf984（16 contracts/101 unit/18 E2E/Batch queue與跨群重用）。專用 DB 兩個 migration 和 Edge V3 已部署，詳 DEPLOYMENT；無新付費/真人新規格發布。v0.4 品質 PR：先凍結獨立 DOM 驗收、48種寬度/主題/字級/圖組合，12人與長字串、鍵盤、焦點、可展開排名、實際對比/目標尺寸/溢出。結果以 CI 為準，不冒充真人美學或正式 AC-21。
