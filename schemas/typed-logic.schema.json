@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Typed logic candidate envelope 0.1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.1"
+    },
+    "inputs": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9_]{0,47}$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "integer"
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "boolean"
+              },
+              "value": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "set"
+              },
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9_]{0,47}$"
+                },
+                "maxItems": 64,
+                "minItems": 0,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "intervals"
+              },
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "maxItems": 64,
+                "minItems": 0
+              }
+            },
+            "required": [
+              "kind",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "graph": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9_]{0,47}$"
+              },
+              "op": {
+                "enum": [
+                  "intersect@1",
+                  "union@1",
+                  "difference@1",
+                  "add@1",
+                  "lte@1",
+                  "and@1",
+                  "or@1",
+                  "choose_set@1",
+                  "overlap@1"
+                ]
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9_]{0,47}$"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              }
+            },
+            "required": [
+              "id",
+              "op",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9_]{0,47}$"
+              },
+              "op": {
+                "enum": [
+                  "count@1",
+                  "not@1"
+                ]
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9_]{0,47}$"
+                },
+                "maxItems": 1,
+                "minItems": 1
+              }
+            },
+            "required": [
+              "id",
+              "op",
+              "args"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "maxItems": 32,
+      "minItems": 0
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?!constructor$|prototype$)[a-z][a-z0-9_]{0,47}$"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "version",
+    "inputs",
+    "graph",
+    "outputs"
+  ],
+  "additionalProperties": false
+}
