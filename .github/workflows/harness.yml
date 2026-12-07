@@ -71,6 +71,13 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
       - name: Isolated PostgreSQL RLS and RPC integration
         run: |
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < tests/integration/postgres-auth-fixture.sql
@@ -81,6 +88,11 @@ jobs:
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/batch-registry.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/chat-derived.sql
           cat tests/integration/group-rls.sql tests/integration/messages-rls.sql tests/integration/runtime-persistence.sql tests/integration/batch-registry.sql tests/integration/chat-derived.sql | docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test
+
+      - name: Graph factory persistence and authenticated handler (synthetic Auth, real SQL)
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/graph-factory-persistence.sql
+          node --experimental-strip-types scripts/test-persistent-factory.mjs ${{ job.services.postgres.id }}
 
   pages-build:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -222,7 +222,7 @@ async function computeSession(raw:unknown,selected:string[]|null,revision:number
 export function beginProduction(raw:unknown,library:RegistryRecord[],memory:Memory[],c:Context){
  return computeSession(raw,null,0,library,memory,c);
 }
-async function currentSession(previous:ProductionSession,library:RegistryRecord[],memory:Memory[],c:Context){
+export async function currentSession(previous:ProductionSession,library:RegistryRecord[],memory:Memory[],c:Context){
  check(previous.actor===c.actor&&previous.groupId===c.groupId,'SESSION_FORBIDDEN');
  const current=await computeSession(previous.request,previous.selected,previous.revision,library,memory,c);
  check(current.hash===previous.hash,'STALE_CHALLENGE');return current;
