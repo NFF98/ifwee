@@ -144,3 +144,5 @@ PR #18 合併 main 2d80525，CI 47770138002：16契約、100單元、18E2E，30�
 - #25 CI 47814082600 PASS; merged f11cb59. #24 main CI 47813919366 including Pages PASS. Typed factory candidate now connects review vectors, hash approval, exact interface matching and runtime preview. CI pending; no live authorization, UI or human acceptance. Engineering estimate 87%.
 
 - #25 main CI 47815461625 all four jobs PASS. #26 extended with candidate group host ownership, revision, consent, expiry and group result projection; tests synthetic. No live route, SQL, atomic persistence or human acceptance. 87% unchanged pending CI.
+
+- #26 candidate read-only A2UI result compiler added for all four kinds; actual group-runtime browser harness, eight mobile/theme/font combinations and independent unit tests submitted. Input UI, production host and human acceptance remain outstanding; CI required; 87% unchanged.
