@@ -14,3 +14,5 @@ node --experimental-strip-types scripts/validate-batch.mjs candidate.json --type
 ```
 
 CI 使用 `fixtures/typed-factory/` 的合成樣本執行相同流程。JSON Schema 驗證結構、型別資料及運算子形狀，Runtime 另驗證欄位 ID 唯一性、引用順序、輸入輸出型別與單位、資源上限及預期結果。正式 AC-18 與 AC-20 仍需要獨立的產品驗收證據。
+
+審查完成後，具資料庫管理權的審查流程保存不可變的規格、核對後的標籤、逐輸出許可清單及隱私審查雜湊，並依群組授權提供重用。聊天室在每次建立實例時重新分配填寫成員及截止，各群組保留自己的私密條件。staging 測試規格僅供隔離驗證，驗收後已清理。政策見 [型別化群組 Runtime](TYPED_GROUP.md)。
