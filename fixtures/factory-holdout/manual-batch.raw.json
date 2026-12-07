@@ -1,0 +1,62 @@
+{
+  "metricKey": "reading_pages_weekend",
+  "spec": {
+    "schemaVersion": "0.2",
+    "runtimeVersion": "0.2",
+    "templateKey": "weekend_reading_collective",
+    "version": 1,
+    "title": "週末共讀 240 頁挑戰",
+    "metric": {
+      "label": "本次讀完頁數",
+      "unit": "count",
+      "maxValue": 200
+    },
+    "slots": [
+      {
+        "id": "page_goal",
+        "unit": "count",
+        "min": 1,
+        "max": 100000
+      }
+    ],
+    "graph": [
+      {
+        "id": "collected_pages",
+        "op": "sum_group@1"
+      },
+      {
+        "id": "reader_totals",
+        "op": "sum_by_member@1"
+      },
+      {
+        "id": "collective_goal",
+        "op": "threshold@1",
+        "from": "collected_pages",
+        "slot": "page_goal"
+      },
+      {
+        "id": "reader_ranking",
+        "op": "rank@1",
+        "from": "reader_totals"
+      }
+    ],
+    "results": [
+      {
+        "id": "reading_progress",
+        "semantic": "progress",
+        "from": "collective_goal",
+        "label": "共同閱讀目標"
+      },
+      {
+        "id": "reader_rank",
+        "semantic": "ranking",
+        "from": "reader_ranking",
+        "label": "個人閱讀排名"
+      }
+    ],
+    "interaction": {
+      "event": "append_own",
+      "label": "新增我的閱讀紀錄"
+    }
+  }
+}

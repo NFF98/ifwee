@@ -110,3 +110,7 @@ Founder 授權工程實作。停止 v0.7 自製語意模型研究主線；ENGINE
 
 ## P0.1 Graph Runtime 0.2（工程候選）
 新增 graph-template/command 機器契約、版本化四種原語與純可信宿主核心、三種 graph 結構與獨立契約/單元測試。0.1 相容、無前端接線、SQL、Edge 或部署變更；CI 待核對。AC-20–23 尚未 RUN。
+
+
+## Factory v0.2 實作候選（2026-12-07）
+PR #16 graph core 已合併 main 647e8c4，CI 47658955902 PASS（13契約/87單元/8既有 E2E）。PR #17 為實際工廠 pipeline（見 CARD_FACTORY_V02.md），legacy Batch CLI 擴充、A2UI graph profile、獨立驗證與100條凍結 synthetic typed intent 測試；首輪16契約/94單元/SQL/build PASS，E2E 一項測試語法錯誤，修正後重跑。未接正式 host/DB/真 AI 授權及實機真人，AC-18/20–23 NOT RUN；無付費/SQL/正式 graph 發布。

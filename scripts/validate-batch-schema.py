@@ -13,7 +13,8 @@ try:
         return result
     def bad_constant(_): raise ValueError("INVALID_CONSTANT")
     spec=json.loads(raw,object_pairs_hook=unique,parse_constant=bad_constant)
-    schema=json.loads((pathlib.Path(__file__).resolve().parents[1]/"schemas/function-template.schema.json").read_text())
+    schema_file = 'graph-candidate.schema.json' if isinstance(spec, dict) and isinstance(spec.get('spec'), dict) and spec['spec'].get('schemaVersion') == '0.2' else 'function-template.schema.json'
+    schema=json.loads((pathlib.Path(__file__).resolve().parents[1]/'schemas'/schema_file).read_text())
     Draft202012Validator.check_schema(schema)
     if not Draft202012Validator(schema).is_valid(spec): raise ValueError("SCHEMA_REJECTED")
     print("PASS independent Draft202012")

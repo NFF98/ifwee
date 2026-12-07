@@ -1,0 +1,68 @@
+{
+  "metricKey": "walk_distance",
+  "spec": {
+    "schemaVersion": "0.2",
+    "runtimeVersion": "0.2",
+    "templateKey": "mixed_goal",
+    "version": 1,
+    "title": "共同健走挑戰",
+    "metric": {
+      "label": "紀錄距離",
+      "unit": "km",
+      "maxValue": 1000
+    },
+    "slots": [
+      {
+        "id": "target",
+        "unit": "km",
+        "min": 1,
+        "max": 100000
+      }
+    ],
+    "graph": [
+      {
+        "id": "total",
+        "op": "sum_group@1"
+      },
+      {
+        "id": "members",
+        "op": "sum_by_member@1"
+      },
+      {
+        "id": "goal",
+        "op": "threshold@1",
+        "from": "total",
+        "slot": "target"
+      },
+      {
+        "id": "order",
+        "op": "rank@1",
+        "from": "members"
+      }
+    ],
+    "results": [
+      {
+        "id": "progress",
+        "semantic": "progress",
+        "from": "goal",
+        "label": "共同目標"
+      },
+      {
+        "id": "ranking",
+        "semantic": "ranking",
+        "from": "order",
+        "label": "個人排名"
+      },
+      {
+        "id": "distance",
+        "semantic": "total",
+        "from": "total",
+        "label": "總距離"
+      }
+    ],
+    "interaction": {
+      "event": "append_own",
+      "label": "新增我的紀錄"
+    }
+  }
+}

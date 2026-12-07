@@ -31,3 +31,15 @@ class OfficialA2UI(unittest.TestCase):
         fixture = json.loads((ROOT / "fixtures/a2ui/minimal-v0.9.1.json").read_text())
         for message in fixture:
             validator.validate(message)
+
+    def test_graph_factory_actual_wire_against_official_schema(self):
+        server = json.loads((SCHEMAS / 'server_to_client.json').read_text())
+        common = json.loads((SCHEMAS / 'common_types.json').read_text())
+        catalog = json.loads((SCHEMAS / 'catalog.json').read_text())
+        resources = {server['$id']:server, common['$id']:common, catalog['$id']:catalog, 'https://a2ui.org/specification/v0_9_1/catalog.json':catalog, 'https://a2ui.org/specification/v0_9/catalog.json':catalog}
+        registry = Registry().with_resources((k,Resource.from_contents(v)) for k,v in resources.items())
+        validator = Draft202012Validator(server, registry=registry)
+        all_surfaces = json.loads(subprocess.check_output(['node','--experimental-strip-types','scripts/generate-graph-a2ui-check.mjs'], cwd=ROOT, text=True))
+        self.assertEqual(len(all_surfaces),9)
+        for messages in all_surfaces:
+            for message in messages: validator.validate(message)

@@ -1,0 +1,533 @@
+[
+  {
+    "metricKey": "study_minutes",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "study_minutes_graph",
+      "version": 1,
+      "title": "共學讀書",
+      "metric": {
+        "label": "讀書分鐘",
+        "unit": "min",
+        "maxValue": 10000
+      },
+      "slots": [
+        {
+          "id": "target",
+          "unit": "min",
+          "min": 1,
+          "max": 100000
+        }
+      ],
+      "graph": [
+        {
+          "id": "sum",
+          "op": "sum_group@1"
+        },
+        {
+          "id": "members",
+          "op": "sum_by_member@1"
+        },
+        {
+          "id": "rank",
+          "op": "rank@1",
+          "from": "members"
+        },
+        {
+          "id": "threshold",
+          "op": "threshold@1",
+          "from": "sum",
+          "slot": "target"
+        }
+      ],
+      "results": [
+        {
+          "id": "progress",
+          "semantic": "progress",
+          "from": "threshold",
+          "label": "共同目標"
+        },
+        {
+          "id": "ranking",
+          "semantic": "ranking",
+          "from": "rank",
+          "label": "個人累計排名"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  },
+  {
+    "metricKey": "walk_distance",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "walk_distance_graph",
+      "version": 1,
+      "title": "朋友健走",
+      "metric": {
+        "label": "健走公里",
+        "unit": "km",
+        "maxValue": 10000
+      },
+      "slots": [
+        {
+          "id": "target",
+          "unit": "km",
+          "min": 1,
+          "max": 100000
+        }
+      ],
+      "graph": [
+        {
+          "id": "sum",
+          "op": "sum_group@1"
+        },
+        {
+          "id": "members",
+          "op": "sum_by_member@1"
+        },
+        {
+          "id": "rank",
+          "op": "rank@1",
+          "from": "members"
+        },
+        {
+          "id": "threshold",
+          "op": "threshold@1",
+          "from": "sum",
+          "slot": "target"
+        }
+      ],
+      "results": [
+        {
+          "id": "progress",
+          "semantic": "progress",
+          "from": "threshold",
+          "label": "共同目標"
+        },
+        {
+          "id": "ranking",
+          "semantic": "ranking",
+          "from": "rank",
+          "label": "個人累計排名"
+        },
+        {
+          "id": "total",
+          "semantic": "total",
+          "from": "sum",
+          "label": "全體總量"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  },
+  {
+    "metricKey": "books_read",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "books_read_graph",
+      "version": 1,
+      "title": "閱讀接力",
+      "metric": {
+        "label": "閱讀本數",
+        "unit": "count",
+        "maxValue": 10000
+      },
+      "slots": [],
+      "graph": [
+        {
+          "id": "sum",
+          "op": "sum_group@1"
+        },
+        {
+          "id": "members",
+          "op": "sum_by_member@1"
+        },
+        {
+          "id": "rank",
+          "op": "rank@1",
+          "from": "members"
+        }
+      ],
+      "results": [
+        {
+          "id": "ranking",
+          "semantic": "ranking",
+          "from": "rank",
+          "label": "個人累計排名"
+        },
+        {
+          "id": "total",
+          "semantic": "total",
+          "from": "sum",
+          "label": "全體總量"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  },
+  {
+    "metricKey": "cleanup_count",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "cleanup_count_graph",
+      "version": 1,
+      "title": "社區清理",
+      "metric": {
+        "label": "清理件數",
+        "unit": "count",
+        "maxValue": 10000
+      },
+      "slots": [
+        {
+          "id": "target",
+          "unit": "count",
+          "min": 1,
+          "max": 100000
+        }
+      ],
+      "graph": [
+        {
+          "id": "sum",
+          "op": "sum_group@1"
+        },
+        {
+          "id": "threshold",
+          "op": "threshold@1",
+          "from": "sum",
+          "slot": "target"
+        }
+      ],
+      "results": [
+        {
+          "id": "progress",
+          "semantic": "progress",
+          "from": "threshold",
+          "label": "共同目標"
+        },
+        {
+          "id": "total",
+          "semantic": "total",
+          "from": "sum",
+          "label": "全體總量"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  },
+  {
+    "metricKey": "practice_minutes",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "practice_minutes_graph",
+      "version": 1,
+      "title": "樂器練習",
+      "metric": {
+        "label": "練習分鐘",
+        "unit": "min",
+        "maxValue": 10000
+      },
+      "slots": [],
+      "graph": [
+        {
+          "id": "members",
+          "op": "sum_by_member@1"
+        },
+        {
+          "id": "rank",
+          "op": "rank@1",
+          "from": "members"
+        }
+      ],
+      "results": [
+        {
+          "id": "ranking",
+          "semantic": "ranking",
+          "from": "rank",
+          "label": "個人累計排名"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  },
+  {
+    "metricKey": "pages_read",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "pages_read_graph",
+      "version": 1,
+      "title": "共讀頁數",
+      "metric": {
+        "label": "閱讀頁數",
+        "unit": "count",
+        "maxValue": 10000
+      },
+      "slots": [],
+      "graph": [
+        {
+          "id": "sum",
+          "op": "sum_group@1"
+        }
+      ],
+      "results": [
+        {
+          "id": "total",
+          "semantic": "total",
+          "from": "sum",
+          "label": "全體總量"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  },
+  {
+    "metricKey": "cycling_distance",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "cycling_distance_graph",
+      "version": 1,
+      "title": "單車里程",
+      "metric": {
+        "label": "單車公里",
+        "unit": "km",
+        "maxValue": 10000
+      },
+      "slots": [
+        {
+          "id": "target",
+          "unit": "km",
+          "min": 1,
+          "max": 100000
+        }
+      ],
+      "graph": [
+        {
+          "id": "sum",
+          "op": "sum_group@1"
+        },
+        {
+          "id": "threshold",
+          "op": "threshold@1",
+          "from": "sum",
+          "slot": "target"
+        }
+      ],
+      "results": [
+        {
+          "id": "progress",
+          "semantic": "progress",
+          "from": "threshold",
+          "label": "共同目標"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  },
+  {
+    "metricKey": "savings_amount",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "savings_amount_graph",
+      "version": 1,
+      "title": "節省金額紀錄",
+      "metric": {
+        "label": "自報節省金額",
+        "unit": "yen",
+        "maxValue": 10000
+      },
+      "slots": [],
+      "graph": [
+        {
+          "id": "sum",
+          "op": "sum_group@1"
+        },
+        {
+          "id": "members",
+          "op": "sum_by_member@1"
+        },
+        {
+          "id": "rank",
+          "op": "rank@1",
+          "from": "members"
+        }
+      ],
+      "results": [
+        {
+          "id": "ranking",
+          "semantic": "ranking",
+          "from": "rank",
+          "label": "個人累計排名"
+        },
+        {
+          "id": "total",
+          "semantic": "total",
+          "from": "sum",
+          "label": "全體總量"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  },
+  {
+    "metricKey": "volunteer_minutes",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "volunteer_minutes_graph",
+      "version": 1,
+      "title": "志工時數",
+      "metric": {
+        "label": "志工分鐘",
+        "unit": "min",
+        "maxValue": 10000
+      },
+      "slots": [
+        {
+          "id": "target",
+          "unit": "min",
+          "min": 1,
+          "max": 100000
+        }
+      ],
+      "graph": [
+        {
+          "id": "sum",
+          "op": "sum_group@1"
+        },
+        {
+          "id": "members",
+          "op": "sum_by_member@1"
+        },
+        {
+          "id": "rank",
+          "op": "rank@1",
+          "from": "members"
+        },
+        {
+          "id": "threshold",
+          "op": "threshold@1",
+          "from": "sum",
+          "slot": "target"
+        }
+      ],
+      "results": [
+        {
+          "id": "progress",
+          "semantic": "progress",
+          "from": "threshold",
+          "label": "共同目標"
+        },
+        {
+          "id": "ranking",
+          "semantic": "ranking",
+          "from": "rank",
+          "label": "個人累計排名"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  },
+  {
+    "metricKey": "plant_count",
+    "spec": {
+      "schemaVersion": "0.2",
+      "runtimeVersion": "0.2",
+      "templateKey": "plant_count_graph",
+      "version": 1,
+      "title": "種植挑戰",
+      "metric": {
+        "label": "種植株數",
+        "unit": "count",
+        "maxValue": 10000
+      },
+      "slots": [
+        {
+          "id": "target",
+          "unit": "count",
+          "min": 1,
+          "max": 100000
+        }
+      ],
+      "graph": [
+        {
+          "id": "sum",
+          "op": "sum_group@1"
+        },
+        {
+          "id": "members",
+          "op": "sum_by_member@1"
+        },
+        {
+          "id": "rank",
+          "op": "rank@1",
+          "from": "members"
+        },
+        {
+          "id": "threshold",
+          "op": "threshold@1",
+          "from": "sum",
+          "slot": "target"
+        }
+      ],
+      "results": [
+        {
+          "id": "progress",
+          "semantic": "progress",
+          "from": "threshold",
+          "label": "共同目標"
+        },
+        {
+          "id": "ranking",
+          "semantic": "ranking",
+          "from": "rank",
+          "label": "個人累計排名"
+        },
+        {
+          "id": "total",
+          "semantic": "total",
+          "from": "sum",
+          "label": "全體總量"
+        }
+      ],
+      "interaction": {
+        "event": "append_own",
+        "label": "新增我的紀錄"
+      }
+    }
+  }
+]
