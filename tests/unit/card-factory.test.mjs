@@ -7,7 +7,7 @@ import {parseSurface,resolveAction} from '../../packages/a2ui-adapter/surface.ts
 const specs=JSON.parse(readFileSync(new URL('../../fixtures/graph-v02/specs.json',import.meta.url),'utf8'));
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const a=id(1),b=id(2),g=id(3),i=id(4),other=id(5);
-const ctx=(actor=a,extra={})=>({actor,groupId:g,members:[a,b],now:10,...extra});
+const ctx=(actor=a,extra={})=>({actor,groupId:g,members:[a,b],groupApprovers:[a],now:10,...extra});
 const draft=(extra={})=>({schemaVersion:'0.2',metricKey:'walk_distance',unit:'km',required:['progress','ranking','total'],forbidden:[],slots:{target:100},deadline:100,unresolved:[],...extra});
 const envelope=(spec=specs.mixed,metricKey='walk_distance')=>({metricKey,spec});
 const approved=async(spec=specs.mixed,metricKey='walk_distance')=>{const review=await reviewCandidate(envelope(spec,metricKey));return {candidate:review.candidate,approval:{hash:review.hash,reviewerId:a,approvedAt:1,scope:'global'}}};

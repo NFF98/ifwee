@@ -1,8 +1,8 @@
 import {useState} from 'react';
 import {parseSurface,resolveAction,type Model,type Surface} from '../../../packages/a2ui-adapter/surface.ts';
-export function SafeSurface({wire,disabled,onAction}:{wire:unknown;disabled:boolean;onAction:(action:unknown)=>void}){
+export function SafeSurface({wire,disabled,onAction,profile='legacy'}:{wire:unknown;disabled:boolean;onAction:(action:unknown)=>void;profile?:'legacy'|'graph'}){
  let surface:Surface;
- try{surface=parseSurface(wire);}catch{return <p role="alert" className="warning">此功能介面版本不受支援。聊天仍可使用。</p>;}
+ try{surface=parseSurface(wire,profile);}catch{return <p role="alert" className="warning">此功能介面版本不受支援。聊天仍可使用。</p>;}
  return <SurfaceForm surface={surface} disabled={disabled} onAction={onAction}/>;
 }
 const collapsed:Record<string,string>={'card-detail':'修改我的意願','card-rules':'計分規則','card-settings':'主辦者設定'};
@@ -14,6 +14,7 @@ function SurfaceForm({surface,disabled,onAction}:{surface:Surface;disabled:boole
  function render(id:string):React.ReactNode{
   const c=surface.components.get(id);if(!c)return null;
   switch(c.component){
+   case 'Row':return <div className="graph-row" key={id}>{c.children.map(render)}</div>;
    case 'Column':{
     const children=c.children.map(render);
     if(Object.hasOwn(collapsed,id))return <details className="dynamic-detail" key={id}><summary>{collapsed[id]}</summary><div className="function-column">{children}</div></details>;
@@ -30,7 +31,9 @@ function SurfaceForm({surface,disabled,onAction}:{surface:Surface;disabled:boole
     const invalidIntent=c.action.name==='save_my_condition'&&(!Array.isArray(intent)||intent.length!==1);
     const metricKey=model['/metricDraft/key'],metricValue=model['/metricDraft/value'];
     const invalidMetric=c.action.name==='submit_entry'&&(!Array.isArray(metricKey)||metricKey.length!==1||typeof metricValue!=='string'||!/^\d+$/.test(metricValue));
-    return <button type="button" disabled={disabled||invalidIntent||invalidMetric} key={id} onClick={()=>onAction(resolveAction(c.action,model))}>{child?.component==='Text'?child.text:'執行'}</button>;
+    const graphValue=model['/graphDraft/value'];
+    const invalidGraph=c.action.name==='append_own'&&(typeof graphValue!=='string'||!/^\d{1,9}$/.test(graphValue));
+    return <button type="button" disabled={disabled||invalidIntent||invalidMetric||invalidGraph} key={id} onClick={()=>onAction(resolveAction(c.action,model))}>{child?.component==='Text'?child.text:'執行'}</button>;
    }
   }
  }
