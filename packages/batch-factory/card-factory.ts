@@ -239,6 +239,15 @@ export async function answerProduction(previous:ProductionSession,answer:unknown
  }else return fail('SEMANTIC_REVIEW_REQUIRED');
  return computeSession(raw,selected,current.revision+1,library,memory,c);
 }
+// A one-time edit must not modify the remembered preference or bypass the preview.
+export async function reviseProductionSlot(previous:ProductionSession,edit:unknown,library:RegistryRecord[],memory:Memory[],c:Context){
+ const current=await currentSession(previous,library,memory,c);
+ if(current.status!=='ready_for_review'||!exact(edit,['revision','challengeHash','slotId','value'])||edit.revision!==current.revision||edit.challengeHash!==current.hash)return fail('STALE_OR_INVALID_ANSWER');
+ const slot=library.find(r=>r.approval.hash===current.plan.hash)?.candidate.spec.slots.find(s=>s.id===edit.slotId);
+ if(!slot||!num(edit.value,slot.min,slot.max))return fail('INVALID_VALUE');
+ const request=structuredClone(current.request);request.slots[slot.id]=edit.value;
+ return computeSession(request,current.selected,current.revision+1,library,memory,c);
+}
 export async function previewProduction(previous:ProductionSession,library:RegistryRecord[],memory:Memory[],c:Context){
  const current=await currentSession(previous,library,memory,c);
  return prepareInstance(current.plan,library,c);

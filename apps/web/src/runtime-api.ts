@@ -26,7 +26,9 @@ async function request<T>(body:Record<string,unknown>):Promise<T>{
  return (body.action==='command'?result:result.data) as T;
 }
 export type GraphCatalog={instances:{id:string;title:string;revision:number;deadline:number;status:string}[];capabilities:Capability[];canSubmit:boolean};
-export type GraphSnapshot={id:string;groupId:string;deadline:number;projection:ReturnType<typeof readGraphProjection>};
+export type MemoryOption={slotId:string;value:number;unit:string;label:string;scopes:('personal'|'group')[]};
+export type GraphMemory={memoryId:string;title:string;label:string;scope:'personal'|'group';value:number;unit:string;expiresAt:number;canRevoke:boolean};
+export type GraphSnapshot={id:string;groupId:string;deadline:number;projection:ReturnType<typeof readGraphProjection>;memoryOptions?:MemoryOption[]};
 export type GraphSession={sessionId:string;revision:number;hash:string;status:'clarify'|'ready_for_review'|'needs_batch';question:(Pick<ProductionQuestion,'id'|'kind'|'label'|'min'|'max'>&{options:{id:string;label:string}[]})|null;preview:{hash:string;values:Record<string,number>;deadline:number;sources:Record<string,'explicit'|'memory'>;summary:{title:string;metric:{label:string;unit:string;maxValue:number};results:{id:string;label:string;semantic:string}[];slots:{id:string;unit:string;min:number;max:number}[]}}|null};
 export type GraphJob={id:string;description:string;status:string;candidate:{spec:{title:string}}|null;createdAt:string};
 export const graphApi={
@@ -36,6 +38,10 @@ export const graphApi={
  startJob:(groupId:string,requestId:string,sessionId:string)=>request<GraphSession>({action:'graph_start_job',groupId,requestId,sessionId}),
  session:(sessionId:string)=>request<GraphSession>({action:'graph_session',sessionId}),
  answer:(sessionId:string,answer:unknown)=>request<GraphSession>({action:'graph_answer',sessionId,answer}),
+ reviseSlot:(sessionId:string,revision:number,challengeHash:string,slotId:string,value:number)=>request<GraphSession>({action:'graph_revise_slot',sessionId,revision,challengeHash,slotId,value}),
+ memories:(groupId:string)=>request<GraphMemory[]>({action:'graph_memory_list',groupId}),
+ saveMemory:(instanceId:string,slotId:string,scope:'personal'|'group',expiresAt:number)=>request<{memoryId:string}>({action:'graph_memory_save',instanceId,slotId,scope,expiresAt}),
+ revokeMemory:(memoryId:string)=>request<{memoryId:string;revoked:boolean}>({action:'graph_memory_revoke',memoryId}),
  create:(sessionId:string,instanceId:string,previewHash:string)=>request<{instanceId:string;revision:number}>({action:'graph_create',sessionId,instanceId,previewHash}),
  command:(instanceId:string,command:unknown)=>request<{revision:number;replayed:boolean;projection:GraphSnapshot['projection']}>({action:'graph_command',instanceId,command}),
  jobs:(groupId:string)=>request<GraphJob[]>({action:'graph_batch_list',groupId}),
