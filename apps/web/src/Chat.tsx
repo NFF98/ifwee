@@ -99,6 +99,6 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   {suggestion?.draft&&<div className="notice"><p>從聊天發現：{suggestion.draft.title}</p><button onClick={()=>{const m=messages.find(m=>m.id===suggestion.id);if(m)openSource(m);}}>預覽聊天衍生功能</button><button className="text-button" onClick={()=>setDismissed(suggestion.id)}>忽略</button></div>}
   <div className="section-head"><small>功能由聊天需求衍生</small><label><input className="intent-toggle" type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> 本地建議</label></div>
   <FunctionCards groupId={groupId} userId={userId} online={online} signal={functionSignal} source={source} onClose={()=>{setSource(null);setGraphSource(null);}}/>
-  <GraphFactoryChat groupId={groupId} userId={userId} online={online} signal={functionSignal} source={graphSource} onClose={()=>{setSource(null);setGraphSource(null);}}/>
+  <GraphFactoryChat key={groupId+':'+userId} groupId={groupId} userId={userId} online={online} signal={functionSignal} source={graphSource} onClose={()=>{setSource(null);setGraphSource(null);}}/>
  </section>;
 }

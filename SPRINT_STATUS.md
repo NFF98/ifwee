@@ -126,3 +126,7 @@ PR #18 合併 main 2d80525，CI 47770138002：16契約、100單元、18E2E，30�
 
 ## Graph factory staging + v0.4 quality audit
 #19 CI 47778083187 PASS 合併 603cb8e（5組真實 SQL/HTTP、合成 Auth）；#20 CI 47779539163 PASS 合併 97cdf984（16 contracts/101 unit/18 E2E/Batch queue與跨群重用）。專用 DB 兩個 migration 和 Edge V3 已部署，詳 DEPLOYMENT；無新付費/真人新規格發布。v0.4 品質 PR：先凍結獨立 DOM 驗收、48種寬度/主題/字級/圖組合，12人與長字串、鍵盤、焦點、可展開排名、實際對比/目標尺寸/溢出。結果以 CI 為準，不冒充真人美學或正式 AC-21。
+
+
+## v0.4 actual quality + memory UI
+#21 CI 47804438822 PASS（16 contracts、101 unit、34 E2E，48介面組合），main 9e1dfd4。#22 已開發可見 opt-in/撤銷、只改本次及 stale preview CAS，新增真實 SQL/HTTP 測試與元件互動測試；CI 待核對，未部署 Edge 變更。真機真人、美學與廣泛功能能力仍待驗收。

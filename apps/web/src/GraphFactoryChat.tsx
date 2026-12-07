@@ -43,7 +43,7 @@ export function GraphFactoryChat({groupId,userId,online,signal,source,onClose}:{
       if(s.id!==selected||s.groupId!==groupId)throw new RuntimeError('FORBIDDEN',true);
       setSnapshot(prev=>prev&&prev.id===s.id&&prev.projection.revision>s.projection.revision?prev:s);setFresh(true);
      }
-    }catch(e){if(!active)return;setFresh(false);setSnapshot(null);setCatalog(blank);setAvailable(false);setJobs([]);setMemories([]);setMemoryAvailable(false);setError(runtimeError(e));}
+    }catch(e){if(!active)return;setFresh(false);setSnapshot(null);setCatalog(blank);setJobs([]);setMemories([]);setMemoryAvailable(false);setError(runtimeError(e));}
    }while(active&&again);}finally{running=false;}
   }
   syncRef.current=()=>void sync();void sync();const timer=window.setInterval(()=>void sync(),15000),focus=()=>void sync();window.addEventListener('focus',focus);
