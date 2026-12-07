@@ -223,18 +223,18 @@ begin
   or jsonb_typeof(st->'participants') is distinct from 'array' or jsonb_typeof(st->'entries') is distinct from 'array' or jsonb_typeof(st->'events') is distinct from 'array'
   then raise exception 'INVALID_INPUT' using errcode='22023';end if;
   n:=jsonb_array_length(st->'events');old_n:=jsonb_array_length(old_state->'events');
-  if n<>old_n+1 or (st->'events'-(n-1)) is distinct from old_state->'events'
+  if n<>old_n+1 or ((st->'events')-(n-1)) is distinct from old_state->'events'
   or st->'events'->(n-1)->'actor' is distinct from to_jsonb(p_actor)
   or jsonb_array_length(st->'participants')>12 or jsonb_array_length(st->'entries')>12000 then raise exception 'INVALID_INPUT' using errcode='22023';end if;
   -- One transition can either append a participant or append one self-reported entry, never rewrite prior data.
   if st->'participants' is distinct from old_state->'participants' then
    n:=jsonb_array_length(st->'participants');
-   if n<>jsonb_array_length(old_state->'participants')+1 or (st->'participants'-(n-1)) is distinct from old_state->'participants'
+   if n<>jsonb_array_length(old_state->'participants')+1 or ((st->'participants')-(n-1)) is distinct from old_state->'participants'
    or st->'participants'->(n-1) is distinct from to_jsonb(p_actor) or old_state->'participants' ? p_actor::text
    or st->'entries' is distinct from old_state->'entries' then raise exception 'INVALID_INPUT' using errcode='22023';end if;
   else
    n:=jsonb_array_length(st->'entries');
-   if n<>jsonb_array_length(old_state->'entries')+1 or (st->'entries'-(n-1)) is distinct from old_state->'entries'
+   if n<>jsonb_array_length(old_state->'entries')+1 or ((st->'entries')-(n-1)) is distinct from old_state->'entries'
    or st->'entries'->(n-1)->'actor' is distinct from to_jsonb(p_actor) or not (old_state->'participants' ? p_actor::text)
    or jsonb_typeof(st->'entries'->(n-1)->'value') is distinct from 'number'
    or (st->'entries'->(n-1)->>'value')::numeric not between 0 and (old_state->'spec'->'metric'->>'maxValue')::numeric
