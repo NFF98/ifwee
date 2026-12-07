@@ -118,3 +118,7 @@ PR #16 graph core 已合併 main 647e8c4，CI 47658955902 PASS（13契約/87單�
 
 ## Card factory v0.3（工程候選）
 main 8a8ad3f (#17) CI 47768850947 success。新 PR 實作 revision-bound 確認回合、真實差異見證、30組記憶重用配對、摘要/來源 hash、進度語意視覺及可展開排名、通用確認UI。見 CARD_FACTORY_V03.md。CI 待查；正式 host/DB/真人 AC 仍未 RUN，不宣稱95%。
+
+
+## Persistent Graph Factory（候選）
+PR #18 合併 main 2d80525，CI 47770138002：16契約、100單元、18E2E，30合成配對60→30問。新 PR 私有持久化、service-only RPC、Auth handler 路由及真實 PostgreSQL 測試；待 CI，未套用 live migration 或 Edge，無付費。舊聊天及 runtime 0.1 相容。
