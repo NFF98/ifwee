@@ -2,6 +2,7 @@
 // 同一 TypeScript Runtime；不得從請求接收 actor、group membership、state 或計算結果。
 import {execute,readProjection,readMyCondition,validateCommand,canonicalCommand,validateTemplate,type Template,type Instance,type AuthContext,type Result} from './runtime.ts';
 import {handleGraphAction} from './graph-host.ts';
+import {handleTypedAction} from './typed-host.ts';
 export interface RuntimeDependencies{
  identify(token:string):Promise<string|null>;
  rpc(name:string,args:Record<string,unknown>):Promise<unknown>;
@@ -37,6 +38,16 @@ export async function handleRuntimeRequest(req:Request,deps:RuntimeDependencies)
   if(!uuid(actor))return err('UNAUTHENTICATED');
   const body=await json(req);if(!rec(body))return err('INVALID_INPUT');
   if(typeof body.action==='string'&&body.action.startsWith('graph_'))return response({ok:true,data:await handleGraphAction(actor,body,deps)});
+  if(typeof body.action==='string'&&body.action.startsWith('typed_')){
+   try{return response({ok:true,data:await handleTypedAction(actor.toLowerCase(),body,deps)});}
+   catch(e){
+    const code=e instanceof Error?e.message:'';
+    if(['INVALID_COMMAND','INVALID_DEADLINE','INVALID_OWNERS','INVALID_VALUE','INVALID_LOGIC','INVALID_LOGIC_BINDING'].includes(code))return err('INVALID_INPUT');
+    if(['FORBIDDEN_PORT','FORBIDDEN_OR_ROSTER_CHANGED'].includes(code))return err('FORBIDDEN');
+    if(['UNAPPROVED_OR_CHANGED','UNAPPROVED_SELECTION','UNAPPROVED_OR_MISMATCHED_SELECTION'].includes(code))return err('TEMPLATE_REVOKED');
+    throw e;
+   }
+  }
   if(body.action==='catalog'){
    exact(body,['action','groupId']);
    return response({ok:true,data:await deps.rpc('ifwee_runtime_catalog',{p_actor:actor,p_group:identifier(body.groupId)})});

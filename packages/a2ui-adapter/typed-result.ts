@@ -26,6 +26,9 @@ export function compileTypedResult(surfaceId:string,p:Projection,labels:Labels){
  if(p.status==='awaiting_inputs'){
   if(p.results!==null||p.submitted===p.total)return fail();
   section('card-summary',[{text:'等待成員提交條件',variant:'h3'},{text:'所有必要條件提交後才會顯示共同結果。',variant:'body'}]);
+ }else if(p.status==='withheld'){
+  if(p.results!==null||p.submitted!==p.total)return fail();
+  section('card-summary',[{text:'尚無可公開的共同結果',variant:'h3'},{text:'部分條件可能只供本人與系統使用。',variant:'body'}]);
  }else{
   if(p.status!=='ready_for_review'||p.submitted!==p.total||!p.results)return fail();
   const entries=Object.entries(p.results);

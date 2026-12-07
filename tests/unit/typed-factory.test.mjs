@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewTypedCandidate,planTypedProduction,previewTypedProduction} from '../../packages/batch-factory/typed-factory.ts';
+import {reviewTypedCandidate,planTypedProduction,previewTypedProduction,projectReviewedTypedOutputs} from '../../packages/batch-factory/typed-factory.ts';
 const reviewer='00000000-0000-4000-8000-000000000001',policy={reviewers:[reviewer],now:20};
 const p=(id,kind,unit)=>({id,kind,unit});
 const node=(id,op,...args)=>({id,op:op+'@1',args});
@@ -67,4 +67,23 @@ test('same factory handles time and cost without new application rules',async()=
  const plan=await planTypedProduction(sig,[rec],policy);assert.equal(plan.status,'ready_for_review');
  const b=Object.fromEntries(s.inputs.map(p=>[p.id,{unit:p.unit,source:p.id}]));
  const res=await previewTypedProduction(sig,plan.matches[0],[rec],policy,vectors[1].inputs,b);assert.deepEqual(res.result.time.value,[]);assert.equal(res.result.ok.value,false);
+});
+
+test('reviewed public projection is independent of private graph values and branch errors',async()=>{
+ const money='quantity:jpy';
+ const ask={functionKey:'private_cost_comparison',inputs:[p('shown','integer',money),p('private_cost','integer',money),p('public_limit','integer',money)],
+  outputs:[p('shown','integer',money),p('total','integer',money),p('meets_limit','boolean',null)]};
+ const value=(shown,cost,limit)=>({shown:val('integer',shown),private_cost:val('integer',cost),public_limit:val('integer',limit)});
+ const vector=(shown,cost,limit,meets)=>({inputs:value(shown,cost,limit),expected:{
+  shown:{...val('integer',shown),unit:money},total:{...val('integer',shown+cost),unit:money},meets_limit:{...val('boolean',meets),unit:null},
+ }});
+ const entry=await approve({...ask,version:'0.1',graph:[node('total','add','shown','private_cost'),node('meets_limit','lte','total','public_limit')]},[
+  vector(2,4,10,true),vector(7,8,10,false),
+ ]);
+ const project=(shared,approved)=>projectReviewedTypedOutputs(ask,entry.approval.hash,[entry],policy,shared,approved);
+ const independent={shown:{kind:'integer',value:7,unit:money}};
+ assert.deepEqual(await project({shown:val('integer',7),public_limit:val('integer',100)},['total','meets_limit','shown']),independent);
+ assert.deepEqual(await project(value(7,Number.MAX_SAFE_INTEGER,100),['total','meets_limit','shown']),independent);
+ assert.deepEqual(await project(value(7,8,100),[]),{});
+ assert.deepEqual(await project(value(7,8,100),['meets_limit']),{meets_limit:{kind:'boolean',value:true,unit:null}});
 });

@@ -76,6 +76,12 @@ async function approved(records:RecordEntry[],policy:Policy){
  return out;
 }
 const sigOf=(s:Spec)=>({functionKey:s.functionKey,inputs:s.inputs,outputs:s.outputs});
+async function selectApproved(raw:unknown,selectedHash:string,records:RecordEntry[],policy:Policy){
+ const wanted=signature(raw),library=await approved(records,policy);
+ const selected=library.find(r=>r.hash===selectedHash&&canonical(sigOf(r.spec))===canonical(wanted));
+ if(!selected)return fail('UNAPPROVED_OR_MISMATCHED_SELECTION');
+ return selected.spec;
+}
 // Exact typed identity precedes ranking. No silent choice between different approved DAGs.
 export async function planTypedProduction(raw:unknown,records:RecordEntry[],policy:Policy){
  const wanted=signature(raw),library=await approved(records,policy);
@@ -85,8 +91,36 @@ export async function planTypedProduction(raw:unknown,records:RecordEntry[],poli
 // Trusted host must separately authorize caller/group, input bindings and explicit instance confirmation.
 // This is a deterministic factory preview, not a public execution API.
 export async function previewTypedProduction(raw:unknown,selectedHash:string,records:RecordEntry[],policy:Policy,inputs:unknown,bindings:unknown){
- const wanted=signature(raw),library=await approved(records,policy);
- const selected=library.find(r=>r.hash===selectedHash&&canonical(sigOf(r.spec))===canonical(wanted));
- if(!selected)return fail('UNAPPROVED_OR_MISMATCHED_SELECTION');
- return {status:'needs_instance_review' as const,hash:selected.hash,result:run(selected.spec,inputs,bindings)};
+ const spec=await selectApproved(raw,selectedHash,records,policy);
+ return {status:'needs_instance_review' as const,hash:selectedHash,result:run(spec,inputs,bindings)};
+}
+
+// Public output is computed only from reviewed dependencies whose owners opted in.
+// Unreachable nodes are excluded so private operands cannot influence public errors.
+export async function projectReviewedTypedOutputs(raw:unknown,selectedHash:string,records:RecordEntry[],policy:Policy,sharedInputs:Record<string,unknown>,reviewed:readonly string[]){
+ const spec=await selectApproved(raw,selectedHash,records,policy);
+ const graph=spec.graph as {id:string;args:string[]}[];
+ const dependencies=new Map(graph.map(node=>[node.id,node.args]));
+ const result:Record<string,{kind:Kind;value:unknown;unit:string|null}>={};
+ for(const output of spec.outputs){
+  if(!reviewed.includes(output.id))continue;
+  const required=new Set<string>();
+  function visit(id:string){
+   if(required.has(id))return;
+   required.add(id);
+   for(const input of dependencies.get(id)??[])visit(input);
+  }
+  visit(output.id);
+  const ports=spec.inputs.filter(port=>required.has(port.id));
+  if(!ports.every(port=>Object.hasOwn(sharedInputs,port.id)))continue;
+  const inputs=Object.fromEntries(ports.map(port=>[port.id,sharedInputs[port.id]]));
+  const bindings=Object.fromEntries(ports.map(port=>[port.id,{unit:port.unit,source:port.id}]));
+  try{
+   const value=run({...spec,inputs:ports,outputs:[output],graph:graph.filter(node=>required.has(node.id))},inputs,bindings)[output.id]!;
+   result[output.id]={kind:value.kind,value:value.value,unit:value.unit};
+  }catch(e){
+   if(!(e instanceof Error&&e.message==='INVALID_LOGIC'))throw e;
+  }
+ }
+ return result;
 }

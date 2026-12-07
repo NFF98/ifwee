@@ -23,6 +23,11 @@ test('UTC display preserves minutes in extended ISO years',()=>{
  const time={kind:'intervals',unit:'utc_minute',value:[[start,end]]};
  assert.ok(texts({...result,results:{time}}).includes('+010000-01-01 01:23 UTC ～ +010000-01-01 02:08 UTC'));
 });
+test('withheld projections explain the state without rendering any result',()=>{
+ const withheld={...result,status:'withheld',results:null};
+ assert.ok(texts(withheld).includes('尚無可公開的共同結果'));
+ assert.throws(()=>texts({...withheld,results:result.results}),/INVALID_TYPED_EXPERIENCE/);
+});
 test('missing reviewed labels and invalid units reject',()=>{
  assert.throws(()=>compileTypedResult('sample',{...result,results:{choice:{kind:'set',unit:'option',value:['private_id']}}},labels),/INVALID_TYPED_EXPERIENCE/);
  assert.throws(()=>compileTypedResult('sample',result,{...labels,units:{}}),/INVALID_TYPED_EXPERIENCE/);
