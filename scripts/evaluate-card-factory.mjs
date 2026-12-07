@@ -6,11 +6,12 @@ import {executeGraph,readGraphProjection} from '../packages/social-function-runt
 import {parseSurface,resolveAction} from '../packages/a2ui-adapter/surface.ts';
 import assert from 'node:assert/strict';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
-const cases=read('../fixtures/factory-holdout/requirements.json'),candidates=read('../fixtures/factory-holdout/candidates.json');
+const corrected=process.argv[2]==='--corrected';
+const cases=read(corrected?'../fixtures/factory-holdout/requirements-corrected.json':'../fixtures/factory-holdout/requirements.json'),candidates=read(corrected?'../fixtures/factory-holdout/candidates-corrected.json':'../fixtures/factory-holdout/candidates.json');
 assert.equal(cases.length,100);assert.equal(new Set(cases.map(c=>c.id)).size,100);
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),a=id(1),b=id(2),g=id(3),i=id(4);
-const records=[];
-for(const raw of candidates){const review=await reviewCandidate(raw);records.push({candidate:review.candidate,approval:{hash:review.hash,reviewerId:a,approvedAt:1,scope:'global'}});}
+const records=[],candidateRejections=[];
+for(const raw of candidates){try{const review=await reviewCandidate(raw);records.push({candidate:review.candidate,approval:{hash:review.hash,reviewerId:a,approvedAt:1,scope:'global'}});}catch(e){candidateRejections.push({metricKey:raw.metricKey,reason:e.message});}}
 const registry=await loadApprovedRegistry(records,{reviewers:[a],now:10});
 const ctx=(actor=a,now=10)=>({actor,groupId:g,members:[a,b],groupApprovers:[a],now});
 const rows=[];
@@ -46,5 +47,5 @@ for(const c of cases){
   rows.push({id:c.id,status:plan.status,pass:true,surfaces:compiled+1,revision:s.revision});
  }catch(e){rows.push({id:c.id,pass:false,reason:e.message});}
 }
-const report={source:'synthetic typed batch proposals; same-author, not natural-language/human acceptance',caseCount:cases.length,passed:rows.filter(x=>x.pass).length,ready:rows.filter(x=>x.pass&&x.status==='ready_for_review').length,clarify:rows.filter(x=>x.pass&&x.status==='clarify').length,needsBatch:rows.filter(x=>x.pass&&x.status==='needs_batch').length,surfaces:rows.reduce((n,r)=>n+(r.surfaces??0),0),rows};
-console.log(JSON.stringify(report));if(report.passed!==100)process.exitCode=1;
+const report={corrected,candidateRejections,source:'synthetic typed batch proposals; same-author, not natural-language/human acceptance',caseCount:cases.length,passed:rows.filter(x=>x.pass).length,ready:rows.filter(x=>x.pass&&x.status==='ready_for_review').length,clarify:rows.filter(x=>x.pass&&x.status==='clarify').length,needsBatch:rows.filter(x=>x.pass&&x.status==='needs_batch').length,surfaces:rows.reduce((n,r)=>n+(r.surfaces??0),0),rows};
+console.log(JSON.stringify(report));if(report.passed!==100||candidateRejections.length)process.exitCode=1;

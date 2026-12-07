@@ -1,0 +1,3069 @@
+[
+  {
+    "id": 1,
+    "text": "大家各自記錄讀書分鐘，累積時間共同挑戰；團體目標 480 min、按個人累計量排名；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "study_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 480
+      },
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": {
+        "current": 6,
+        "target": 480,
+        "met": false
+      },
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "共學讀書"
+  },
+  {
+    "id": 2,
+    "text": "大家各自記錄讀書分鐘，累積時間共同挑戰；團體目標 487 min、按個人累計量排名；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "study_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 487
+      },
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": {
+        "current": 9,
+        "target": 487,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "共學讀書"
+  },
+  {
+    "id": 3,
+    "text": "大家各自記錄讀書分鐘，累積時間共同挑戰；團體目標 494 min、按個人累計量排名；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "study_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 494
+      },
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": {
+        "current": 14,
+        "target": 494,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "共學讀書"
+  },
+  {
+    "id": 4,
+    "text": "大家各自記錄讀書分鐘，累積時間共同挑戰；團體目標 501 min、按個人累計量排名；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "study_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 501
+      },
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": {
+        "current": 19,
+        "target": 501,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "共學讀書"
+  },
+  {
+    "id": 5,
+    "text": "大家各自記錄讀書分鐘，累積時間共同挑戰；團體目標 508 min、按個人累計量排名；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "study_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 508
+      },
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": {
+        "current": 24,
+        "target": 508,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "共學讀書"
+  },
+  {
+    "id": 6,
+    "text": "大家各自記錄讀書分鐘，累積時間共同挑戰；團體目標 515 min、按個人累計量排名；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "study_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 515
+      },
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": {
+        "current": 29,
+        "target": 515,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "共學讀書"
+  },
+  {
+    "id": 7,
+    "text": "大家各自記錄讀書分鐘，累積時間共同挑戰；團體目標 522 min、按個人累計量排名；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "study_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 522
+      },
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": {
+        "current": 34,
+        "target": 522,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "共學讀書"
+  },
+  {
+    "id": 8,
+    "text": "每人自己登記走路里程，合計公里數；團體目標 100 km、按個人累計量排名、顯示全體總量；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "walk_distance",
+      "unit": "km",
+      "required": [
+        "progress",
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 100
+      },
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": {
+        "current": 6,
+        "target": 100,
+        "met": false
+      },
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "朋友健走"
+  },
+  {
+    "id": 9,
+    "text": "每人自己登記走路里程，合計公里數；團體目標 107 km、按個人累計量排名、顯示全體總量；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "walk_distance",
+      "unit": "km",
+      "required": [
+        "progress",
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 107
+      },
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": {
+        "current": 9,
+        "target": 107,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "朋友健走"
+  },
+  {
+    "id": 10,
+    "text": "每人自己登記走路里程，合計公里數；團體目標 114 km、按個人累計量排名、顯示全體總量；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "walk_distance",
+      "unit": "km",
+      "required": [
+        "progress",
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 114
+      },
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": {
+        "current": 14,
+        "target": 114,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "朋友健走"
+  },
+  {
+    "id": 11,
+    "text": "每人自己登記走路里程，合計公里數；團體目標 121 km、按個人累計量排名、顯示全體總量；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "walk_distance",
+      "unit": "km",
+      "required": [
+        "progress",
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 121
+      },
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": {
+        "current": 19,
+        "target": 121,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "朋友健走"
+  },
+  {
+    "id": 12,
+    "text": "每人自己登記走路里程，合計公里數；團體目標 128 km、按個人累計量排名、顯示全體總量；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "walk_distance",
+      "unit": "km",
+      "required": [
+        "progress",
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 128
+      },
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": {
+        "current": 24,
+        "target": 128,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "朋友健走"
+  },
+  {
+    "id": 13,
+    "text": "每人自己登記走路里程，合計公里數；團體目標 135 km、按個人累計量排名、顯示全體總量；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "walk_distance",
+      "unit": "km",
+      "required": [
+        "progress",
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 135
+      },
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": {
+        "current": 29,
+        "target": 135,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "朋友健走"
+  },
+  {
+    "id": 14,
+    "text": "每人自己登記走路里程，合計公里數；團體目標 142 km、按個人累計量排名、顯示全體總量；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "walk_distance",
+      "unit": "km",
+      "required": [
+        "progress",
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 142
+      },
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": {
+        "current": 34,
+        "target": 142,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "朋友健走"
+  },
+  {
+    "id": 15,
+    "text": "每人申報閱讀完成的本數；顯示全體總量、按個人累計量排名；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "books_read",
+      "unit": "count",
+      "required": [
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": null,
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "閱讀接力"
+  },
+  {
+    "id": 16,
+    "text": "每人申報閱讀完成的本數；顯示全體總量、按個人累計量排名；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "books_read",
+      "unit": "count",
+      "required": [
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "閱讀接力"
+  },
+  {
+    "id": 17,
+    "text": "每人申報閱讀完成的本數；顯示全體總量、按個人累計量排名；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "books_read",
+      "unit": "count",
+      "required": [
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "閱讀接力"
+  },
+  {
+    "id": 18,
+    "text": "每人申報閱讀完成的本數；顯示全體總量、按個人累計量排名；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "books_read",
+      "unit": "count",
+      "required": [
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "閱讀接力"
+  },
+  {
+    "id": 19,
+    "text": "每人申報閱讀完成的本數；顯示全體總量、按個人累計量排名；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "books_read",
+      "unit": "count",
+      "required": [
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "閱讀接力"
+  },
+  {
+    "id": 20,
+    "text": "每人申報閱讀完成的本數；顯示全體總量、按個人累計量排名；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "books_read",
+      "unit": "count",
+      "required": [
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "閱讀接力"
+  },
+  {
+    "id": 21,
+    "text": "每人申報閱讀完成的本數；顯示全體總量、按個人累計量排名；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "books_read",
+      "unit": "count",
+      "required": [
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "閱讀接力"
+  },
+  {
+    "id": 22,
+    "text": "自報清理垃圾件數；團體目標 200 count、顯示全體總量；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cleanup_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 200
+      },
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": {
+        "current": 6,
+        "target": 200,
+        "met": false
+      },
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "社區清理"
+  },
+  {
+    "id": 23,
+    "text": "自報清理垃圾件數；團體目標 207 count、顯示全體總量；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cleanup_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 207
+      },
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": {
+        "current": 9,
+        "target": 207,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "社區清理"
+  },
+  {
+    "id": 24,
+    "text": "自報清理垃圾件數；團體目標 214 count、顯示全體總量；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cleanup_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 214
+      },
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": {
+        "current": 14,
+        "target": 214,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "社區清理"
+  },
+  {
+    "id": 25,
+    "text": "自報清理垃圾件數；團體目標 221 count、顯示全體總量；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cleanup_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 221
+      },
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": {
+        "current": 19,
+        "target": 221,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "社區清理"
+  },
+  {
+    "id": 26,
+    "text": "自報清理垃圾件數；團體目標 228 count、顯示全體總量；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cleanup_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 228
+      },
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": {
+        "current": 24,
+        "target": 228,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "社區清理"
+  },
+  {
+    "id": 27,
+    "text": "自報清理垃圾件數；團體目標 235 count、顯示全體總量；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cleanup_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 235
+      },
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": {
+        "current": 29,
+        "target": 235,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "社區清理"
+  },
+  {
+    "id": 28,
+    "text": "自報清理垃圾件數；團體目標 242 count、顯示全體總量；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cleanup_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 242
+      },
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": {
+        "current": 34,
+        "target": 242,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "社區清理"
+  },
+  {
+    "id": 29,
+    "text": "大家自報練習分鐘；按個人累計量排名；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "practice_minutes",
+      "unit": "min",
+      "required": [
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": null,
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "樂器練習"
+  },
+  {
+    "id": 30,
+    "text": "大家自報練習分鐘；按個人累計量排名；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "practice_minutes",
+      "unit": "min",
+      "required": [
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "樂器練習"
+  },
+  {
+    "id": 31,
+    "text": "大家自報練習分鐘；按個人累計量排名；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "practice_minutes",
+      "unit": "min",
+      "required": [
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "樂器練習"
+  },
+  {
+    "id": 32,
+    "text": "大家自報練習分鐘；按個人累計量排名；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "practice_minutes",
+      "unit": "min",
+      "required": [
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "樂器練習"
+  },
+  {
+    "id": 33,
+    "text": "大家自報練習分鐘；按個人累計量排名；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "practice_minutes",
+      "unit": "min",
+      "required": [
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "樂器練習"
+  },
+  {
+    "id": 34,
+    "text": "大家自報練習分鐘；按個人累計量排名；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "practice_minutes",
+      "unit": "min",
+      "required": [
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "樂器練習"
+  },
+  {
+    "id": 35,
+    "text": "大家自報練習分鐘；按個人累計量排名；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "practice_minutes",
+      "unit": "min",
+      "required": [
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "樂器練習"
+  },
+  {
+    "id": 36,
+    "text": "自報閱讀頁數；顯示全體總量；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "pages_read",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": null,
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "共讀頁數"
+  },
+  {
+    "id": 37,
+    "text": "自報閱讀頁數；顯示全體總量；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "pages_read",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "共讀頁數"
+  },
+  {
+    "id": 38,
+    "text": "自報閱讀頁數；顯示全體總量；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "pages_read",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "共讀頁數"
+  },
+  {
+    "id": 39,
+    "text": "自報閱讀頁數；顯示全體總量；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "pages_read",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "共讀頁數"
+  },
+  {
+    "id": 40,
+    "text": "自報閱讀頁數；顯示全體總量；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "pages_read",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "共讀頁數"
+  },
+  {
+    "id": 41,
+    "text": "自報閱讀頁數；顯示全體總量；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "pages_read",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "共讀頁數"
+  },
+  {
+    "id": 42,
+    "text": "自報閱讀頁數；顯示全體總量；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "pages_read",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "共讀頁數"
+  },
+  {
+    "id": 43,
+    "text": "自報騎車公里；團體目標 300 km；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cycling_distance",
+      "unit": "km",
+      "required": [
+        "progress"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 300
+      },
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": {
+        "current": 6,
+        "target": 300,
+        "met": false
+      },
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "單車里程"
+  },
+  {
+    "id": 44,
+    "text": "自報騎車公里；團體目標 307 km；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cycling_distance",
+      "unit": "km",
+      "required": [
+        "progress"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 307
+      },
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": {
+        "current": 9,
+        "target": 307,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "單車里程"
+  },
+  {
+    "id": 45,
+    "text": "自報騎車公里；團體目標 314 km；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cycling_distance",
+      "unit": "km",
+      "required": [
+        "progress"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 314
+      },
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": {
+        "current": 14,
+        "target": 314,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "單車里程"
+  },
+  {
+    "id": 46,
+    "text": "自報騎車公里；團體目標 321 km；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cycling_distance",
+      "unit": "km",
+      "required": [
+        "progress"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 321
+      },
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": {
+        "current": 19,
+        "target": 321,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "單車里程"
+  },
+  {
+    "id": 47,
+    "text": "自報騎車公里；團體目標 328 km；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cycling_distance",
+      "unit": "km",
+      "required": [
+        "progress"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 328
+      },
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": {
+        "current": 24,
+        "target": 328,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "單車里程"
+  },
+  {
+    "id": 48,
+    "text": "自報騎車公里；團體目標 335 km；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cycling_distance",
+      "unit": "km",
+      "required": [
+        "progress"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 335
+      },
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": {
+        "current": 29,
+        "target": 335,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "單車里程"
+  },
+  {
+    "id": 49,
+    "text": "自報騎車公里；團體目標 342 km；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cycling_distance",
+      "unit": "km",
+      "required": [
+        "progress"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 342
+      },
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": {
+        "current": 34,
+        "target": 342,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "單車里程"
+  },
+  {
+    "id": 50,
+    "text": "各人直接填自己確認的節省日圓，不由消費推算；按個人累計量排名、顯示全體總量；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "savings_amount",
+      "unit": "yen",
+      "required": [
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": null,
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "節省金額紀錄"
+  },
+  {
+    "id": 51,
+    "text": "各人直接填自己確認的節省日圓，不由消費推算；按個人累計量排名、顯示全體總量；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "savings_amount",
+      "unit": "yen",
+      "required": [
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "節省金額紀錄"
+  },
+  {
+    "id": 52,
+    "text": "各人直接填自己確認的節省日圓，不由消費推算；按個人累計量排名、顯示全體總量；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "savings_amount",
+      "unit": "yen",
+      "required": [
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "節省金額紀錄"
+  },
+  {
+    "id": 53,
+    "text": "各人直接填自己確認的節省日圓，不由消費推算；按個人累計量排名、顯示全體總量；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "savings_amount",
+      "unit": "yen",
+      "required": [
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "節省金額紀錄"
+  },
+  {
+    "id": 54,
+    "text": "各人直接填自己確認的節省日圓，不由消費推算；按個人累計量排名、顯示全體總量；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "savings_amount",
+      "unit": "yen",
+      "required": [
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "節省金額紀錄"
+  },
+  {
+    "id": 55,
+    "text": "各人直接填自己確認的節省日圓，不由消費推算；按個人累計量排名、顯示全體總量；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "savings_amount",
+      "unit": "yen",
+      "required": [
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "節省金額紀錄"
+  },
+  {
+    "id": 56,
+    "text": "各人直接填自己確認的節省日圓，不由消費推算；按個人累計量排名、顯示全體總量；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "savings_amount",
+      "unit": "yen",
+      "required": [
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": null,
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "節省金額紀錄"
+  },
+  {
+    "id": 57,
+    "text": "每人自報志工服務分鐘；團體目標 600 min、按個人累計量排名；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "volunteer_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 600
+      },
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": {
+        "current": 6,
+        "target": 600,
+        "met": false
+      },
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "志工時數"
+  },
+  {
+    "id": 58,
+    "text": "每人自報志工服務分鐘；團體目標 607 min、按個人累計量排名；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "volunteer_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 607
+      },
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": {
+        "current": 9,
+        "target": 607,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "志工時數"
+  },
+  {
+    "id": 59,
+    "text": "每人自報志工服務分鐘；團體目標 614 min、按個人累計量排名；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "volunteer_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 614
+      },
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": {
+        "current": 14,
+        "target": 614,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "志工時數"
+  },
+  {
+    "id": 60,
+    "text": "每人自報志工服務分鐘；團體目標 621 min、按個人累計量排名；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "volunteer_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 621
+      },
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": {
+        "current": 19,
+        "target": 621,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "志工時數"
+  },
+  {
+    "id": 61,
+    "text": "每人自報志工服務分鐘；團體目標 628 min、按個人累計量排名；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "volunteer_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 628
+      },
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": {
+        "current": 24,
+        "target": 628,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "志工時數"
+  },
+  {
+    "id": 62,
+    "text": "每人自報志工服務分鐘；團體目標 635 min、按個人累計量排名；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "volunteer_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 635
+      },
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": {
+        "current": 29,
+        "target": 635,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "志工時數"
+  },
+  {
+    "id": 63,
+    "text": "每人自報志工服務分鐘；團體目標 642 min、按個人累計量排名；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "volunteer_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 642
+      },
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": {
+        "current": 34,
+        "target": 642,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "志工時數"
+  },
+  {
+    "id": 64,
+    "text": "大家自報種植株數；團體目標 100 count、顯示全體總量、按個人累計量排名；本次截止時間代號 100。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "plant_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 100
+      },
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 6,
+      "progress": {
+        "current": 6,
+        "target": 100,
+        "met": false
+      },
+      "ranking": [
+        1,
+        1
+      ],
+      "entries": [
+        3,
+        3
+      ]
+    },
+    "subject": "種植挑戰"
+  },
+  {
+    "id": 65,
+    "text": "大家自報種植株數；團體目標 107 count、顯示全體總量、按個人累計量排名；本次截止時間代號 101。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "plant_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 107
+      },
+      "deadline": 101,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 9,
+      "progress": {
+        "current": 9,
+        "target": 107,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        6,
+        3
+      ]
+    },
+    "subject": "種植挑戰"
+  },
+  {
+    "id": 66,
+    "text": "大家自報種植株數；團體目標 114 count、顯示全體總量、按個人累計量排名；本次截止時間代號 102。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "plant_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 114
+      },
+      "deadline": 102,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 14,
+      "progress": {
+        "current": 14,
+        "target": 114,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        9,
+        5
+      ]
+    },
+    "subject": "種植挑戰"
+  },
+  {
+    "id": 67,
+    "text": "大家自報種植株數；團體目標 121 count、顯示全體總量、按個人累計量排名；本次截止時間代號 103。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "plant_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 121
+      },
+      "deadline": 103,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 19,
+      "progress": {
+        "current": 19,
+        "target": 121,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        12,
+        7
+      ]
+    },
+    "subject": "種植挑戰"
+  },
+  {
+    "id": 68,
+    "text": "大家自報種植株數；團體目標 128 count、顯示全體總量、按個人累計量排名；本次截止時間代號 104。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "plant_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 128
+      },
+      "deadline": 104,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 24,
+      "progress": {
+        "current": 24,
+        "target": 128,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        15,
+        9
+      ]
+    },
+    "subject": "種植挑戰"
+  },
+  {
+    "id": 69,
+    "text": "大家自報種植株數；團體目標 135 count、顯示全體總量、按個人累計量排名；本次截止時間代號 105。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "plant_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 135
+      },
+      "deadline": 105,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 29,
+      "progress": {
+        "current": 29,
+        "target": 135,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        18,
+        11
+      ]
+    },
+    "subject": "種植挑戰"
+  },
+  {
+    "id": 70,
+    "text": "大家自報種植株數；團體目標 142 count、顯示全體總量、按個人累計量排名；本次截止時間代號 106。",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "plant_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 142
+      },
+      "deadline": 106,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "ready_for_review",
+      "total": 34,
+      "progress": {
+        "current": 34,
+        "target": 142,
+        "met": false
+      },
+      "ranking": [
+        1,
+        2
+      ],
+      "entries": [
+        21,
+        13
+      ]
+    },
+    "subject": "種植挑戰"
+  },
+  {
+    "id": 71,
+    "text": "大家各自記錄讀書分鐘，累積時間共同挑戰；截止時間還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "study_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 480
+      },
+      "deadline": null,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 72,
+    "text": "每人自己登記走路里程，合計公里數；要不要公開排名還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "walk_distance",
+      "unit": "km",
+      "required": [
+        "progress",
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 100
+      },
+      "deadline": 100,
+      "unresolved": [
+        "是否公開排名"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 73,
+    "text": "每人申報閱讀完成的本數；計分單位或基準還不確定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "books_read",
+      "unit": "count",
+      "required": [
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": [
+        "計分基準"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 74,
+    "text": "自報清理垃圾件數；截止時間還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cleanup_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 200
+      },
+      "deadline": null,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 75,
+    "text": "大家自報練習分鐘；要不要公開排名還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "practice_minutes",
+      "unit": "min",
+      "required": [
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": [
+        "是否公開排名"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 76,
+    "text": "自報閱讀頁數；計分單位或基準還不確定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "pages_read",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": [
+        "計分基準"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 77,
+    "text": "自報騎車公里；截止時間還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cycling_distance",
+      "unit": "km",
+      "required": [
+        "progress"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 300
+      },
+      "deadline": null,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 78,
+    "text": "各人直接填自己確認的節省日圓，不由消費推算；要不要公開排名還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "savings_amount",
+      "unit": "yen",
+      "required": [
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": [
+        "是否公開排名"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 79,
+    "text": "每人自報志工服務分鐘；計分單位或基準還不確定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "volunteer_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 600
+      },
+      "deadline": 100,
+      "unresolved": [
+        "計分基準"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 80,
+    "text": "大家自報種植株數；截止時間還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "plant_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 100
+      },
+      "deadline": null,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 81,
+    "text": "大家各自記錄讀書分鐘，累積時間共同挑戰；要不要公開排名還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "study_minutes",
+      "unit": "min",
+      "required": [
+        "progress",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 480
+      },
+      "deadline": 100,
+      "unresolved": [
+        "是否公開排名"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 82,
+    "text": "每人自己登記走路里程，合計公里數；計分單位或基準還不確定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "walk_distance",
+      "unit": "km",
+      "required": [
+        "progress",
+        "ranking",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 100
+      },
+      "deadline": 100,
+      "unresolved": [
+        "計分基準"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 83,
+    "text": "每人申報閱讀完成的本數；截止時間還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "books_read",
+      "unit": "count",
+      "required": [
+        "total",
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": null,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 84,
+    "text": "自報清理垃圾件數；要不要公開排名還沒決定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "cleanup_count",
+      "unit": "count",
+      "required": [
+        "progress",
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {
+        "target": 200
+      },
+      "deadline": 100,
+      "unresolved": [
+        "是否公開排名"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 85,
+    "text": "大家自報練習分鐘；計分單位或基準還不確定",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "practice_minutes",
+      "unit": "min",
+      "required": [
+        "ranking"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": [
+        "計分基準"
+      ]
+    },
+    "expected": {
+      "status": "clarify"
+    },
+    "subject": "待確認"
+  },
+  {
+    "id": 86,
+    "text": "大家選共同能出席的時間",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_1",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 87,
+    "text": "每個人費用上限不同，找最大可行人數",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_2",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 88,
+    "text": "兩個人想交換技能，按各自時段匹配",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_3",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 89,
+    "text": "根據照片自動判定運動成績",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_4",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 90,
+    "text": "以去年花費和本期花費比較省錢",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_5",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 91,
+    "text": "每天從銀行帳戶讀支出自動記分",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_6",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 92,
+    "text": "讓不同運動的分鐘乘不同權重",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_7",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 93,
+    "text": "用抽籤選出下次聚會主辦人",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_8",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 94,
+    "text": "讓大家匿名投票但保留不同意見",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_9",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 95,
+    "text": "如果沒有司機就不能成立活動",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_10",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 96,
+    "text": "比賽要讓負分者從總分扣除",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_11",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 97,
+    "text": "每個人的距離要轉成相同單位後再加",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_12",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 98,
+    "text": "用比率而不是總數排名",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_13",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 99,
+    "text": "達到團體目標立刻禁止新的紀錄",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_14",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  },
+  {
+    "id": 100,
+    "text": "按每人收入比例分攤費用",
+    "proposal": {
+      "schemaVersion": "0.2",
+      "metricKey": "unsupported_15",
+      "unit": "count",
+      "required": [
+        "total"
+      ],
+      "forbidden": [],
+      "slots": {},
+      "deadline": 100,
+      "unresolved": []
+    },
+    "expected": {
+      "status": "needs_batch"
+    },
+    "subject": "超出本輪數值圖能力"
+  }
+]

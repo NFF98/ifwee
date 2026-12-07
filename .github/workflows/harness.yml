@@ -35,8 +35,15 @@ jobs:
         run: |
           python scripts/validate-batch-schema.py fixtures/graph-v02/batch-candidate.json
           node --experimental-strip-types scripts/validate-batch.mjs fixtures/graph-v02/batch-candidate.json > graph-batch-review.json
-          node --experimental-strip-types scripts/evaluate-card-factory.mjs > factory-holdout.json
+          original_exit=0
+          node --experimental-strip-types scripts/evaluate-card-factory.mjs > factory-holdout-original.json || original_exit=$?
+          cat factory-holdout-original.json
+          test "$original_exit" = 1
+          node -e 'const r=JSON.parse(require("node:fs").readFileSync("factory-holdout-original.json")); if(r.candidateRejections.length!==1||r.candidateRejections[0].metricKey!=="books_read"||r.rows.filter(x=>!x.pass).map(x=>x.id).join(",")!=="15,16,17,18,19,20,21,83")throw Error("unexpected original-corpus failures")'
+          corrected_exit=0
+          node --experimental-strip-types scripts/evaluate-card-factory.mjs --corrected > factory-holdout.json || corrected_exit=$?
           cat factory-holdout.json
+          test "$corrected_exit" = 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -44,6 +51,7 @@ jobs:
           path: |
             graph-batch-review.json
             factory-holdout.json
+            factory-holdout-original.json
           retention-days: 30
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e

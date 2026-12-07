@@ -12,3 +12,6 @@ schemas/batch-intent.schema.json、graph-candidate.schema.json；TS runtime 語�
 ## 凍結測試
 source faf6bd7（factory core 已提交），100條新合成案例於 a9ec43d 提交，含70 ready、15 clarify、15 needs_batch；10 個合成 batch candidate 覆蓋七種結果組合，預期值另欄但同一作者。僅 typed intent 後的生產線測試，不是自動自然語言理解、獨立真人語料或真實使用者批准。測試資料及期望固定，任何修復記錄；不因個別需求改 core。scripts/evaluate-card-factory.mjs 執行候選審查、registry、兩人加入/申報、權威結果、數種 viewport 計畫、A2UI 解析、截止。不算拒絕為成功生成。GitHub CI 保存原始逐案報告。真人 AC-20/21/22/23 不得標 PASS。
 首輪 faf6bd7 CI 47767368546：16 契約、94 單元、lint/typecheck/build、legacy Batch、SQL 通過；E2E 失敗一項（測試器誤呼 locator.toBeDisabled，應用 expect），修正測試語法保留原期望。後續以各 commit CI 為準。
+
+## 凍結 corpus 首次失敗與修復紀律
+CI 47767834332 在 graph validator 拒絕 books_read 的未使用 target slot；原始候選/100輸入保留不改。此前報告因 evaluator 未捕捉 candidate rejection 為空，不能稱100已跑完。修復 evaluator 捕捉/列出拒絕，原始 corpus 再跑（仍預期 FAIL）；另存 corrected 檔，僅針對原始需求沒有 progress 的 books_read 移除測試生成器誤填的 target 與不適用 progress oracle，原始文本/結果集合/排名/加總/預期分類不改。這是 fixture 修正而非新盲測；factory core 自 faf6bd7 未改。加入人工 ChatGPT batch 合成新候選及三人運算測試，仍沒有真人授權，不稱 AC-18 PASS。
