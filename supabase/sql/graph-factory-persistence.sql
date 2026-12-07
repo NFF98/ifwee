@@ -178,7 +178,7 @@ begin
    delete from ifwee_private.graph_sessions where group_id=g and expires_at<=clock_timestamp();
    select * into s from ifwee_private.graph_sessions where id=sid;
    if found then
-    if s.actor_id=p_actor and s.group_id=g and s.state=st then return jsonb_build_object('sessionId',sid);end if;
+    if s.actor_id=p_actor and s.group_id=g and s.revision=0 and s.hash=st->>'hash' and s.state->'request'=st->'request' then return jsonb_build_object('sessionId',sid);end if;
     raise exception 'OPERATION_CONFLICT' using errcode='23505';
    end if;
    if (select count(*) from ifwee_private.graph_sessions where group_id=g and actor_id=p_actor)>=20 then raise exception 'LIMIT_EXCEEDED' using errcode='22023';end if;

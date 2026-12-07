@@ -8,7 +8,6 @@ type Library=Parameters<typeof loadApprovedRegistry>[0];
 type Memory=Parameters<typeof beginProduction>[2];
 type Loaded={context:Context;library:Library;memory:Memory;token:string;session?:ProductionSession;state?:GraphInstance;instanceId?:string|null;previewHash?:string|null};
 const reject=(code:string):never=>{throw Error(code);};
-const rec=(x:unknown):x is Obj=>typeof x==='object'&&x!==null&&!Array.isArray(x);
 function exact(o:Obj,keys:string[]){if(Object.keys(o).length!==keys.length||keys.some(k=>!Object.hasOwn(o,k)))reject('INVALID_INPUT');}
 function identifier(v:unknown):string{if(typeof v!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v))return reject('INVALID_INPUT');return v.toLowerCase();}
 function hash(v:unknown):string{if(typeof v!=='string'||!/^[0-9a-f]{64}$/.test(v))return reject('INVALID_INPUT');return v;}

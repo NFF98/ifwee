@@ -15,7 +15,7 @@ function sql(query){
 }
 const j=x=>"convert_from(decode('"+Buffer.from(JSON.stringify(x)).toString('base64')+"','base64'),'UTF8')::jsonb";
 const rpc=(actor,action,args)=>JSON.parse(sql("set role service_role; select public.ifwee_graph_factory('"+actor+"'::uuid,'"+action+"',"+j(args)+");"));
-sql("insert into public.groups(id,owner_id,name) values ('"+g+"','"+a+"','Graph test A'),('"+g2+"','"+a+"','Graph test B'),('"+g3+"','"+c+"','Graph test C'); insert into public.group_members(group_id,user_id,role) values ('"+g+"','"+a+"','owner'),('"+g+"','"+b+"','member'),('"+g2+"','"+a+"','owner'),('"+g2+"','"+c+"','member'),('"+g3+"','"+c+"','owner');");
+sql("insert into public.profiles(id,display_name) values (\'"+a+"\',\'Graph fixture A\'),(\'"+b+"\',\'Graph fixture B\'),(\'"+c+"\',\'Graph fixture C\') on conflict(id) do nothing; insert into public.groups(id,owner_id,name) values ('"+g+"','"+a+"','Graph test A'),('"+g2+"','"+a+"','Graph test B'),('"+g3+"','"+c+"','Graph test C'); insert into public.group_members(group_id,user_id,role) values ('"+g+"','"+a+"','owner'),('"+g+"','"+b+"','member'),('"+g2+"','"+a+"','owner'),('"+g2+"','"+c+"','member'),('"+g3+"','"+c+"','owner');");
 const file='fixtures/graph-v02/batch-candidate.json',raw=readFileSync(file),candidate=JSON.parse(raw.toString('utf8'));
 assert.match(execFileSync('python',['scripts/validate-batch-schema.py',file],{encoding:'utf8'}),/PASS independent/);
 const review=await reviewCandidate(candidate),report={...review,independentSchema:'PASS',sourceSha256:createHash('sha256').update(raw).digest('hex')};
