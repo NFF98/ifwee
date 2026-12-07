@@ -138,3 +138,5 @@ PR #18 合併 main 2d80525，CI 47770138002：16契約、100單元、18E2E，30�
 - #23 initial local strict typecheck TS2322; fixed via ValueMap without changing runtime or test expectations. Isolated strict typecheck and 6 Node unit groups PASS, including 185 small-domain pairs; full PR CI still required.
 
 - #23 full PR CI 47808395673 bootstrap and PostgreSQL PASS; merged main 9e0483d. New candidate envelope and independent interval oracle regression submitted; CI pending. No production integration or new spec publication; 86% unchanged.
+
+- #24 CI 47813245726 bootstrap + PostgreSQL PASS; merged main 97ff6bf. Candidate host binding adapter adds same-unit checks, set namespace checks, count units and transitive dependency IDs; new PR CI pending. Not production auth, factory integration or semantic proof. No new spec publication; 86% unchanged.
