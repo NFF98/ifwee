@@ -3,6 +3,7 @@
 type Interval=[number,number];
 type Value={kind:'set';value:string[]}|{kind:'integer';value:number}|{kind:'boolean';value:boolean}|{kind:'intervals';value:Interval[]};
 type Kind=Value['kind'];
+type ValueMap={set:string[];integer:number;boolean:boolean;intervals:Interval[]};
 type Node={id:string;op:string;args:string[]};
 type Signature={args:Kind[];out:Kind};
 const bad=():never=>{throw Error('INVALID_LOGIC');};
@@ -40,9 +41,9 @@ function normalize(x:unknown):Value{
  default:return bad();
  }
 }
-function get<K extends Kind>(v:Value|undefined,kind:K):Extract<Value,{kind:K}>['value']{
+function get<K extends Kind>(v:Value|undefined,kind:K):ValueMap[K]{
  if(!v||v.kind!==kind)return bad();
- return v.value as Extract<Value,{kind:K}>['value'];
+ return v.value as ValueMap[K];
 }
 function compute(op:string,vs:Value[]):Value{
  const s=(i:number)=>get(vs[i],'set'),n=(i:number)=>get(vs[i],'integer'),b=(i:number)=>get(vs[i],'boolean');
