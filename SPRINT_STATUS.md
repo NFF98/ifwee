@@ -166,3 +166,10 @@ Founder 依 D-031 批准私密預設、本人共享同意與獨立隱私驗證�
 | 95% | staging 以兩個真實登入身分完成建立、本人提交、同意、撤回、回補及跨群隔離，核對原有 Runtime 相容及零付費 API。產品 AC 仍以 ACCEPTANCE 各自判定。 |
 
 此節建立時維持 87%。進度以後續 CI 與 staging 驗證紀錄為準。
+
+### 2026-12-08 — 工程驗收 95/100%
+
+- 89% 與 91% 已達。PR #26 的 `9b755f9` 通過真實 PostgreSQL RLS、CAS、重放、撤回與成員重入測試，以及聊天室 A2UI 端到端測試。本機 `npm run check` 為 18 個契約、129 個單元，lint、typecheck、build 通過，`npm run e2e` 為 44 個 Chromium 測試通過。[PR CI](https://github.com/NFF98/ifwee/actions/runs/47835201391)
+- 93% 已達。PR #26 合併至 `32e7a3a`，main 的 `bootstrap`、`postgres-rls`、`pages-build`、`pages-deploy` 均通過。IFWEE 專用 Supabase 已套用 `20261207144928_typed_runtime_persistence`，Edge v5 的 JWT 驗證已啟用，19 份檔案均與該 main 提交一致。[Main CI](https://github.com/NFF98/ifwee/actions/runs/47838168418)
+- 95% 已達。以兩個臨時帳號實際登入 staging Auth，使用已部署的 Pages、Edge 與 PostgreSQL 驗證建立、私密提交、同意、撤回、CAS、重放，以及另一個 Chromium context 自動補回。第三個帳號的跨群讀取及已登入客戶端直接呼叫服務 RPC 均被拒絕。舊版 A/B 與 Graph 的 catalog 可讀。已核對臨時帳號、群組與規格的剩餘數量均為零，全程使用零付費 API。
+- 正式 AC-18、20–23 維持獨立驗收，後續仍須取得真實批次 AI、授權發布、真人盲測及實體 iPhone／Android 的證據。詳 [部署收據](docs/ssot/DEPLOYMENT.md)。

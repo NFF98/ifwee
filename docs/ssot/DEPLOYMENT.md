@@ -21,3 +21,11 @@ ifwee-runtime v1 已部署至 munfefvnajownwgnupgl（verify_jwt=true）。Edge �
 
 ## 2026-12-07 Graph factory staging deployment（本次實際）
 main 97cdf984c74043b680b15149b09283c0bd9b1d25 (#20) PR CI 47779539163 PASS: 16契約、101單元、18 Chromium E2E、SQL/HTTP synthetic Auth、100-case typed regression。專用 munfefvnajownwgnupgl 新增 migrations 20261207104849 graph_factory_persistence / 20261207104853 graph_batch_queue；六張 ifwee_private graph 表 RLS=true、anon/authenticated/service_role 直接 SELECT=false；public ifwee_graph_factory / ifwee_graph_batch 只 service_role EXECUTE；admin claim/review/publish 三角色均不得執行。Security advisor：13 INFO（刻意無直接 policy，原7+新6），原有 compromised-password protection WARN，不開付費。Edge ifwee-runtime v3 ACTIVE verify_jwt=true hash 9da75af38116df2c83271b23efb13e3a0bd2e0dccc39fd983bf0f001ac3dfce2，13個檔案逐一與同 commit 內容比對一致。舊2筆 instances 保留，新 graph versions/jobs/instances 均0；無擅自發布。Pages run 47803673267 待核對最終結果。ACTIVE/DB metadata 非真實 Auth/HTTP 測試，正式 AC 仍 NOT RUN。
+
+## 2026-12-08 型別化 Runtime staging 部署收據
+
+- [PR #26](https://github.com/NFF98/ifwee/pull/26) 合併到 `32e7a3ad633a4eef05f0d3fcdc967606b819deaa`，已驗證原始碼樹與通過 PR CI 的提交相同。[Pages 與 main CI](https://github.com/NFF98/ifwee/actions/runs/47838168418)
+- IFWEE 專用 Free staging `munfefvnajownwgnupgl` 套用 `20261207144928_typed_runtime_persistence`。四張 typed 私有表均開啟 RLS，`anon`、`authenticated`、`service_role` 都無直接資料表讀寫權，`ifwee_typed_runtime` 只開放給 `service_role` 執行。Security Advisor 有 17 項無直接 policy 的 INFO 與既有弱密碼防護 WARN。維持既有方案。
+- `ifwee-runtime` v5 為 ACTIVE，`verify_jwt=true`，部署 SHA-256 `ae1fb315ffbfb72a5d1ebb72ef60da9b29a87564e889715dbe6466a0f6f37688`。平台回傳的 19 份檔案均逐檔比對 main 相同。 [Pages](https://nff98.github.io/ifwee/)
+- staging HTTP 驗收使用三個臨時帳號。真實 Auth 核發登入憑證後驗證未登入、錯人、跨群、直接 RPC、同版衝突、重放回執、共享及撤回。舊版 A/B 與 Graph catalog 請求成功。
+- 在 390px 和 360px 的兩個獨立 Chromium context 開啟已部署的 Pages，實際登入兩個成員，驗證本人欄位、共享預設關閉、另一端自動看到共同結果及撤回後自動隱藏。兩個寬度均無水平溢出。驗收後清除臨時帳號、測試群組及測試規格。這項工程驗收採合成輸入，實體手機、真人盲測與正式批次 AI 仍待獨立驗證。
