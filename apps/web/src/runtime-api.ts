@@ -2,6 +2,7 @@ import type {Command,Projection,Template,Result} from '../../../packages/social-
 import type {Capability} from './graph-discovery';
 import type {ProductionQuestion} from '../../../packages/batch-factory/card-factory.ts';
 import type {readGraphProjection} from '../../../packages/social-function-runtime/graph.ts';
+import type {TypedCatalog,TypedSnapshot} from '../../../packages/social-function-runtime/typed-host.ts';
 import {backend} from './backend';
 import {validateTemplate} from '../../../packages/social-function-runtime/runtime.ts';
 export type Catalog={templates:{id:string;spec:Template}[];instances:{id:string;title:string;revision:number;deadline:string;status:string}[]};
@@ -46,6 +47,14 @@ export const graphApi={
  command:(instanceId:string,command:unknown)=>request<{revision:number;replayed:boolean;projection:GraphSnapshot['projection']}>({action:'graph_command',instanceId,command}),
  jobs:(groupId:string)=>request<GraphJob[]>({action:'graph_batch_list',groupId}),
  submit:(groupId:string,requestId:string,description:string)=>request<{requestId:string;status:string}>({action:'graph_batch_submit',groupId,requestId,description,consent:true})
+};
+export const typedApi={
+ catalog:(groupId:string)=>request<TypedCatalog>({action:'typed_catalog',groupId}),
+ get:(instanceId:string)=>request<TypedSnapshot>({action:'typed_get',instanceId}),
+ create:(body:{groupId:string;instanceId:string;hash:string;owners:Record<string,string>;deadline:number})=>
+  request<{instanceId:string;revision:number}>({action:'typed_create',...body,confirmed:true}),
+ command:(instanceId:string,command:Record<string,unknown>)=>
+  request<{revision:number;replayed:boolean}>({action:'typed_command',instanceId,command}),
 };
 export const runtimeApi={
  async catalog(groupId:string){const data=await request<Catalog>({action:'catalog',groupId});return {...data,templates:data.templates.flatMap(t=>{try{return[{...t,spec:validateTemplate(t.spec)}];}catch{return[];}})};},

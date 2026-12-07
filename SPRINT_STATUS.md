@@ -140,3 +140,29 @@ PR #18 合併 main 2d80525，CI 47770138002：16契約、100單元、18E2E，30�
 - #23 full PR CI 47808395673 bootstrap and PostgreSQL PASS; merged main 9e0483d. New candidate envelope and independent interval oracle regression submitted; CI pending. No production integration or new spec publication; 86% unchanged.
 
 - #24 CI 47813245726 bootstrap + PostgreSQL PASS; merged main 97ff6bf. Candidate host binding adapter adds same-unit checks, set namespace checks, count units and transitive dependency IDs; new PR CI pending. Not production auth, factory integration or semantic proof. No new spec publication; 86% unchanged.
+
+- #25 CI 47814082600 通過並合併至 `f11cb59`。#24 的 main CI 47813919366 含 Pages 通過。#26 開始串接型別化 Factory 的審查案例、雜湊批准、精確介面配對與 Runtime 預覽。工程估算為 87%。
+
+- #25 [main CI 47815461625](https://github.com/NFF98/ifwee/actions/runs/47815461625) 四項皆通過，含 Pages。#26 隨後加入提交人權限、版本、同意、截止及群組結果投影，使用合成身分測試。
+
+- #26 的 `240ef1d` 加入四種結果型別的共用唯讀 A2UI 編譯器。[PR CI 47816496592](https://github.com/NFF98/ifwee/actions/runs/47816496592) 的 `bootstrap` 和 `postgres-rls` 通過，瀏覽器測試涵蓋八種畫面組合。
+
+## 2026-12-07 — PR #26 接手與離線送審（US-08/09、AC-18/20 工程證據）
+
+- 為型別化候選新增獨立 JSON Schema，原始規格與獨立審查案例可經既有 CLI 送審，報告綁定兩份輸入與正規化規格的 SHA-256。CI 新增合成案例的完整送審檢查。
+- 保留失敗回歸案例並修正兩個問題。Factory 依正規化後的集合與時段計算案例差異。A2UI 以完整日期及時分顯示擴展年份的 UTC 區間。
+- 本機以 Node 22.23.5、Python 3.12.16 執行 `npm run check`，18 個契約測試、126 個單元測試及 lint、typecheck、build 通過。`npm run e2e` 的 43 個 Chromium 測試通過。型別化、舊版 Graph 與 Function C 的獨立 Schema CLI 通過，型別化合成案例回傳 `needs_review`。最新 CI 見 [PR #26 檢查](https://github.com/NFF98/ifwee/pull/26/checks)。
+- 工程估算保留 87%。正式持久化與群組讀寫接線待 [投影和同意政策](docs/ssot/TYPED_GROUP.md) 定案。後續須以真實 PostgreSQL 驗證授權、CAS、重放及回補，再補真 Auth、雙帳號與真機驗收。本輪使用零付費 API；AC-18、20–23 正式驗收仍為 NOT RUN。
+
+## 2026-12-07 — 型別化 Runtime 正式接線（US-04/05/08/09）
+
+Founder 依 D-031 批准私密預設、本人共享同意與獨立隱私驗證，並授權完成合併與專用 staging 部署。接線前基準是 [`a282385` CI](https://github.com/NFF98/ifwee/actions/runs/47823812277) 與本機 `npm run check` 通過。以下門檻需附對應版本的實測證據才上調工程進度。
+
+| 工程進度 | 驗收門檻 |
+|---|---|
+| 89% | PostgreSQL 中的權限、私密投影、版本 CAS、操作重放、撤回與離群重入測試通過。 |
+| 91% | 聊天室使用同一 Runtime API、A2UI 與共用補回路徑，瀏覽器測試通過。 |
+| 93% | PR 合併，專用 staging 的 PostgreSQL 遷移、Edge 與 Pages 部署經核對。 |
+| 95% | staging 以兩個真實登入身分完成建立、本人提交、同意、撤回、回補及跨群隔離，核對原有 Runtime 相容及零付費 API。產品 AC 仍以 ACCEPTANCE 各自判定。 |
+
+此節建立時維持 87%。進度以後續 CI 與 staging 驗證紀錄為準。

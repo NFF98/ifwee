@@ -34,3 +34,7 @@ POST messages → public.ifwee_send_message(p_group_id,p_client_message_id,p_bod
 
 ## Runtime Edge 候選映射
 POST /functions/v1/ifwee-runtime 以 action=catalog/create/get/command 對應邏輯路由。catalog: groupId；create: groupId,templateVersionId,instanceId（客戶端 UUID 冪等）、deadline（epoch ms）；get: instanceId；command: instanceId,command。非 command 成功為 {ok:true,data}；command 回 Result。get 僅回本人條件、模板及安全投影。Edge 驗證 Auth /user，service-role RPC 不對客戶端開放；HTTP 錯誤不回 DB 細節，超 64KiB 拒絕。群組鎖重查 membership、版本與截止，再以 expected revision 原子提交。隔離 SQL/handler 測試不能替代真 Auth/部署。
+
+### 型別化群組功能
+
+同一 Edge 提供 `typed_catalog(groupId)`、`typed_create(groupId,instanceId,hash,owners,deadline,confirmed)`、`typed_get(instanceId)`、`typed_command(instanceId,command)`。命令含 `portId`、`operationId`、`expectedRevision`，以及 `value` 與明確的 `consentToGroupResult`，或 `withdrawSharing: true`。公開請求不得提供 actor、群組上下文或權威狀態。`typed_get` 回本人可編輯欄位及經核准的 A2UI。命令及重放回版本回執；並行修改 409 後重新讀取快照。私密原值、其他成員的欄位分配和內部來源不進共同投影。

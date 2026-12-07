@@ -21,6 +21,11 @@ jobs:
       - run: npm ci
       - run: python -m pip install -r requirements-dev.txt
       - run: npm run check
+      - name: Typed factory independent schema and reviewer cases (no publishing)
+        run: |
+          python scripts/validate-batch-schema.py fixtures/typed-factory/common-choice.json --typed
+          node --experimental-strip-types scripts/validate-batch.mjs fixtures/typed-factory/common-choice.json --typed fixtures/typed-factory/common-choice.oracle.json > typed-review.json
+          node -e 'const r=JSON.parse(require("node:fs").readFileSync("typed-review.json","utf8")); if(r.status!=="needs_review"||r.fixtureCount!==2||![r.hash,r.sourceSha256,r.oracleSha256].every(x=>/^[0-9a-f]{64}$/.test(x)))throw Error("invalid typed review receipt"); console.log(r)'
       - name: Independent batch candidate validation (no publishing)
         run: |
           python scripts/validate-batch-schema.py batches/function-c.raw.json
@@ -102,6 +107,11 @@ jobs:
           node --experimental-strip-types scripts/test-persistent-factory.mjs ${{ job.services.postgres.id }}
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/graph-batch-queue.sql
           node --experimental-strip-types scripts/test-graph-batch.mjs ${{ job.services.postgres.id }}
+
+      - name: Typed runtime PostgreSQL privacy and atomic operations
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/sql/typed-runtime-persistence.sql
+          node --experimental-strip-types scripts/test-typed-runtime.mjs ${{ job.services.postgres.id }}
 
   pages-build:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

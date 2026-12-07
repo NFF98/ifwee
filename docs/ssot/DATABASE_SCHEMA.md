@@ -47,3 +47,7 @@ IFWEE 專用 staging 已套用 20261206003515、20261206003920、20261206004616 
 
 ## Graph factory v0.3 持久化候選（未部署）
 獨立 graph-factory-persistence.sql：私有且 RLS 開啟的 graph_versions/grants/sessions/instances/memories；客戶端及 service_role 不具直接表權限；人工獨立驗證、Founder/授權審查後由管理員 private publish_reviewed_graph，需明確群組 owner 授權。公共 security invoker RPC 僅 service_role；private definer 再以現有 group lock/active membership 取得 scoped context。可信 host 驗 canonical spec hash；每次改動以 context token、revision/hash CAS，session 一天 TTL、每 actor/group 20筆、每 group 50 instances/256 memories。記憶必須本人明確操作、取自已操作的權威 instance slot、有效期最多一年、群組只有 owner 可批准、本人可撤銷；新截止時間永不沿用。保留舊0.1表/行為。測試用 synthetic Auth subjects + 真實 PostgreSQL/HTTP handler，不算 live Supabase/真實 Auth驗收。未經安全及部署驗證不可聲稱已上線。
+
+## 型別化 Runtime 持久化
+
+`typed_versions` 鎖定已審規格雜湊、介面標籤、已審輸出清單及隱私審查報告雜湊。`typed_grants` 只授權規格版本，跨群重用由各群組各自建立實例。`typed_instances` 保存群組、填寫分配、成員世代、截止、版本、本人輸入及本次同意。`typed_operations` 以實例及操作 ID 去重，只保存提交者、命令雜湊和版本。RPC 沿用群組鎖，每次寫入重查成員世代及同版 CAS；群組結果只在已授權快照編譯。四張表位於私有 schema，啟用 RLS 並撤銷 API 角色的直接存取。詳 [型別化群組 Runtime](TYPED_GROUP.md)。

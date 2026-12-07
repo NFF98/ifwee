@@ -1,0 +1,10 @@
+[
+  {
+    "inputs": {"a": {"kind": "set", "value": ["x", "y"]}, "b": {"kind": "set", "value": ["y", "z"]}},
+    "expected": {"r": {"kind": "set", "value": ["y"], "unit": "option"}}
+  },
+  {
+    "inputs": {"a": {"kind": "set", "value": ["x"]}, "b": {"kind": "set", "value": ["z"]}},
+    "expected": {"r": {"kind": "set", "value": [], "unit": "option"}}
+  }
+]

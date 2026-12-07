@@ -3,6 +3,7 @@ import {backend,messageApi,readableError,type Message} from './backend';
 import {deriveChatDraft,type ChatDraft} from './chat-draft';
 import {FunctionCards} from './FunctionCards';
 import {GraphFactoryChat} from './GraphFactoryChat';
+import {TypedRuntimeChat} from './TypedRuntimeChat';
 
 export interface PendingMessage {id:string;body:string}
 
@@ -100,5 +101,6 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   <div className="section-head"><small>功能由聊天需求衍生</small><label><input className="intent-toggle" type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> 本地建議</label></div>
   <FunctionCards groupId={groupId} userId={userId} online={online} signal={functionSignal} source={source} onClose={()=>{setSource(null);setGraphSource(null);}}/>
   <GraphFactoryChat key={groupId+':'+userId} groupId={groupId} userId={userId} online={online} signal={functionSignal} source={graphSource} onClose={()=>{setSource(null);setGraphSource(null);}}/>
+  <TypedRuntimeChat key={'typed:'+groupId+':'+userId} groupId={groupId} userId={userId} online={online} signal={functionSignal}/>
  </section>;
 }
