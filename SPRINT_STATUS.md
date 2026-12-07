@@ -140,3 +140,5 @@ PR #18 合併 main 2d80525，CI 47770138002：16契約、100單元、18E2E，30�
 - #23 full PR CI 47808395673 bootstrap and PostgreSQL PASS; merged main 9e0483d. New candidate envelope and independent interval oracle regression submitted; CI pending. No production integration or new spec publication; 86% unchanged.
 
 - #24 CI 47813245726 bootstrap + PostgreSQL PASS; merged main 97ff6bf. Candidate host binding adapter adds same-unit checks, set namespace checks, count units and transitive dependency IDs; new PR CI pending. Not production auth, factory integration or semantic proof. No new spec publication; 86% unchanged.
+
+- #25 CI 47814082600 PASS; merged f11cb59. #24 main CI 47813919366 including Pages PASS. Typed factory candidate now connects review vectors, hash approval, exact interface matching and runtime preview. CI pending; no live authorization, UI or human acceptance. Engineering estimate 87%.
