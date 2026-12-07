@@ -1,5 +1,5 @@
 // Authenticated graph factory service boundary. No browser supplied state/actor/approval/library.
-import {beginProduction,answerProduction,currentSession,previewProduction,createApprovedInstance,loadApprovedRegistry,type ProductionSession} from '../batch-factory/card-factory.ts';
+import {beginProduction,answerProduction,reviseProductionSlot,currentSession,previewProduction,createApprovedInstance,loadApprovedRegistry,type ProductionSession} from '../batch-factory/card-factory.ts';
 import {readGraphProjection,executeGraph,type GraphInstance,validateGraphSpec} from './graph.ts';
 import type {RuntimeDependencies} from './server.ts';
 type Obj=Record<string,unknown>;
@@ -71,8 +71,8 @@ export async function handleGraphAction(actor:string,body:Obj,deps:RuntimeDepend
    await rpc('session_start',{groupId,sessionId,token:x.token,session:s});
    return publicSession(sessionId,s,x.library,x.memory,x.context);
   }
-  if(body.action==='graph_session'||body.action==='graph_answer'||body.action==='graph_create'){
-   exact(body,body.action==='graph_session'?['action','sessionId']:body.action==='graph_answer'?['action','sessionId','answer']:['action','sessionId','instanceId','previewHash']);
+  if(body.action==='graph_session'||body.action==='graph_answer'||body.action==='graph_create'||body.action==='graph_revise_slot'){
+   exact(body,body.action==='graph_session'?['action','sessionId']:body.action==='graph_answer'?['action','sessionId','answer']:body.action==='graph_revise_slot'?['action','sessionId','revision','challengeHash','slotId','value']:['action','sessionId','instanceId','previewHash']);
    const sessionId=identifier(body.sessionId),x=await load('session_load',{sessionId});
    if(!x.session)return reject('INTERNAL_ERROR');
    if(x.instanceId){
@@ -83,8 +83,8 @@ export async function handleGraphAction(actor:string,body:Obj,deps:RuntimeDepend
     const s=await currentSession(x.session,x.library,x.memory,x.context);
     return publicSession(sessionId,s,x.library,x.memory,x.context);
    }
-   if(body.action==='graph_answer'){
-    const next=await answerProduction(x.session,body.answer,x.library,x.memory,x.context);
+   if(body.action==='graph_answer'||body.action==='graph_revise_slot'){
+    const next=body.action==='graph_answer'?await answerProduction(x.session,body.answer,x.library,x.memory,x.context):await reviseProductionSlot(x.session,{revision:body.revision,challengeHash:body.challengeHash,slotId:body.slotId,value:body.value},x.library,x.memory,x.context);
     await rpc('session_save',{sessionId,token:x.token,expectedRevision:x.session.revision,expectedHash:x.session.hash,session:next});
     return publicSession(sessionId,next,x.library,x.memory,x.context);
    }
@@ -100,11 +100,26 @@ export async function handleGraphAction(actor:string,body:Obj,deps:RuntimeDepend
    if(!x.state||x.state.id!==instanceId||x.state.groupId!==x.context.groupId)return reject('INTERNAL_ERROR');
    const state=x.state;
    validateGraphSpec(state.spec);
-   if(body.action==='graph_get')return {id:state.id,groupId:state.groupId,deadline:state.deadline,projection:readGraphProjection(state,x.context)};
+   if(body.action==='graph_get'){
+    const scopes:string[]=[];if(state.entries.length>0){if(state.participants.includes(actor))scopes.push('personal');if(x.context.groupApprovers?.includes(actor))scopes.push('group');}
+    const memoryOptions=scopes.length?state.spec.slots.map(slot=>{const node=state.spec.graph.find(n=>n.op==='threshold@1'&&n.slot===slot.id);const result=state.spec.results.find(r=>r.from===node?.id);
+     return {slotId:slot.id,value:state.slots[slot.id],unit:slot.unit,label:result?.label??state.spec.metric.label,scopes};}):[];
+    return {id:state.id,groupId:state.groupId,deadline:state.deadline,projection:readGraphProjection(state,x.context),memoryOptions};
+   }
    const next=executeGraph(state,body.command,x.context);
    if(!next.ok)return reject(next.code==='REVOKED'?'TEMPLATE_REVOKED':next.code);
    if(!next.replayed)await rpc('instance_commit',{instanceId,token:x.token,expectedRevision:state.revision,state:next.state});
    return {revision:next.state.revision,replayed:next.replayed,projection:next.projection};
+  }
+  if(body.action==='graph_memory_list'){
+   exact(body,['action','groupId']);const x=await load('context',{groupId:identifier(body.groupId)});
+   // SQL already filters by member, scope, expiry, and active version. Expose no owner/approver ID.
+   return x.memory.flatMap(m=>{
+    const rec=x.library.find(r=>r.approval.hash===m.hash),slot=rec?.candidate.spec.slots.find(s=>s.id===m.slotId);
+    if(!rec||!slot||!('id' in m)||typeof m.id!=='string')return [];
+    const node=rec.candidate.spec.graph.find(n=>n.op==='threshold@1'&&n.slot===slot.id);
+    return [{memoryId:identifier(m.id),title:rec.candidate.spec.title,label:rec.candidate.spec.results.find(r=>r.from===node?.id)?.label??rec.candidate.spec.metric.label,scope:m.scope,value:m.value,unit:slot.unit,expiresAt:m.expiresAt,canRevoke:m.ownerId===actor}];
+   });
   }
   if(body.action==='graph_memory_save'){
    exact(body,['action','instanceId','scope','slotId','expiresAt']);

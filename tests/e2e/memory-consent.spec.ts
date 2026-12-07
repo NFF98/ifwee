@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+test('explicit memory consent, scope, one-time edit and revoke controls',async({page})=>{
+ await page.setViewportSize({width:320,height:840});
+ await page.goto('http://127.0.0.1:4174/test-fixtures/memory-consent.html');
+ await page.getByText('下次重用與已保存偏好',{exact:true}).click();
+ await page.getByRole('button',{name:'只為自己保存共同目標'}).click();
+ await expect(page.getByRole('button',{name:'確認保存偏好'})).toBeDisabled();
+ await page.getByRole('checkbox',{name:'同意保存以上數值及範圍'}).check();
+ await page.getByRole('combobox',{name:'有效期'}).selectOption('90');
+ await expect(page.getByRole('button',{name:'確認保存偏好'})).toBeDisabled();
+ await page.getByRole('button',{name:'只用本次，不保存'}).click();
+ await expect(page.getByRole('status')).toHaveText('保存或撤銷呼叫 0');
+ await page.getByRole('button',{name:'為本群組保存共同目標'}).click();
+ await page.getByRole('checkbox',{name:'同意保存以上數值及範圍'}).check();
+ await page.getByRole('button',{name:'確認保存偏好'}).click();
+ await expect(page.getByRole('status')).toHaveText('保存或撤銷呼叫 1');
+ await page.getByRole('button',{name:'只修改本次目標'}).click();
+ await page.getByRole('textbox',{name:'目標（km，只改本次）'}).fill('0');
+ await expect(page.getByRole('button',{name:'確認本次數值'})).toBeDisabled();
+ await page.getByRole('textbox',{name:'目標（km，只改本次）'}).fill('360');
+ await page.getByRole('button',{name:'確認本次數值'}).click();
+ await expect(page.getByRole('heading',{name:'本次目標 360 km'})).toBeVisible();
+ await expect(page.getByText('共同健走 · 共同目標 240 km')).toBeVisible();
+ await page.getByRole('button',{name:'撤銷這項偏好'}).click();
+ await expect(page.getByRole('status')).toHaveText('保存或撤銷呼叫 2');
+ await expect(page.getByText('沒有有效的已保存偏好。')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+});

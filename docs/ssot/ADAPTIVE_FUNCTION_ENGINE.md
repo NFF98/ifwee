@@ -38,3 +38,7 @@ C. Commitment：各人只批准自己的條件、加入、個人紀錄及承諾�
 - 至少30組獨立首次/重用配對：同需求比較必問欄位、實際修改、正確完成；建議重用中位必問欄位減少≥50%，所有重大錯誤/未經確認義務/跨群洩漏=0，功能結果正確率另報。不得靠省略必填欄位或假裝未支援需求達成。
 - 反例：矛盾、過期、語意版本、跨群、跨人、未批准、撤銷、非法輸入、缺新事實、修改影響、並行確認/重放；真實 Auth/RLS 與雙帳號、盲測需另驗證。
 - 本次獨立決策 probe：design-lab/adaptive-confirmation.mjs，30 欄位案例＋3 流程 PASS（合成資料與預先給定授權、slot、來源；同一函數生成）。首次3個必要缺項、重用1個、新事實填完只可進入人工預覽，從不 autoCommit。這不是自然語言解析、機器 schema、真實權限、完整依賴圖、持久記憶、確認 hash、風險規則驗收或產品成效；未測 AC-22。正式優先 P1：slot/memory/confirmation schema、auth policy 與獨立 validator、依賴失效測試，再接 Experience Compiler。維持零即時雲端 AI，無 DB/APP/付費變更。
+
+
+## v0.4 工程候選：明確重用與只改本次
+graph_memory_list 只回傳可信 SQL context 過濾後的有效偏好及可撤銷旗標，不回傳 owner/approver。graph_get memoryOptions 從權威已操作 instance 和當前授權產生；前端不得自造記憶值。MemoryConsentView 預設不保存，選 personal/group、30/90天，再明確同意；変更期限重置 consent。撤銷透過既有授權 RPC。graph_revise_slot 僅 ready preview、revision+challenge hash+合法 slot，重新計算 plan 及 preview hash；只覆寫本次，舊 hash 不可建立功能、原偏好不變。仍需真人明確最終確認；無新 schema 或付費服務。SQL/HTTP 合成 Auth 測試及元件瀏覽器測試分別驗證，不冒充真人 AC-22。
