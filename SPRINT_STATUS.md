@@ -114,3 +114,7 @@ Founder 授權工程實作。停止 v0.7 自製語意模型研究主線；ENGINE
 
 ## Factory v0.2 實作候選（2026-12-07）
 PR #16 graph core 已合併 main 647e8c4，CI 47658955902 PASS（13契約/87單元/8既有 E2E）。PR #17 為實際工廠 pipeline（見 CARD_FACTORY_V02.md），legacy Batch CLI 擴充、A2UI graph profile、獨立驗證與100條凍結 synthetic typed intent 測試；首輪16契約/94單元/SQL/build PASS，E2E 一項測試語法錯誤，修正後重跑。未接正式 host/DB/真 AI 授權及實機真人，AC-18/20–23 NOT RUN；無付費/SQL/正式 graph 發布。
+
+
+## Card factory v0.3（工程候選）
+main 8a8ad3f (#17) CI 47768850947 success。新 PR 實作 revision-bound 確認回合、真實差異見證、30組記憶重用配對、摘要/來源 hash、進度語意視覺及可展開排名、通用確認UI。見 CARD_FACTORY_V03.md。CI 待查；正式 host/DB/真人 AC 仍未 RUN，不宣稱95%。

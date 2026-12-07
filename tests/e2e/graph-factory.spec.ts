@@ -13,6 +13,7 @@ for(const width of [320,360,390,430])for(const theme of ['light','dark'])test('f
  const field=card.getByLabel('紀錄距離（km）',{exact:true});
  await field.fill('60');await card.getByRole('button',{name:'提交紀錄'}).click();
  await expect(card.getByText('60 / 100 km',{exact:true})).toBeVisible();
+ await expect(card.getByRole('progressbar',{name:'共同目標'})).toHaveAttribute('value','60');
  await field.fill('5');await field.focus();
  await page.getByRole('button',{name:'模擬另一成員更新'}).evaluate((el:HTMLButtonElement)=>el.click());
  await expect(field).toHaveValue('5');
