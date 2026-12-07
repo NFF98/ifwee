@@ -130,3 +130,9 @@ PR #18 合併 main 2d80525，CI 47770138002：16契約、100單元、18E2E，30�
 
 ## v0.4 actual quality + memory UI
 #21 CI 47804438822 PASS（16 contracts、101 unit、34 E2E，48介面組合），main 9e1dfd4。#22 已開發可見 opt-in/撤銷、只改本次及 stale preview CAS，新增真實 SQL/HTTP 測試與元件互動測試；CI 待核對，未部署 Edge 變更。真機真人、美學與廣泛功能能力仍待驗收。
+
+
+## 2026-12-07 — Typed logic kernel（工程候選）
+- main e94dc785，CI 47807119598 四個 jobs 全綠（含 Pages deploy）；未核對真人手機。Step 2 擴展通用集合/時間區間/數值及布林條件運算，先獨立純核心與測試，詳 docs/ssot/TYPED_LOGIC_KERNEL.md。CI 待確認；未接正式 schema/host/factory/A2UI，無新規格發布、無 DB/Edge/付費變更；工程估算仍 86%，AC-18/20–23 NOT RUN。
+
+- #23 initial local strict typecheck TS2322; fixed via ValueMap without changing runtime or test expectations. Isolated strict typecheck and 6 Node unit groups PASS, including 185 small-domain pairs; full PR CI still required.
