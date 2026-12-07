@@ -136,3 +136,5 @@ PR #18 合併 main 2d80525，CI 47770138002：16契約、100單元、18E2E，30�
 - main e94dc785，CI 47807119598 四個 jobs 全綠（含 Pages deploy）；未核對真人手機。Step 2 擴展通用集合/時間區間/數值及布林條件運算，先獨立純核心與測試，詳 docs/ssot/TYPED_LOGIC_KERNEL.md。CI 待確認；未接正式 schema/host/factory/A2UI，無新規格發布、無 DB/Edge/付費變更；工程估算仍 86%，AC-18/20–23 NOT RUN。
 
 - #23 initial local strict typecheck TS2322; fixed via ValueMap without changing runtime or test expectations. Isolated strict typecheck and 6 Node unit groups PASS, including 185 small-domain pairs; full PR CI still required.
+
+- #23 full PR CI 47808395673 bootstrap and PostgreSQL PASS; merged main 9e0483d. New candidate envelope and independent interval oracle regression submitted; CI pending. No production integration or new spec publication; 86% unchanged.
