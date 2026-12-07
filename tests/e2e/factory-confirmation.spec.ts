@@ -1,0 +1,23 @@
+import {test,expect} from '@playwright/test';
+const host='http://127.0.0.1:4174/test-fixtures/factory-confirmation.html';
+test('generic question UI round trip to actual graph runtime on mobile',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto(host);
+ await expect(page.getByRole('heading',{name:/101 km/})).toBeVisible();
+ await expect(page.getByRole('button',{name:'確認這個選擇'})).toBeDisabled();
+ await page.getByRole('radio',{name:'接受這筆紀錄'}).check();
+ await page.getByRole('button',{name:'確認這個選擇'}).click();
+ await page.getByLabel('本次目標數值').fill('240');
+ await page.getByRole('button',{name:'確認這個選擇'}).click();
+ await page.getByLabel('本次截止時間').fill('2030-01-01T12:00');
+ await page.getByRole('button',{name:'確認這個選擇'}).click();
+ await expect(page.getByText('單筆上限 500 km')).toBeVisible();
+ await expect(page.getByText('本次目標 240 km')).toBeVisible();
+ await page.getByRole('button',{name:'確認建立功能'}).click();
+ await expect(page.getByRole('button',{name:'加入',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'加入',exact:true}).click();
+ await page.getByLabel('紀錄距離（km）',{exact:true}).fill('200');
+ await page.getByRole('button',{name:'提交紀錄'}).click();
+ await expect(page.getByText('200 / 240 km',{exact:true})).toBeVisible();
+ await expect(page.getByRole('progressbar',{name:'共同目標'})).toHaveAttribute('value','200');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+});

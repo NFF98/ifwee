@@ -28,6 +28,6 @@ function Harness(){
  }
  if(compiled.status!=='pass')return <p role="alert">{compiled.reason}</p>;
  return <main className="shell"><h1>工廠隔離驗證</h1><button onClick={()=>{setActor(actor===a?b:a);setError('');}}>切換測試成員</button><button onClick={()=>setMode(mode==='inline'?'expanded':'inline')}>切換摘要詳情</button><button onClick={()=>setNow(100)}>模擬截止</button><button onClick={()=>action({name:'append_own',context:{value:'2'}},actor===a?b:a)}>模擬另一成員更新</button><p role="status">版本 {state.revision}</p>{error&&<p role="alert">{error}</p>}
- <div className="graph-card" data-theme={theme}><SafeSurface key={actor+':'+localRevision+':'+now} profile="graph" wire={compiled.wire} disabled={false} onAction={raw=>action(raw)}/></div><p>聊天仍可使用</p></main>;
+ <div className="graph-card" data-theme={theme}><SafeSurface key={actor+':'+localRevision+':'+now} profile="graph" wire={compiled.wire} visuals={compiled.visuals} disabled={false} onAction={raw=>action(raw)}/></div><p>聊天仍可使用</p></main>;
 }
 createRoot(document.getElementById('root')!).render(<Harness/>);
