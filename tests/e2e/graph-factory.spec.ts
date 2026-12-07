@@ -32,7 +32,7 @@ test('factory 200 percent and distinct graphs',async({page})=>{
   const c=page.locator('.graph-card');await expect(c.getByRole('button',{name:'加入',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   await c.getByRole('button',{name:'加入',exact:true}).click();
-  await c.getByRole('button',{name:'提交紀錄'}).toBeDisabled();
+  await expect(c.getByRole('button',{name:'提交紀錄'})).toBeDisabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  }
 });

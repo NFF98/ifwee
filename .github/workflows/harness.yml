@@ -31,6 +31,20 @@ jobs:
           name: batch-review
           path: batch-review.json
           retention-days: 30
+      - name: Graph batch candidate and frozen 100-case factory evaluation (no publishing)
+        run: |
+          python scripts/validate-batch-schema.py fixtures/graph-v02/batch-candidate.json
+          node --experimental-strip-types scripts/validate-batch.mjs fixtures/graph-v02/batch-candidate.json > graph-batch-review.json
+          node --experimental-strip-types scripts/evaluate-card-factory.mjs > factory-holdout.json
+          cat factory-holdout.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: factory-evidence
+          path: |
+            graph-batch-review.json
+            factory-holdout.json
+          retention-days: 30
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
   postgres-rls:
