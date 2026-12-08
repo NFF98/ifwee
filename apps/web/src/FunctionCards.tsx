@@ -11,6 +11,7 @@ const blank:Catalog={templates:[],instances:[]};
 const blocked=(e:unknown)=>e instanceof RuntimeError&&['FORBIDDEN','UNAUTHENTICATED','TEMPLATE_REVOKED','NOT_FOUND'].includes(e.code);
 function localDeadline(){const d=new Date(Date.now()+86400000);const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);}
 export function FunctionCards({groupId,userId,online,signal,source,onClose,navigation}:{groupId:string;userId:string;online:boolean;signal:number;source:{id:string;draft:ChatDraft|null}|null;onClose:()=>void;navigation?:FunctionNavigation}){
+ const navigated=!!navigation;
  const list=!navigation||navigation.view==='list'||navigation.view==='archive',detail=!navigation||navigation.view==='detail',createView=!navigation||navigation.view==='create';
  const [catalog,setCatalog]=useState<Catalog>(blank);
  const [selected,setSelected]=useState('');
@@ -48,7 +49,7 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose,navig
       const newCard=c.instances.find(i=>i.status!=='revoked'&&!seenInstances.current.has(i.id));
       for(const i of c.instances)seenInstances.current.add(i.id);
       // 初次/新共享實例可直接看見；只讀取，永不代替本人操作或重開已關閉的舊卡。
-      if(!navigation&&newCard&&!selected&&!lock.current){setSelected(newCard.id);setSnapshot(null);setFresh(false);}
+      if(!navigated&&newCard&&!selected&&!lock.current){setSelected(newCard.id);setSnapshot(null);setFresh(false);}
       setCatalog(c);setCatalogError('');
      }catch(e){
       if(!active)return;setCatalogError(runtimeError(e));setFresh(false);
@@ -70,7 +71,7 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose,navig
   const timer=window.setInterval(()=>void sync(),15000);
   const focus=()=>void sync();window.addEventListener('focus',focus);
   return()=>{active=false;syncRef.current=()=>{};window.clearInterval(timer);window.removeEventListener('focus',focus);};
- },[groupId,selected,online,!!navigation]);
+ },[groupId,selected,online,navigated]);
  useEffect(()=>{syncRef.current();},[signal]);
  function choose(id:string){setSelected(id);setSnapshot(null);setFresh(false);setCardError('');setAck('');setActionError('');}
  async function transmit(p:Pending){

@@ -12,6 +12,7 @@ type Pending={kind:'reviewed'|'job';key:string;sessionId:string}|{kind:'answer';
 const blank:GraphCatalog={instances:[],capabilities:[],canSubmit:false};
 const statuses:Record<string,string>={queued:'等待人工 AI 批次',running:'人工處理中',needs_review:'等待規格審查',published:'已審查發布',rejected:'未通過審查',failed:'處理失敗'};
 export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,navigation}:{groupId:string;userId:string;online:boolean;signal:number;source:Source|null;onClose:()=>void;navigation?:FunctionNavigation}){
+ const navigated=!!navigation;
  const list=!navigation||navigation.view==='list'||navigation.view==='archive',detail=!navigation||navigation.view==='detail',createView=!navigation||navigation.view==='create';
  const [catalog,setCatalog]=useState<GraphCatalog>(blank),[available,setAvailable]=useState(false),[jobs,setJobs]=useState<GraphJob[]>([]),[memories,setMemories]=useState<GraphMemory[]>([]),[memoryAvailable,setMemoryAvailable]=useState(false);
  const [selected,setSelected]=useState(''),[snapshot,setSnapshot]=useState<GraphSnapshot|null>(null),[fresh,setFresh]=useState(false);
@@ -39,7 +40,7 @@ export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,na
      try{const rows=await graphApi.memories(groupId);if(active){setMemories(rows);setMemoryAvailable(true);}}catch{if(active){setMemories([]);setMemoryAvailable(false);}}
      const newItem=c.instances.find(x=>x.status!=='revoked'&&!seen.current.has(x.id));
      for(const i of c.instances)seen.current.add(i.id);
-     if(!navigation&&newItem&&!selected&&!lock.current)setSelected(newItem.id);
+     if(!navigated&&newItem&&!selected&&!lock.current)setSelected(newItem.id);
      if(batchOpen||source||createView){try{const rows=await graphApi.jobs(groupId);if(active)setJobs(rows);}catch(e){if(active){setJobs([]);setError(runtimeError(e));}}}
      if(selected){
       const s=await graphApi.get(selected);if(!active)return;
@@ -51,7 +52,7 @@ export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,na
   }
   syncRef.current=()=>void sync();void sync();const timer=window.setInterval(()=>void sync(),15000),focus=()=>void sync();window.addEventListener('focus',focus);
   return()=>{active=false;syncRef.current=()=>{};window.clearInterval(timer);window.removeEventListener('focus',focus);};
- },[groupId,online,selected,batchOpen,source,createView,!!navigation]);
+ },[groupId,online,selected,batchOpen,source,createView,navigated]);
  useEffect(()=>{syncRef.current();},[signal]);
  function choose(id:string){setSelected(id);setSnapshot(null);setFresh(false);setMode('inline');}
  async function send(p:Pending){
@@ -111,7 +112,7 @@ export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,na
    {catalog.canSubmit?<><p>請自行填寫去識別化的功能規則，不會自動複製聊天。申請會由人工處理及審查，通過後才可使用。</p><label className="function-field">新功能規則<textarea rows={4} maxLength={2000} value={description} disabled={blocked} onChange={e=>{setDescription(e.target.value);setConsent(false);}}/></label><label><input type="checkbox" checked={consent} disabled={blocked} onChange={e=>setConsent(e.target.checked)}/> 同意送出上述去識別規則；沒有姓名、聯絡方式、帳號或私人對話。</label><button disabled={blocked||!consent||!description.trim()} onClick={()=>void send({kind:'submit',requestId:crypto.randomUUID(),description:description.trim()})}>提交新玩法申請</button><p className="small">每人每日最多3筆，累計20筆。尚未接自動模型 API。</p></>:<p>目前僅群組擁有者可送交新規則。成員可使用已審查規則。</p>}
    {jobs.map(j=><article className="function-card" key={j.id}><p>{j.description}</p><strong>{statuses[j.status]??'未知狀態'}</strong>{j.status==='published'&&j.candidate&&<><h4>{j.candidate.spec.title}</h4><button disabled={blocked||!!session} onClick={()=>start('job',j.id)}>核對並使用已發布規則</button></>}</article>)}
   </section>}
-  {list&&<div className="function-list">{catalog.instances.filter(i=>visibleFunction(navigation,'graph',i.id)).map(i=><FunctionListRow key={i.id} id={i.id} title={i.title+(i.status==='revoked'?'（已撤銷）':'')} disabled={blocked||i.status==='revoked'} open={()=>choose(i.id)} navigation={navigation} kind="graph"/>)}</div>}
+  {list&&<div className="function-list">{catalog.instances.filter(i=>visibleFunction(navigation,'graph',i.id)).map(i=><FunctionListRow key={i.id} id={i.id} title={i.title+(i.status==='revoked'?'（已撤銷）':'')} disabled={blocked} openDisabled={i.status==='revoked'} open={()=>choose(i.id)} navigation={navigation} kind="graph"/>)}</div>}
   <div ref={host}>{detail&&selected&&<div className="function-card"><div className="section-head"><small>共享版本 {snapshot?.projection.revision??'—'}</small><button className="text-button" disabled={blocked} onClick={()=>{choose('');navigation?.onBack();}}>‹ 返回共享功能</button></div>
    {snapshot&&<><p className="small">截止：{new Date(snapshot.deadline).toLocaleString('zh-TW')}</p><button className="text-button" onClick={()=>setMode(m=>m==='inline'?'expanded':'inline')}>{mode==='inline'?'展開詳細結果':'收起詳細結果'}</button></>}
    {rendered?.status==='pass'?<div className="graph-card"><SafeSurface key={selected+':'+formEpoch} profile="graph" wire={rendered.wire} visuals={rendered.visuals} disabled={blocked||!fresh} onAction={act}/></div>:<p role="status">尚未取得可用介面。</p>}

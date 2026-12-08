@@ -176,3 +176,5 @@ Founder 依 D-031 批准私密預設、本人共享同意與獨立隱私驗證�
 
 ## Founder UX feedback — navigation revision
 Candidate separates group list, chat, shared list, individual function detail, new request and settings. Reversible personal browser archive (not server deletion). Factory jargon reduced. No Runtime/SQL changes. CI and Founder UAT pending; product AC unchanged.
+
+- Added isolated typed runtime browser navigation test (create → detail → list → archive → restore → detail); synthetic fixture, not live UAT.

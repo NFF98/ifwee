@@ -3,6 +3,7 @@ import {useMemo,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {SafeSurface} from '../src/SafeSurface';
 import {TypedRuntimeChat} from '../src/TypedRuntimeChat';
+import {readArchive,writeArchive,type FunctionNavigation} from '../src/function-navigation';
 import type {typedApi} from '../src/runtime-api';
 import {reviewTypedCandidate} from '../../../packages/batch-factory/typed-factory.ts';
 import {createTypedGroupState,submitTypedGroupValue,readTypedGroup} from '../../../packages/social-function-runtime/typed-group.ts';
@@ -35,6 +36,9 @@ let stored:typeof initial|null=null;
 let storedId='';
 function ChatHarness(){
  const [actor,setActor]=useState(a);
+ const [view,setView]=useState<FunctionNavigation['view']>('create');
+ const [archived,setArchived]=useState(()=>readArchive(a,g));
+ const navigation:FunctionNavigation|undefined=q.has('navigation')?{view,archived,onOpen:()=>setView('detail'),onBack:()=>setView('list'),onCreated:()=>setView('detail'),onArchive:(id,hide)=>{const next=hide?[...archived,id]:archived.filter(x=>x!==id);if(writeArchive(actor,g,next))setArchived(next);}}:undefined;
  const api=useMemo<typeof typedApi>(()=>({
   async catalog(){return {canCreate:actor===a,members:[a,b],templates:actor===a?[{hash:reviewed.hash,ports:sig.inputs,labels}]:[],
    instances:stored?[{id:storedId,title:labels.title,revision:stored.revision}]:[]};},
@@ -54,6 +58,7 @@ function ChatHarness(){
   },
  }),[actor]);
  return <main className="shell"><button onClick={()=>setActor(a)}>切換成員 A</button><button onClick={()=>setActor(b)}>切換成員 B</button>
-  <TypedRuntimeChat key={actor} groupId={g} userId={actor} online signal={0} api={api}/></main>;
+  {navigation&&<nav aria-label="測試頁面"><button onClick={()=>setView('list')}>共享功能清單</button><button onClick={()=>setView('create')}>新增功能頁</button><button onClick={()=>setView('archive')}>已封存清單</button></nav>}
+  <TypedRuntimeChat navigation={navigation} key={actor} groupId={g} userId={actor} online signal={0} api={api}/></main>;
 }
 createRoot(document.getElementById('root')!).render(q.has('chat')?<ChatHarness/>:<Harness/>);
