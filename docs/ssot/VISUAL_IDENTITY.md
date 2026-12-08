@@ -6,3 +6,6 @@ Supersedes hard yellow v1 before merge. Brand wordmark exactly ifwee (no dot). B
 
 ## Soft Lemon v3 — current design
 Founder approved the restrained Soft Lemon direction after rejecting multicolour Aurora. Primary #F5EFAD, light #FCFBDD, companion #E8EDB8, canvas #FAFAF7, ink #252622, white surfaces, neutral line #E5E5DD. Approximate visual target 90% neutral / 10% accent (design intent, not measured pixel quota). Remove peach/lavender, large gradient header, nested pill tab chrome. Keep subtle animated local wordmark glow, simple underline navigation, neutral lists, dark send button, pale own-chat bubbles and restrained CTA color. Solid graph controls, dark graph palette and reduced-motion behavior retained. Superseded v1/v2 CSS overrides removed. No changes to runtime, authorization or data. Existing quality tests and updated visual contract test required before deploy. Real user visual approval remains pending.
+
+## Sticker Social v6 — Founder confirmed 2026-12-08
+取代 Soft Lemon v3；Founder 選擇 v6、拒絕更複雜的 v7。暖白 #FDFBF7、墨色 #29262E、薄荷 #83D9AF、葡萄紫 #BDA9F2、莓果粉 #F4A8BE、晴空藍 #A4CFF6、陽光黃 #F9D96F。雙色 ifwee 字標、局部貼紙與細墨色輪廓、短動畫及 reduced motion。群組維持既有資料及入口，圖示以名稱首字及色彩呈現；功能類型用共用視覺樣式，不新增產品能力或場景規則。聊天藍、功能紫、申請粉、進度綠，警告保留獨立語意；PWA/離線一致。保留既有導覽、Runtime、授權及資料，不引入 v7 玻璃介面或浮動導覽。原型示意資料不進正式產品。CI 與真機 UAT 仍須獨立核對。

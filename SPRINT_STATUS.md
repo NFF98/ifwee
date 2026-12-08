@@ -186,3 +186,6 @@ Yellow social palette inspired by Setlog's friendly visual tone, applied to shar
 
 ## Soft Lemon v3
 Founder approved restrained neutral-first palette after Aurora visual feedback. Replaced previous skins, simplified header/navigation, retained localized gentle glow and reduced-motion behavior; updated PWA identity and browser visual contract. No Runtime or database changes. CI and live UAT pending.
+
+## Sticker Social v6（2026-12-08）
+Founder 確認 v6、拒絕 v7。依 VISUAL_IDENTITY 將多色貼紙視覺落到正式共用 CSS、群組、功能清單、A2UI、PWA、離線頁；不修改資料或執行引擎。視覺原型不是正式產品。CI、部署與真人 UAT 待驗證；基礎設施工程維持 95%，演算法強健性基準 NOT RUN。
