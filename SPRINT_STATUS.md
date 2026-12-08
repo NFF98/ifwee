@@ -183,3 +183,6 @@ Candidate separates group list, chat, shared list, individual function detail, n
 Yellow social palette inspired by Setlog's friendly visual tone, applied to shared UI and PWA identity. No Runtime/SQL changes. Existing independent graph quality suite + brand palette E2E; CI and actual user visual acceptance pending.
 
 - Founder rejected hard yellow, approved Soft Aurora. Revised PR #29 before merge: gradient, glass surfaces, gentle motion and ifwee wordmark without dot; CI pending for new commit. No paid API or runtime changes.
+
+## Soft Lemon v3
+Founder approved restrained neutral-first palette after Aurora visual feedback. Replaced previous skins, simplified header/navigation, retained localized gentle glow and reduced-motion behavior; updated PWA identity and browser visual contract. No Runtime or database changes. CI and live UAT pending.
