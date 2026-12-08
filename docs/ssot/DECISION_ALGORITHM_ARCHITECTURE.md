@@ -46,3 +46,6 @@ SEMANTIC_MATCHING_EXPERIMENT_V07.md：原11失敗全部修正；新100測試94/1
 
 ## v0.8 工程方向鎖定
 依 ENGINEERING_EXECUTION.md。AI_FACTORY 的 Batch AI 已定義且保留；v0.7 L1 語意實驗不再是核心開發前置，停止自行重建 LLM。以已批准 AI 規格、typed graph、客製/確認/布局和 Registry 為開發主線。
+
+## Phase B — Robust Algorithm Engineering（2026-12-08）
+Founder 授權 Phase B。凍結已部署 main 61bef88，保留 Batch AI 架構和既有基礎設施；先做 Step 0。實作核查、重現命令及缺口見 [ALGORITHM_IMPLEMENTATION_MATRIX.md](ALGORITHM_IMPLEMENTATION_MATRIX.md)。後續逐引擎補正式數學規格、反例與獨立 Oracle；禁止場景 hardcode、以學術名稱宣稱完成、改原基準答案或用合成測試代替真人。未驗證前 AC 維持 NOT RUN。

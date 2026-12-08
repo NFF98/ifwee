@@ -189,3 +189,6 @@ Founder approved restrained neutral-first palette after Aurora visual feedback. 
 
 ## Sticker Social v6（2026-12-08）
 Founder 確認 v6、拒絕 v7。依 VISUAL_IDENTITY 將多色貼紙視覺落到正式共用 CSS、群組、功能清單、A2UI、PWA、離線頁；不修改資料或執行引擎。視覺原型不是正式產品。CI、部署與真人 UAT 待驗證；基礎設施工程維持 95%，演算法強健性基準 NOT RUN。
+
+## Phase B Step 0 — Robust baseline（2026-12-08）
+V6 PR #31 merged main 61bef88；[正式 CI／Pages](https://github.com/NFF98/ifwee/actions/runs/48002078472) 四 jobs success。Founder 確認 V6，Phase A 部署完成，真機 UAT 未驗收。Phase B 凍結該 main，現有 18 contracts/129 unit/46 E2E；原始100型別需求92/100、修正100/100（70 ready、15 clarify、15 needs_batch）。新增診斷 corpus、獨立有界 oracle、確認與布局探針及實作矩陣；CI 結果待查。未改正式引擎或資料庫、未增加費用；95% 基礎設施里程碑不變。AC-18/20–23 NOT RUN。
