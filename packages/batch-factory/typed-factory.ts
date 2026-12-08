@@ -48,22 +48,74 @@ function specOf(raw:unknown):Spec{
  run(s,values,bindings); // structural/type check only, NOT a semantic oracle
  return structuredClone(s);
 }
-// Fixtures must be supplied by an independent trusted reviewer, never by the candidate AI.
-export async function reviewTypedCandidate(raw:unknown,fixtures:unknown){
- const spec=specOf(raw);
+function readOracle(spec:Signature,fixtures:unknown){
  if(!Array.isArray(fixtures)||fixtures.length<2||fixtures.length>64)return fail('ORACLE_REQUIRED');
  const uniqueInputs=new Set<string>();
  const inputIds=spec.inputs.map(p=>p.id);
- const bindings=Object.fromEntries(spec.inputs.map(p=>[p.id,{unit:p.unit,source:p.id}]));
- for(const f of fixtures){
+ const cases=Array.from(fixtures,f=>{
   if(!exact(f,['inputs','expected'])||!obj(f.expected))return fail('INVALID_ORACLE');
-  const result=run(spec,f.inputs,bindings);
-  const actual=Object.fromEntries(Object.entries(result).map(([id,v])=>[id,{kind:v.kind,value:v.value,unit:v.unit}]));
-  if(canonical(actual)!==canonical(f.expected))return fail('ORACLE_MISMATCH');
-  uniqueInputs.add(canonical(evaluateLogic(f.inputs,[],inputIds)));
- }
+  const normalized=evaluateLogic(f.inputs,[],inputIds);
+  if(!obj(f.inputs)||Object.keys(f.inputs).length!==inputIds.length||spec.inputs.some(p=>normalized[p.id]?.kind!==p.kind))return fail('INVALID_ORACLE');
+  if(Object.keys(f.expected).length!==spec.outputs.length)return fail('INVALID_ORACLE');
+  const expected=f.expected;
+  for(const p of spec.outputs){
+   const v=expected[p.id];
+   if(!exact(v,['kind','value','unit'])||v.kind!==p.kind||v.unit!==p.unit)return fail('INVALID_ORACLE');
+   const normalizedExpected=evaluateLogic({value:{kind:v.kind,value:v.value}},[],['value']);
+   if(canonical(normalizedExpected.value)!==canonical({kind:v.kind,value:v.value}))return fail('INVALID_ORACLE');
+  }
+  uniqueInputs.add(canonical(normalized));
+  return {inputs:normalized,expected:canonical(expected)};
+ });
  if(uniqueInputs.size<2)return fail('ORACLE_VARIATION_REQUIRED');
- return {status:'needs_review' as const,spec,hash:await hash(spec),fixtureCount:fixtures.length};
+ return cases;
+}
+
+function agrees(spec:Spec,fixture:ReturnType<typeof readOracle>[number],bindings:Record<string,{unit:string|null;source:string}>){
+ const result=run(spec,fixture.inputs,bindings);
+ const actual=Object.fromEntries(Object.entries(result).map(([id,v])=>[id,{kind:v.kind,value:v.value,unit:v.unit}]));
+ return canonical(actual)===fixture.expected;
+}
+
+// Fixtures must be supplied by an independent trusted reviewer.
+export async function reviewTypedCandidate(raw:unknown,fixtures:unknown){
+ const spec=specOf(raw),cases=readOracle(spec,fixtures);
+ const bindings=Object.fromEntries(spec.inputs.map(p=>[p.id,{unit:p.unit,source:p.id}]));
+ for(const [index,fixture] of cases.entries())if(!agrees(spec,fixture,bindings))return fail('ORACLE_MISMATCH:'+index);
+ return {status:'needs_review' as const,spec,hash:await hash(spec),fixtureCount:cases.length};
+}
+
+// Search only finite, supplied DAGs. Verification uses the whole independent oracle.
+export async function searchTypedCandidates(raw:unknown,candidates:unknown[],fixtures:unknown,budget:number){
+ const wanted=signature(raw),cases=readOracle(wanted,fixtures);
+ if(!Array.isArray(candidates)||!candidates.length||candidates.length>64||!nat(budget)||budget>4096)return fail('SEARCH_LIMIT');
+ const specs=Array.from(candidates,specOf);
+ const expectedSignature=canonical(sigOf(wanted));
+ if(specs.some(spec=>canonical(sigOf(spec))!==expectedSignature))return fail('SEARCH_SIGNATURE_MISMATCH');
+ const bindings=Object.fromEntries(wanted.inputs.map(p=>[p.id,{unit:p.unit,source:p.id}]));
+ const rejections:{candidate:number;fixture:number;reason:string}[]=[];
+ const priority=new Set<number>();
+ let evaluations=0;
+ for(const [candidate,spec] of specs.entries()){
+  let rejected=false;
+  for(const fixture of new Set([...priority,...cases.keys()])){
+   if(evaluations===budget)return {status:'unknown' as const,evaluations,rejections};
+   evaluations++;
+   let reason='ORACLE_MISMATCH';
+   try{
+    if(agrees(spec,cases[fixture]!,bindings))continue;
+   }catch(error){
+    if(!(error instanceof Error)||error.message!=='INVALID_LOGIC')throw error;
+    reason='INVALID_LOGIC';
+   }
+   rejections.push({candidate,fixture,reason});
+   priority.add(fixture);
+   rejected=true;
+   break;
+  }
+  if(!rejected)return {status:'needs_review' as const,spec,hash:await hash(spec),fixtureCount:cases.length,evaluations,rejections};
+ }
+ return {status:'unsatisfiable' as const,evaluations,rejections};
 }
 async function approved(records:RecordEntry[],policy:Policy){
  if(!Array.isArray(records)||records.length>256||!Array.isArray(policy.reviewers)||!policy.reviewers.every(uuid)||!nat(policy.now))return fail('INVALID_REGISTRY');
@@ -75,7 +127,7 @@ async function approved(records:RecordEntry[],policy:Policy){
  }
  return out;
 }
-const sigOf=(s:Spec)=>({functionKey:s.functionKey,inputs:s.inputs,outputs:s.outputs});
+const sigOf=(s:Signature)=>({functionKey:s.functionKey,inputs:s.inputs,outputs:s.outputs});
 async function selectApproved(raw:unknown,selectedHash:string,records:RecordEntry[],policy:Policy){
  const wanted=signature(raw),library=await approved(records,policy);
  const selected=library.find(r=>r.hash===selectedHash&&canonical(sigOf(r.spec))===canonical(wanted));

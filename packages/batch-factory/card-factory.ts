@@ -83,7 +83,26 @@ export async function reviewCandidate(raw:unknown){
  for(const [cmd,c] of [[command('append_own',{value:-1}),ctx()],[command('append_own',{value:max+1}),ctx()],[command('append_own',{value:1,actor:b}),ctx()],[command('append_own',{value:1}),ctx(outsider)],[command('append_own',{value:1}),ctx(a,100)],[{...command('append_own',{value:1}),expectedRevision:0},ctx()]] as const)
   check(!executeGraph(s,cmd,c).ok,'UNSAFE_COMMAND_ACCEPTED');
  const final=readGraphProjection(s,ctx());check(final.revision===5,'REVISION');
- return {status:'needs_review' as const,candidate,hash:await digest(candidate),checks:['schema/typed graph','independent totals/rank/threshold oracle','self-join','bounded input','replay and CAS','actor isolation and expiry']};
+ apply(a,'append_own',{value:1});verify(max+1,max+1);
+ apply(a,'append_own',{value:1});verify(max+2,max+1);
+ const thresholdCases:{slot:string;target:number;total:number}[]=[];
+ for(const slot of spec.slots){
+  for(const target of new Set([slot.min,slot.max])){
+   for(const total of [target-1,target,target+1]){
+    if(total<0||total>2*max)continue;
+    s=createGraphInstance(spec,{[slot.id]:target},{id:i,groupId:g,deadline:100});
+    apply(a,'join');apply(b,'join');
+    const left=Math.min(total,max),right=total-left;
+    if(left)apply(a,'append_own',{value:left});
+    if(right)apply(b,'append_own',{value:right});
+    try{verify(left,right);}catch(error){
+     return fail((error instanceof Error?error.message:'ORACLE_MISMATCH')+':'+slot.id+':'+target+':'+total);
+    }
+    thresholdCases.push({slot:slot.id,target,total});
+   }
+  }
+ }
+ return {status:'needs_review' as const,candidate,hash:await digest(candidate),thresholdCases,checks:['schema/typed graph','independent totals/rank/threshold oracle','self-join','bounded input','replay and CAS','actor isolation and expiry']};
 }
 // A trusted host must supply records from authorized persistence, not from an AI response.
 export async function loadApprovedRegistry(records:RegistryRecord[],policy:{reviewers:string[];now:number}){
@@ -102,20 +121,47 @@ function draftOf(raw:unknown):Draft{
  return structuredClone(raw) as Draft;
 }
 type Partition={id:string;answers:string[][];cost:number};
-// Robust finite version-space reduction: not calibrated expected VOI. Invalid partitions are discarded.
-export function chooseQuestion(hypotheses:string[],questions:Partition[]){
- if(!unique(hypotheses)||hypotheses.length<2||hypotheses.length>256)return null;
- const h=new Set(hypotheses);
+// Exact worst-case continuation cost for a bounded question bank.
+export function chooseQuestion(hypotheses:string[],questions:Partition[],required=false){
+ if(!unique(hypotheses)||hypotheses.length<2||hypotheses.length>256||questions.length>256)return null;
+ const h=new Set(hypotheses),directCost=h.size-1;
  const feasible=questions.filter(q=>{
   const flat=q.answers.flat();return num(q.cost)&&q.answers.length>=2&&q.answers.every(a=>a.length>0)&&flat.length===h.size&&unique(flat)&&flat.every(x=>h.has(x));
- }).map(q=>({...q,net:h.size-Math.max(...q.answers.map(a=>a.length))-q.cost}));
- return feasible.sort((a,b)=>b.net-a.net||cmp(a.id,b.id))[0]??null;
+ }).sort((a,b)=>cmp(a.id,b.id));
+ const exactSearch=h.size<=12;
+ const indices=new Map(hypotheses.map((value,index)=>[value,index]));
+ const partitions=exactSearch?feasible.map(q=>q.answers.map(answer=>answer.reduce((mask,value)=>mask|(1<<indices.get(value)!),0))):[];
+ const memo=new Map<number,number>();
+ const size=(mask:number)=>{
+  let n=0;
+  for(;mask;mask&=mask-1)n++;
+  return n;
+ };
+ function solve(mask:number):number{
+  const cached=memo.get(mask);
+  if(cached!==undefined)return cached;
+  let best=size(mask)-1;
+  for(let i=0;i<partitions.length;i++){
+   const children=partitions[i]!.map(part=>part&mask).filter(Boolean);
+   if(children.length<2||feasible[i]!.cost>=best)continue;
+   best=Math.min(best,feasible[i]!.cost+Math.max(...children.map(solve)));
+  }
+  memo.set(mask,best);
+  return best;
+ }
+ const ranked=feasible.map((q,i)=>{
+  const continuation=exactSearch?Math.max(...partitions[i]!.map(solve)):Math.max(...q.answers.map(a=>a.length-1));
+  const worstCost=q.cost+continuation;
+  return {...q,net:directCost-worstCost,worstCost,optimal:exactSearch};
+ }).sort((a,b)=>b.net-a.net||cmp(a.id,b.id));
+ const best=ranked[0];
+ return best&&(best.net>0||required&&best.net===0)?best:null;
 }
 function memoryValue(m:Memory,rec:RegistryRecord,slot:Spec['slots'][number],c:Context){
  return m.hash===rec.approval.hash&&m.slotId===slot.id&&m.groupId===c.groupId&&m.consented===true&&!m.revoked&&num(m.expiresAt,c.now+1)&&num(m.value,slot.min,slot.max)&&
   (m.scope==='personal'?m.ownerId===c.actor&&m.approvedBy===c.actor:m.scope==='group'&&c.members.includes(m.approvedBy)&&(c.groupApprovers??[]).includes(m.approvedBy));
 }
-export function planProduction(raw:unknown,library:RegistryRecord[],memory:Memory[],c:Context):Plan{
+export function planProduction(raw:unknown,library:RegistryRecord[],memory:Memory[],c:Context,policyVersion=1):Plan{
  contextOK(c);const d=draftOf(raw);
  check(library.length<=256&&memory.length<=256,'LIMIT_EXCEEDED');
  const p:Plan={status:'clarify',values:{},deadline:d.deadline,questions:[],sources:{},ranking:[]};
@@ -123,10 +169,14 @@ export function planProduction(raw:unknown,library:RegistryRecord[],memory:Memor
   p.questions=[...d.unresolved.map((label,i)=>({id:'unresolved_'+i,label})),...(d.required.some(x=>d.forbidden.includes(x))?[{id:'conflict',label:'這項結果同時被要求與禁止，請確認。'}]:[])];return p;
  }
  // Hard gate before RRF. Exact subject identity, unit and output set: no excess disclosure or silent semantics.
- const eligible=library.filter(r=>{const s=r.candidate.spec;const outputs=s.results.map(x=>x.semantic);
-  return !r.approval.revoked&&r.candidate.metricKey===d.metricKey&&s.metric.unit===d.unit&&outputs.length===d.required.length&&d.required.every(x=>outputs.includes(x))&&!d.forbidden.some(x=>outputs.includes(x))&&Object.keys(d.slots).every(k=>s.slots.some(x=>x.id===k));
+ const matches=library.filter(r=>{const s=r.candidate.spec;const outputs=new Set(s.results.map(x=>x.semantic));
+  return !r.approval.revoked&&r.candidate.metricKey===d.metricKey&&s.metric.unit===d.unit&&outputs.size===d.required.length&&d.required.every(x=>outputs.has(x))&&!d.forbidden.some(x=>outputs.has(x))&&Object.keys(d.slots).every(k=>s.slots.some(x=>x.id===k));
  });
- if(!eligible.length){p.status='needs_batch';return p;}
+ if(!matches.length){p.status='needs_batch';return p;}
+ // An explicit value must be feasible before ranking. If every version needs a correction,
+ // keep the matches so the existing explicit clarification path can handle the value.
+ const compatible=matches.filter(r=>r.candidate.spec.slots.every(s=>!Object.hasOwn(d.slots,s.id)||num(d.slots[s.id],s.min,s.max)));
+ const eligible=policyVersion===1&&compatible.length?compatible:matches;
  const slotFit=(r:RegistryRecord)=>r.candidate.spec.slots.filter(s=>num(d.slots[s.id],s.min,s.max)).length;
  const reuse=(r:RegistryRecord)=>r.candidate.spec.slots.filter(s=>memory.some(m=>memoryValue(m,r,s,c))).length;
  const lists=[ [...eligible].sort((a,b)=>slotFit(b)-slotFit(a)||cmp(a.approval.hash,b.approval.hash)),[...eligible].sort((a,b)=>reuse(b)-reuse(a)||cmp(a.approval.hash,b.approval.hash)) ];
@@ -178,8 +228,8 @@ export async function createApprovedInstance(preview:Preview,approval:{hash:stri
 // The host must persist one authoritative session and commit each transition by compare-and-swap.
 type Choice={id:string;label:string;hashes:string[]};
 export type ProductionQuestion={id:string;kind:'rule'|'slot'|'deadline'|'semantic';label:string;options:Choice[];min?:number;max?:number};
-export type ProductionSession={revision:number;hash:string;actor:string;groupId:string;request:Draft;selected:string[]|null;status:Plan['status'];plan:Plan;question:ProductionQuestion|null};
-function nextQuestion(plan:Plan,library:RegistryRecord[],c:Context):ProductionQuestion|null{
+export type ProductionSession={revision:number;hash:string;actor:string;groupId:string;request:Draft;selected:string[]|null;status:Plan['status'];plan:Plan;question:ProductionQuestion|null;policyVersion?:1};
+function nextQuestion(plan:Plan,library:RegistryRecord[],c:Context,policyVersion?:1):ProductionQuestion|null{
  if(plan.status!=='clarify'||!plan.questions.length)return null;
  const q=plan.questions[0]!;
  if(q.id==='rule'){
@@ -192,12 +242,15 @@ function nextQuestion(plan:Plan,library:RegistryRecord[],c:Context):ProductionQu
    const key='bound_'+String(n).padStart(9,'0');
    witnesses.set(key,{n,accept,reject});partitions.push({id:key,answers:[accept,reject],cost:1});
   }
-  const selected=chooseQuestion(records.map(r=>r.approval.hash),partitions);
+  // Persisted v0 sessions must reconstruct the original challenge byte for byte.
+  const selected=policyVersion===1?chooseQuestion(records.map(r=>r.approval.hash),partitions,true):
+   [...partitions].sort((a,b)=>Math.max(...a.answers.map(x=>x.length))-Math.max(...b.answers.map(x=>x.length))||cmp(a.id,b.id))[0];
   const witness=selected?witnesses.get(selected.id):undefined;
   if(witness)return {id:'rule',kind:'rule',label:'例如單筆申報 '+witness.n+' '+records[0]!.candidate.spec.metric.unit+'，應該接受還是拒絕？',options:[{id:'accept',label:'接受這筆紀錄',hashes:witness.accept},{id:'reject',label:'拒絕這筆紀錄',hashes:witness.reject}]};
   // If arithmetic is identical, do not invent a behavioural difference. Explicit version selection or semantic review.
   if(records.length>12)return {id:'rule',kind:'semantic',label:'候選規則過多，需由批次審查縮小範圍。',options:[]};
-  return {id:'rule',kind:'rule',label:'選擇已審查規則及版本；沒有已證明的單筆上限差異。',options:records.map(r=>({id:r.approval.hash,label:r.candidate.spec.title+'｜'+r.candidate.spec.metric.label+'｜版本 '+r.candidate.spec.version+'｜'+r.candidate.spec.slots.map(s=>s.min+'–'+s.max+' '+s.unit).join('、'),hashes:[r.approval.hash]}))};
+  const label=policyVersion===1?'選擇已審查規則及版本。':'選擇已審查規則及版本；沒有已證明的單筆上限差異。';
+  return {id:'rule',kind:'rule',label,options:records.map(r=>({id:r.approval.hash,label:r.candidate.spec.title+'｜'+r.candidate.spec.metric.label+'｜版本 '+r.candidate.spec.version+'｜'+(policyVersion===1?'單筆上限 '+r.candidate.spec.metric.maxValue+' '+r.candidate.spec.metric.unit+'｜':'')+r.candidate.spec.slots.map(s=>s.min+'–'+s.max+' '+s.unit).join('、'),hashes:[r.approval.hash]}))};
  }
  if(q.id==='deadline')return {id:q.id,kind:'deadline',label:q.label,options:[],min:c.now+1,max:Number.MAX_SAFE_INTEGER};
  if(q.id==='conflict'||q.id.startsWith('unresolved_'))return {id:q.id,kind:'semantic',label:q.label,options:[]};
@@ -205,14 +258,14 @@ function nextQuestion(plan:Plan,library:RegistryRecord[],c:Context):ProductionQu
  if(!slot)return fail('QUESTION_CONTRACT');
  return {id:q.id,kind:'slot',label:q.label,options:[],min:slot.min,max:slot.max};
 }
-async function computeSession(raw:unknown,selected:string[]|null,revision:number,library:RegistryRecord[],memory:Memory[],c:Context):Promise<ProductionSession>{
+async function computeSession(raw:unknown,selected:string[]|null,revision:number,library:RegistryRecord[],memory:Memory[],c:Context,policyVersion?:1):Promise<ProductionSession>{
  contextOK(c);const request=draftOf(raw);
  check(num(revision,0,64),'SESSION_LIMIT');
  const effective=selected?library.filter(r=>selected.includes(r.approval.hash)):library;
  // A changed candidate set must invalidate a stale selection, rather than silently choosing a new version.
  if(selected)check(effective.length===selected.length&&effective.every(r=>!r.approval.revoked),'STALE_SELECTION');
- const plan=planProduction(request,effective,memory,c),question=nextQuestion(plan,effective,c);
- const binding={revision,actor:c.actor,groupId:c.groupId,request,selected,status:plan.status,plan,question};
+ const plan=planProduction(request,effective,memory,c,policyVersion??0),question=nextQuestion(plan,effective,c,policyVersion);
+ const binding={revision,actor:c.actor,groupId:c.groupId,request,selected,status:plan.status,plan,question,...(policyVersion===1?{policyVersion}:{})};
  // Use actual current registry contents and authority, but do not include a moving clock in the digest.
  // Deadline minimum is evaluated live on each answer; omit it from freshness binding to allow time to pass.
  const fixedQuestion=question?.kind==='deadline'?{...question,min:0}:question;
@@ -220,11 +273,11 @@ async function computeSession(raw:unknown,selected:string[]|null,revision:number
  return {...binding,hash:await digest({...binding,question:fixedQuestion,registry})};
 }
 export function beginProduction(raw:unknown,library:RegistryRecord[],memory:Memory[],c:Context,selected:string[]|null=null){
- return computeSession(raw,selected,0,library,memory,c);
+ return computeSession(raw,selected,0,library,memory,c,1);
 }
 export async function currentSession(previous:ProductionSession,library:RegistryRecord[],memory:Memory[],c:Context){
  check(previous.actor===c.actor&&previous.groupId===c.groupId,'SESSION_FORBIDDEN');
- const current=await computeSession(previous.request,previous.selected,previous.revision,library,memory,c);
+ const current=await computeSession(previous.request,previous.selected,previous.revision,library,memory,c,previous.policyVersion);
  check(current.hash===previous.hash,'STALE_CHALLENGE');return current;
 }
 export async function answerProduction(previous:ProductionSession,answer:unknown,library:RegistryRecord[],memory:Memory[],c:Context){
@@ -237,7 +290,7 @@ export async function answerProduction(previous:ProductionSession,answer:unknown
   if(!num(answer.value,q.min,q.max))return fail('INVALID_VALUE');
   if(q.kind==='deadline')raw.deadline=answer.value;else raw.slots[q.id]=answer.value;
  }else return fail('SEMANTIC_REVIEW_REQUIRED');
- return computeSession(raw,selected,current.revision+1,library,memory,c);
+ return computeSession(raw,selected,current.revision+1,library,memory,c,current.policyVersion);
 }
 // A one-time edit must not modify the remembered preference or bypass the preview.
 export async function reviseProductionSlot(previous:ProductionSession,edit:unknown,library:RegistryRecord[],memory:Memory[],c:Context){
@@ -246,7 +299,7 @@ export async function reviseProductionSlot(previous:ProductionSession,edit:unkno
  const slot=library.find(r=>r.approval.hash===current.plan.hash)?.candidate.spec.slots.find(s=>s.id===edit.slotId);
  if(!slot||!num(edit.value,slot.min,slot.max))return fail('INVALID_VALUE');
  const request=structuredClone(current.request);request.slots[slot.id]=edit.value;
- return computeSession(request,current.selected,current.revision+1,library,memory,c);
+ return computeSession(request,current.selected,current.revision+1,library,memory,c,current.policyVersion);
 }
 export async function previewProduction(previous:ProductionSession,library:RegistryRecord[],memory:Memory[],c:Context){
  const current=await currentSession(previous,library,memory,c);
@@ -255,7 +308,11 @@ export async function previewProduction(previous:ProductionSession,library:Regis
 
 type View={viewerId:string;width:number;fontScale:number;mode:'inline'|'expanded'};
 type ResultItem=Projection['results'][number];
-type Layout={id:string;order:'task_first'|'results_first';pair:boolean;score:number;metrics:{task:number;information:number;clarity:number;visual:number;stability:number}};
+type Layout={id:string;order:'task_first'|'results_first';pair:boolean;score:number;metrics:{task:number;information:number;rows:number}};
+
+function estimatedTextWidth(text:string){
+ return Array.from(text).reduce((pixels,char)=>pixels+(/^[\x20-\x7e]$/.test(char)?8:16),0);
+}
 export type GraphVisual={kind:'progress';componentId:string;label:string;value:number;max:number};
 // Stable, instance-scoped opaque DOM identity. No raw member UUID in the wire. Collision is checked.
 function memberToken(surfaceId:string,id:string){let a=2166136261,b=0x9e3779b9;for(const c of surfaceId+':'+id){a=Math.imul(a^c.charCodeAt(0),16777619);b=Math.imul(b^c.charCodeAt(0),2246822519);}return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');}
@@ -320,19 +377,22 @@ function buildWire(surfaceId:string,p:Projection,v:View,l:Layout){
  const wire=[{version:'v0.9.1',createSurface:{surfaceId,catalogId:CATALOG,sendDataModel:false}},{version:'v0.9.1',updateComponents:{surfaceId,components:[{id:'root',component:'Column',children:root},...components]}},{version:'v0.9.1',updateDataModel:{surfaceId,path:'/',value:model}}];
  return wire;
 }
-// Layout candidates use a fixed semantic grammar. Score is a limited task/reading proxy, not beauty certification.
+// Estimate scan effort from structural blocks, independent of changing numeric values.
 export function compileExperience(surfaceId:string,p:Projection,v:View){
  try{
   check(/^[a-zA-Z0-9_-]{1,100}$/.test(surfaceId),'INVALID_SURFACE_ID');validateProjection(p,v);
   const results=structuredClone(p.results);
-  const eligiblePair=results.length===2&&results.every(x=>x.semantic==='total'&&x.label.length<=10)&&v.width/v.fontScale>=400;
+  const width=v.width/v.fontScale;
+  const columnWidth=(width-80-16)/2;
+  const eligiblePair=width>=400&&results.length===2&&results.every(x=>
+   x.semantic==='total'&&Math.max(estimatedTextWidth(x.label),estimatedTextWidth('9,007,199,254,740,991 '+x.unit))<=columnWidth);
   const candidates:Layout[]=[];
   for(const order of ['results_first','task_first'] as const)for(const pair of [false,true]){
    if(pair&&!eligiblePair)continue;
-   // Structural proxies only. Do not vary layout with incoming row counts or numeric values.
-   const leadGoal=results.some(x=>x.semantic==='progress'),hasAction=p.allowedActions.length>0;
-   const metrics={task:!hasAction||order==='task_first'?1:0.85,information:order==='results_first'||!leadGoal?1:0.8,clarity:1,visual:pair?1:0.95,stability:1};
-   const score=30*metrics.task+25*metrics.information+20*metrics.clarity+15*metrics.visual+10*metrics.stability;
+   const rows=pair?1:results.length;
+   const hasAction=p.allowedActions.length>0;
+   const metrics={task:hasAction&&order==='results_first'?rows:0,information:hasAction&&order==='task_first'?1:0,rows};
+   const score=100/(1+metrics.task+metrics.information+metrics.rows);
    candidates.push({id:order+(pair?'_pair':'_stack'),order,pair,score,metrics});
   }
   const feasible=candidates.flatMap(l=>{
@@ -346,7 +406,8 @@ export function compileExperience(surfaceId:string,p:Projection,v:View){
     for(const item of results.filter(x=>x.semantic==='ranking'))check(Array.isArray(item.value)&&item.value.every(row=>parsed.components.has('result-'+item.id+'-member-'+memberToken(surfaceId,row.memberId))),'MISSING_RANK_ROW');
     return [{l,wire}];
    }catch{return [];}
-  }).sort((a,b)=>b.l.score-a.l.score||cmp(a.l.id,b.l.id));
+  }).sort((a,b)=>a.l.metrics.task-b.l.metrics.task||
+   a.l.metrics.information-b.l.metrics.information||a.l.metrics.rows-b.l.metrics.rows||cmp(a.l.id,b.l.id));
   const chosen=feasible[0];if(!chosen)return {status:'reject' as const,reason:'NO_SAFE_LAYOUT'};
   const visuals:GraphVisual[]=results.flatMap(x=>x.semantic==='progress'&&isObject(x.value)?[{kind:'progress' as const,componentId:'result-'+x.id,label:x.label,value:Number(x.value.current),max:Number(x.value.target)}]:[]);
   return {status:'pass' as const,wire:chosen.wire,visuals,plan:{layout:chosen.l.id,results,actions:p.allowedActions,mode:v.mode},report:{candidates:candidates.map(x=>({...x,eligible:feasible.some(f=>f.l.id===x.id)})),hardGates:[{id:'semantic_projection',pass:true},{id:'allowed_actions',pass:true},{id:'result_reachability',pass:true},{id:'bounded_safe_surface',pass:true}],quality:'proxy_only' as const}};
