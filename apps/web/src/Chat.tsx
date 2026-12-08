@@ -4,6 +4,7 @@ import {deriveChatDraft,type ChatDraft} from './chat-draft';
 import {FunctionCards} from './FunctionCards';
 import {GraphFactoryChat} from './GraphFactoryChat';
 import {TypedRuntimeChat} from './TypedRuntimeChat';
+import {readArchive,writeArchive,type FunctionPage,type FunctionNavigation} from './function-navigation';
 
 export interface PendingMessage {id:string;body:string}
 
@@ -20,6 +21,12 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  const [source,setSource]=useState<{id:string;draft:ChatDraft|null}|null>(null);
  const [graphSource,setGraphSource]=useState<{id:string;text:string}|null>(null);
  const [functionSignal,setFunctionSignal]=useState(0);
+ const [page,setPage]=useState<FunctionPage>('chat');
+ const [archived,setArchived]=useState<string[]>(()=>readArchive(userId,groupId));
+ const [archiveError,setArchiveError]=useState('');
+ function navigate(next:FunctionPage){setPage(next);}
+ function archive(id:string,hide:boolean){const next=hide?[...new Set([...archived,id])]:archived.filter(x=>x!==id);if(!writeArchive(userId,groupId,next)){setArchiveError('此瀏覽器無法保存封存設定。');return;}setArchived(next);setArchiveError('');}
+ const navigation=(kind:'legacy'|'graph'|'typed'):FunctionNavigation=>({view:page==='new'?'create':page==='archive'?'archive':page===kind?'detail':page==='functions'?'list':'hidden',archived,onArchive:archive,onOpen:()=>navigate(kind),onBack:()=>navigate('functions'),onCreated:()=>navigate(kind)});
  const cursor=useRef(0);
  const syncRef=useRef<()=>void>(()=>{});
  const sendLock=useRef(false);
@@ -86,8 +93,8 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   if(online)void transmit(p);
  }
  const suggestion=enabled?messages.slice(-5).reverse().map(m=>({id:m.id,draft:deriveChatDraft(m.body)})).find(m=>m.draft&&m.id!==dismissed):undefined;
- function openSource(m:Message){setSource({id:m.id,draft:deriveChatDraft(m.body,true)});setGraphSource({id:m.id,text:m.body});}
- return <section className="panel chat">
+ function openSource(m:Message){setSource({id:m.id,draft:deriveChatDraft(m.body,true)});setGraphSource({id:m.id,text:m.body});navigate('new');}
+ return <><nav className="workspace-nav" aria-label="群組頁面"><button aria-current={page==='chat'?'page':undefined} onClick={()=>navigate('chat')}>聊天</button><button aria-current={['functions','archive','legacy','graph','typed'].includes(page)?'page':undefined} onClick={()=>navigate('functions')}>共享功能</button><button aria-current={page==='new'?'page':undefined} onClick={()=>{setSource(null);setGraphSource(null);navigate('new');}}>＋ 新功能</button></nav><section className="panel chat" hidden={page!=='chat'}>
   <div className="section-head"><h2>聊天</h2><small role="status">{!online?'離線':connected?'即時已連線':'同步中／定期補回'}</small></div>
   {!ready&&<p className="small">尚未讀取訊息。</p>}
   {error&&<p role="alert" className="warning">{error} <button className="text-button" onClick={()=>syncRef.current()}>重試讀取</button></p>}
@@ -99,8 +106,13 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   <p className="small">成功存入伺服器不代表已讀。未送訊息暫存在本次登入的記憶體，重新整理或登出會清除。</p>
   {suggestion?.draft&&<div className="notice"><p>從聊天發現：{suggestion.draft.title}</p><button onClick={()=>{const m=messages.find(m=>m.id===suggestion.id);if(m)openSource(m);}}>預覽聊天衍生功能</button><button className="text-button" onClick={()=>setDismissed(suggestion.id)}>忽略</button></div>}
   <div className="section-head"><small>功能由聊天需求衍生</small><label><input className="intent-toggle" type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> 本地建議</label></div>
-  <FunctionCards groupId={groupId} userId={userId} online={online} signal={functionSignal} source={source} onClose={()=>{setSource(null);setGraphSource(null);}}/>
-  <GraphFactoryChat key={groupId+':'+userId} groupId={groupId} userId={userId} online={online} signal={functionSignal} source={graphSource} onClose={()=>{setSource(null);setGraphSource(null);}}/>
-  <TypedRuntimeChat key={'typed:'+groupId+':'+userId} groupId={groupId} userId={userId} online={online} signal={functionSignal}/>
- </section>;
+ </section><section className="panel function-page" hidden={page==='chat'} aria-label="功能頁面">
+ {page==='functions'&&<><div className="section-head"><h2>共享功能</h2><button className="text-button" onClick={()=>navigate('archive')}>已封存（{archived.length}）</button></div><p className="small">選擇一個功能，開啟獨立操作頁面。</p><button className="secondary" onClick={()=>{setSource(null);setGraphSource(null);navigate('new');}}>＋ 新增功能</button></>}
+ {page==='archive'&&<><button className="text-button" onClick={()=>navigate('functions')}>‹ 返回共享功能</button><h2>已封存</h2><p className="small">只從此帳號在這個瀏覽器的清單隱藏，不影響其他成員，也不刪除共同資料。</p></>}
+ {page==='new'&&<><h2>新增功能</h2><p className="small">從聊天訊息建立，或提出新玩法。新玩法需要人工審查，並非立即生成。</p>{!source&&!graphSource&&<button className="text-button" onClick={()=>navigate('chat')}>‹ 回聊天選擇訊息</button>}</>}
+ {archiveError&&<p role="alert">{archiveError}</p>}
+  <FunctionCards navigation={navigation('legacy')} groupId={groupId} userId={userId} online={online} signal={functionSignal} source={source} onClose={()=>{setSource(null);setGraphSource(null);}}/>
+  <GraphFactoryChat navigation={navigation('graph')} key={groupId+':'+userId} groupId={groupId} userId={userId} online={online} signal={functionSignal} source={graphSource} onClose={()=>{setSource(null);setGraphSource(null);}}/>
+  <TypedRuntimeChat navigation={navigation('typed')} key={'typed:'+groupId+':'+userId} groupId={groupId} userId={userId} online={online} signal={functionSignal}/>
+ </section></>;
 }
