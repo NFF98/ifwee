@@ -1,3 +1,5 @@
+import {FunctionListRow} from './FunctionListRow';
+import {visibleFunction,type FunctionNavigation} from './function-navigation';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {TypedCatalog,TypedInput,TypedSnapshot} from '../../../packages/social-function-runtime/typed-host.ts';
 import {runtimeError,RuntimeError,typedApi} from './runtime-api';
@@ -66,7 +68,8 @@ function OwnInput({port,disabled,save,withdraw}:{port:TypedInput;disabled:boolea
  </form>;
 }
 
-export function TypedRuntimeChat({groupId,userId,online,signal,api=typedApi}:{groupId:string;userId:string;online:boolean;signal:number;api?:typeof typedApi}){
+export function TypedRuntimeChat({groupId,userId,online,signal,api=typedApi,navigation}:{groupId:string;userId:string;online:boolean;signal:number;api?:typeof typedApi;navigation?:FunctionNavigation}){
+ const list=!navigation||navigation.view==='list'||navigation.view==='archive',detail=!navigation||navigation.view==='detail',createView=!navigation||navigation.view==='create';
  const [catalog,setCatalog]=useState<TypedCatalog|null>(null),[snapshot,setSnapshot]=useState<TypedSnapshot|null>(null);
  const [selected,setSelected]=useState(''),[templateHash,setTemplateHash]=useState('');
  const [owners,setOwners]=useState<Record<string,string>>({}),[deadline,setDeadline]=useState('');
@@ -109,7 +112,7 @@ export function TypedRuntimeChat({groupId,userId,online,signal,api=typedApi}:{gr
   try{
    if('create' in operation){
     const result=await api.create(operation.create);
-    if(alive.current){setSelected(result.instanceId);setTemplateHash('');setOwners({});setDeadline('');}
+    if(alive.current){setSelected(result.instanceId);navigation?.onCreated();setTemplateHash('');setOwners({});setDeadline('');}
    }else await api.command(operation.instanceId,operation.command);
    if(alive.current){setPending(null);setNotice('伺服器已確認。');reload.current();}
   }catch(e){
@@ -131,13 +134,10 @@ export function TypedRuntimeChat({groupId,userId,online,signal,api=typedApi}:{gr
  if(!catalog&&!(error||pending))return null;
  if(!catalog?.templates.length&&!catalog?.instances.length&&!(error||pending))return null;
  const disabled=!online||busy||!!pending;
- return <section className="function-cards" aria-label="群組條件">
-  <div className="section-head"><h3>群組條件</h3><button type="button" className="text-button" disabled={!online} onClick={()=>reload.current()}>更新</button></div>
-  {catalog?.instances.map(item=><button type="button" key={item.id} className="text-button" disabled={disabled} onClick={()=>{
-   if(selected===item.id){reload.current();return;}
-   setFresh(false);setSnapshot(null);setSelected(item.id);
-  }}>{item.title}</button>)}
-  {catalog?.canCreate&&catalog.templates.length>0&&<form className="function-column" onSubmit={create}>
+ return <section hidden={navigation?.view==='hidden'} className="function-cards" aria-label="群組條件">
+  {(list||createView)&&<div className="section-head"><h3>群組條件</h3><button type="button" className="text-button" disabled={!online} onClick={()=>reload.current()}>更新</button></div>}
+  {list&&catalog?.instances.filter(item=>visibleFunction(navigation,'typed',item.id)).map(item=><FunctionListRow key={item.id} id={item.id} title={item.title} disabled={disabled} navigation={navigation} kind="typed" open={()=>{if(selected===item.id){reload.current();return;}setFresh(false);setSnapshot(null);setSelected(item.id);}}/>)} 
+  {createView&&catalog?.canCreate&&catalog.templates.length>0&&<form className="function-column" onSubmit={create}>
    <label className="function-field">選擇已審查的功能<select disabled={disabled} value={templateHash} onChange={e=>{setTemplateHash(e.target.value);setOwners({});}}><option value="">請選擇</option>{catalog.templates.map(item=><option key={item.hash} value={item.hash}>{item.labels.title}</option>)}</select></label>
    {template&&<>
     {template.ports.map(port=><label className="function-field" key={port.id}>{template.labels.inputs[port.id]}的填寫成員<select required disabled={disabled} value={owners[port.id]??''} onChange={e=>setOwners({...owners,[port.id]:e.target.value})}><option value="">請選擇</option>{catalog.members.map((id,index)=><option key={id} value={id}>{id===userId?'你':`成員 ${index+1}`}</option>)}</select></label>)}
@@ -145,7 +145,8 @@ export function TypedRuntimeChat({groupId,userId,online,signal,api=typedApi}:{gr
     <button disabled={disabled}>確認建立</button>
    </>}
   </form>}
-  {snapshot?.id===selected&&online&&<article className="function-card">
+  {detail&&navigation&&<button className="text-button" disabled={disabled} onClick={navigation.onBack}>‹ 返回共享功能</button>}
+  {detail&&snapshot?.id===selected&&online&&<article className="function-card">
    {fresh?(snapshot.wire?<SafeSurface wire={snapshot.wire} profile="graph" disabled onAction={()=>{}}/>:<p role="alert">共同結果暫時無法顯示。</p>):<p role="status">正在更新共同結果。</p>}
    {snapshot.own.map(port=><OwnInput key={port.id} port={port} disabled={disabled||!fresh} save={(value,share)=>submit(port.id,{value,consentToGroupResult:share})} withdraw={()=>submit(port.id,{withdrawSharing:true})}/>)}
   </article>}

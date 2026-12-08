@@ -173,3 +173,8 @@ Founder 依 D-031 批准私密預設、本人共享同意與獨立隱私驗證�
 - 93% 已達。PR #26 合併至 `32e7a3a`，main 的 `bootstrap`、`postgres-rls`、`pages-build`、`pages-deploy` 均通過。IFWEE 專用 Supabase 已套用 `20261207144928_typed_runtime_persistence`，Edge v5 的 JWT 驗證已啟用，19 份檔案均與該 main 提交一致。[Main CI](https://github.com/NFF98/ifwee/actions/runs/47838168418)
 - 95% 已達。以兩個臨時帳號實際登入 staging Auth，使用已部署的 Pages、Edge 與 PostgreSQL 驗證建立、私密提交、同意、撤回、CAS、重放，以及另一個 Chromium context 自動補回。第三個帳號的跨群讀取及已登入客戶端直接呼叫服務 RPC 均被拒絕。舊版 A/B 與 Graph 的 catalog 可讀。已核對臨時帳號、群組與規格的剩餘數量均為零，全程使用零付費 API。
 - 正式 AC-18、20–23 維持獨立驗收，後續仍須取得真實批次 AI、授權發布、真人盲測及實體 iPhone／Android 的證據。詳 [部署收據](docs/ssot/DEPLOYMENT.md)。
+
+## Founder UX feedback — navigation revision
+Candidate separates group list, chat, shared list, individual function detail, new request and settings. Reversible personal browser archive (not server deletion). Factory jargon reduced. No Runtime/SQL changes. CI and Founder UAT pending; product AC unchanged.
+
+- Added isolated typed runtime browser navigation test (create → detail → list → archive → restore → detail); synthetic fixture, not live UAT.

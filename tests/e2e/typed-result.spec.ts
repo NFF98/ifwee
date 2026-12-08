@@ -45,3 +45,25 @@ test('聊天室條件從建立、私密儲存、共享到撤回',async({page})=>
  await expect(card.getByText('尚無可公開的共同結果')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('獨立功能頁面、個人封存與還原',async({page})=>{
+ await page.setViewportSize({width:320,height:840});await page.goto(host+'?chat&navigation');
+ const card=page.getByRole('region',{name:'群組條件'});
+ await card.getByLabel('選擇已審查的功能').selectOption({label:'週末共同選擇'});
+ await card.getByLabel('首位成員條件的填寫成員').selectOption({label:'你'});
+ await card.getByLabel('第二位成員條件的填寫成員').selectOption({label:'成員 2'});
+ await card.getByLabel('截止時間（本機時區）').fill('2090-01-01T12:00');
+ await card.getByRole('button',{name:'確認建立'}).click();
+ await expect(card.getByText('等待成員提交條件')).toBeVisible();
+ await expect(card.getByLabel('選擇已審查的功能')).toHaveCount(0);
+ await card.getByRole('button',{name:'‹ 返回共享功能'}).click();
+ await expect(card.getByText('等待成員提交條件')).toHaveCount(0);
+ await card.getByRole('button',{name:'封存 週末共同選擇'}).click();
+ await expect(card.getByRole('button',{name:'週末共同選擇',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'已封存清單'}).click();
+ await card.getByRole('button',{name:'還原 週末共同選擇'}).click();
+ await page.getByRole('button',{name:'共享功能清單'}).click();
+ await card.getByRole('button',{name:'週末共同選擇',exact:true}).click();
+ await expect(card.getByText('等待成員提交條件')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
