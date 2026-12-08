@@ -1,0 +1,1019 @@
+{
+  "source": "先凍結的合成多語規格測試。標籤由本輪作者依既有 Registry 及規格判定，程式不讀標籤。",
+  "catalog": [
+    [
+      "climb_elevation",
+      "登高高度",
+      "爬升高度",
+      "m",
+      [
+        "ranking"
+      ]
+    ],
+    [
+      "books_read",
+      "共讀頁數",
+      "閱讀頁數",
+      "count",
+      [
+        "total",
+        "ranking"
+      ]
+    ],
+    [
+      "budget_savings",
+      "預算節省",
+      "節省金額",
+      "yen",
+      [
+        "total"
+      ]
+    ],
+    [
+      "practice_time",
+      "練習時間",
+      "練習時數",
+      "min",
+      [
+        "progress",
+        "total"
+      ]
+    ]
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "text": "登高爬升只看總量，名次免了",
+      "topic": "climb_elevation",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 2,
+      "text": "用公尺統計爬升高度的排行榜",
+      "topic": "climb_elevation",
+      "expected": "direct",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 3,
+      "text": "給登高高度加上累計，另外也顯示排名",
+      "topic": "climb_elevation",
+      "expected": "custom",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 4,
+      "text": "登高高度只要排名，不用合計",
+      "topic": "climb_elevation",
+      "expected": "direct",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 5,
+      "text": "爬升用分鐘列名次",
+      "topic": "climb_elevation",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 6,
+      "text": "好奇爬升高度是多少？",
+      "topic": "climb_elevation",
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 7,
+      "text": "登高高度的排名要等全員同意才公開",
+      "topic": "climb_elevation",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 8,
+      "text": "climb elevation leaderboard, no total",
+      "topic": "climb_elevation",
+      "expected": "direct",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 9,
+      "text": "record elevation with ranking and total",
+      "topic": "climb_elevation",
+      "expected": "custom",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 10,
+      "text": "for the climb elevation show total only",
+      "topic": "climb_elevation",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 11,
+      "text": "climb elevation ranking if everyone agrees",
+      "topic": "climb_elevation",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 12,
+      "text": "don't track climb elevation ranking",
+      "topic": "climb_elevation",
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 13,
+      "text": "登った標高の順位だけ表示",
+      "topic": "climb_elevation",
+      "expected": "direct",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 14,
+      "text": "登山の標高の合計と順位",
+      "topic": "climb_elevation",
+      "expected": "custom",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 15,
+      "text": "標高をメートルで記録して順位を表示",
+      "topic": "climb_elevation",
+      "expected": "direct",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 16,
+      "text": "標高の合計だけ、順位は不要",
+      "topic": "climb_elevation",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 17,
+      "text": "標高の順位と累計、ただし全員が同意したら",
+      "topic": "climb_elevation",
+      "expected": "batch",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 18,
+      "text": "登高高度要排名，不要排名",
+      "topic": "climb_elevation",
+      "expected": "clarify",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 19,
+      "text": "登高高度或閱讀頁數的排名",
+      "topic": "climb_elevation",
+      "expected": "clarify",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 20,
+      "text": "只顯示登高高度的進度",
+      "topic": "climb_elevation",
+      "expected": "batch",
+      "outputs": [
+        "progress"
+      ]
+    },
+    {
+      "id": 21,
+      "text": "爬升高度和練習時間都要合計",
+      "topic": "climb_elevation",
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 22,
+      "text": "請保留爬升高度的總量和排行榜",
+      "topic": "climb_elevation",
+      "expected": "custom",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 23,
+      "text": "ranking for climb elevation, not in metres but in minutes",
+      "topic": "climb_elevation",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 24,
+      "text": "爬升高度不用總量，排名照顯示",
+      "topic": "climb_elevation",
+      "expected": "direct",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 25,
+      "text": "閱讀頁數的累計和名次都顯示",
+      "topic": "books_read",
+      "expected": "direct",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 26,
+      "text": "共讀的頁數只計總量，禁止排名",
+      "topic": "books_read",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 27,
+      "text": "讀書頁數只要排行榜",
+      "topic": "books_read",
+      "expected": "custom",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 28,
+      "text": "閱讀頁數不要總計，也不要名次",
+      "topic": "books_read",
+      "expected": "clarify",
+      "outputs": []
+    },
+    {
+      "id": 29,
+      "text": "共讀頁數只顯示總計，不要排行榜或進度",
+      "topic": "books_read",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 30,
+      "text": "閱讀頁數的進度和總量",
+      "topic": "books_read",
+      "expected": "batch",
+      "outputs": [
+        "total",
+        "progress"
+      ]
+    },
+    {
+      "id": 31,
+      "text": "讀書頁數只統計同意公開的人，要總量",
+      "topic": "books_read",
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 32,
+      "text": "聽說他在轉述共讀頁數的排名",
+      "topic": "books_read",
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 33,
+      "text": "reading pages total and leaderboard",
+      "topic": "books_read",
+      "expected": "direct",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 34,
+      "text": "show the total for book pages, without ranking or progress",
+      "topic": "books_read",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 35,
+      "text": "reading pages ranking only",
+      "topic": "books_read",
+      "expected": "custom",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 36,
+      "text": "record books read in minutes and show total",
+      "topic": "books_read",
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 37,
+      "text": "if the organizer approves, show reading pages ranking",
+      "topic": "books_read",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 38,
+      "text": "what is the reading pages total?",
+      "topic": "books_read",
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 39,
+      "text": "読書ページ数の合計と順位を表示",
+      "topic": "books_read",
+      "expected": "direct",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 40,
+      "text": "読書ページの順位のみ表示、合計は不要",
+      "topic": "books_read",
+      "expected": "custom",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 41,
+      "text": "読書のページ数を集計、順位なし",
+      "topic": "books_read",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 42,
+      "text": "読書ページ数の順位、参加者全員が賛成したら表示",
+      "topic": "books_read",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 43,
+      "text": "閱讀頁數排行和總量擇一",
+      "topic": "books_read",
+      "expected": "clarify",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 44,
+      "text": "共讀頁數要列名次，也要算合計",
+      "topic": "books_read",
+      "expected": "direct",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 45,
+      "text": "reading pages ranking with a total but no progress",
+      "topic": "books_read",
+      "expected": "direct",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 46,
+      "text": "讀書頁數的總量不要公開，但可以排名",
+      "topic": "books_read",
+      "expected": "clarify",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 47,
+      "text": "讀書頁數，總量或進度都可以",
+      "topic": "books_read",
+      "expected": "clarify",
+      "outputs": [
+        "total",
+        "progress"
+      ]
+    },
+    {
+      "id": 48,
+      "text": "閱讀頁數只做總量和排名",
+      "topic": "books_read",
+      "expected": "direct",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 49,
+      "text": "省下的金額只看合計",
+      "topic": "budget_savings",
+      "expected": "direct",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 50,
+      "text": "想統計預算節省的排名",
+      "topic": "budget_savings",
+      "expected": "custom",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 51,
+      "text": "節省金額同時顯示累計和名次",
+      "topic": "budget_savings",
+      "expected": "custom",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 52,
+      "text": "預算節省只要總量，不想要排行榜",
+      "topic": "budget_savings",
+      "expected": "direct",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 53,
+      "text": "省下的金額改成公尺當單位、計總量",
+      "topic": "budget_savings",
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 54,
+      "text": "節省金額做總計，排除未確認交易",
+      "topic": "budget_savings",
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 55,
+      "text": "請取消節省金額排名",
+      "topic": "budget_savings",
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 56,
+      "text": "budget savings total in yen",
+      "topic": "budget_savings",
+      "expected": "direct",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 57,
+      "text": "show total and ranking for savings",
+      "topic": "budget_savings",
+      "expected": "custom",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 58,
+      "text": "rank the budget savings, no progress or total",
+      "topic": "budget_savings",
+      "expected": "custom",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 59,
+      "text": "budget savings ranking unless the organizer declines",
+      "topic": "budget_savings",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 60,
+      "text": "saving money is helpful",
+      "topic": "budget_savings",
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 61,
+      "text": "節約額を円で合計",
+      "topic": "budget_savings",
+      "expected": "direct",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 62,
+      "text": "節約額の順位だけ",
+      "topic": "budget_savings",
+      "expected": "custom",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 63,
+      "text": "節約額の合計とランキング",
+      "topic": "budget_savings",
+      "expected": "custom",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 64,
+      "text": "節約額を集計、順位は表示しない",
+      "topic": "budget_savings",
+      "expected": "direct",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 65,
+      "text": "節約額の集計、承認されたら表示する",
+      "topic": "budget_savings",
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 66,
+      "text": "節省金額的排名，或許要改成總量",
+      "topic": "budget_savings",
+      "expected": "clarify",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 67,
+      "text": "預算節省的總量、進度、排行榜全都要",
+      "topic": "budget_savings",
+      "expected": "batch",
+      "outputs": [
+        "total",
+        "progress",
+        "ranking"
+      ]
+    },
+    {
+      "id": 68,
+      "text": "用日圓記錄節省金額，算總計，不算排名",
+      "topic": "budget_savings",
+      "expected": "direct",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 69,
+      "text": "budget savings total rather than ranking",
+      "topic": "budget_savings",
+      "expected": "direct",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 70,
+      "text": "省下的金額既要排名又要總量，不用進度",
+      "topic": "budget_savings",
+      "expected": "custom",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 71,
+      "text": "節約額の合計と進捗を出したい",
+      "topic": "budget_savings",
+      "expected": "batch",
+      "outputs": [
+        "total",
+        "progress"
+      ]
+    },
+    {
+      "id": 72,
+      "text": "預算節省排名只算付款過的人",
+      "topic": "budget_savings",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 73,
+      "text": "練習時間的進度加總量",
+      "topic": "practice_time",
+      "expected": "direct",
+      "outputs": [
+        "progress",
+        "total"
+      ]
+    },
+    {
+      "id": 74,
+      "text": "用分鐘記練習時間，顯示共同目標和累計",
+      "topic": "practice_time",
+      "expected": "direct",
+      "outputs": [
+        "progress",
+        "total"
+      ]
+    },
+    {
+      "id": 75,
+      "text": "只要練習時間的總量，不用進度",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 76,
+      "text": "練習時數只顯示進度，總計不要",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "progress"
+      ]
+    },
+    {
+      "id": 77,
+      "text": "追蹤練習時間的進度和排名",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "progress",
+        "ranking"
+      ]
+    },
+    {
+      "id": 78,
+      "text": "練習時數改用日圓記錄及排名",
+      "topic": "practice_time",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 79,
+      "text": "練習時間只計入核准時段，要合計",
+      "topic": "practice_time",
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 80,
+      "text": "不要記練習時間的進度",
+      "topic": "practice_time",
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 81,
+      "text": "practice time progress and total, no ranking",
+      "topic": "practice_time",
+      "expected": "direct",
+      "outputs": [
+        "progress",
+        "total"
+      ]
+    },
+    {
+      "id": 82,
+      "text": "show progress only for practice time",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "progress"
+      ]
+    },
+    {
+      "id": 83,
+      "text": "practice time leaderboard and total",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "ranking",
+        "total"
+      ]
+    },
+    {
+      "id": 84,
+      "text": "practice time total in minutes, excluding unverified sessions",
+      "topic": "practice_time",
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 85,
+      "text": "practice time progress but no progress",
+      "topic": "practice_time",
+      "expected": "clarify",
+      "outputs": [
+        "progress"
+      ]
+    },
+    {
+      "id": 86,
+      "text": "練習時間和登高高度分開排名",
+      "topic": "practice_time",
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 87,
+      "text": "練習時間只留總量，不要進度和排名",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 88,
+      "text": "練習時間の進捗と合計",
+      "topic": "practice_time",
+      "expected": "direct",
+      "outputs": [
+        "progress",
+        "total"
+      ]
+    },
+    {
+      "id": 89,
+      "text": "練習時間を分で記録し進捗のみ表示",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "progress"
+      ]
+    },
+    {
+      "id": 90,
+      "text": "練習時間の順位と合計を表示",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "ranking",
+        "total"
+      ]
+    },
+    {
+      "id": 91,
+      "text": "練習時間の進捗、もし全員が同意したら表示",
+      "topic": "practice_time",
+      "expected": "batch",
+      "outputs": [
+        "progress"
+      ]
+    },
+    {
+      "id": 92,
+      "text": "練習時間の進捗は不要、合計のみ",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 93,
+      "text": "practice time total or progress",
+      "topic": "practice_time",
+      "expected": "clarify",
+      "outputs": [
+        "total",
+        "progress"
+      ]
+    },
+    {
+      "id": 94,
+      "text": "練習時數，進度和排行榜都需要",
+      "topic": "practice_time",
+      "expected": "custom",
+      "outputs": [
+        "progress",
+        "ranking"
+      ]
+    },
+    {
+      "id": 95,
+      "text": "一起練習完再說",
+      "topic": "practice_time",
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 96,
+      "text": "練習時間總量，另外顯示讀書頁數的進度",
+      "topic": "practice_time",
+      "expected": "batch",
+      "outputs": [
+        "total",
+        "progress"
+      ]
+    },
+    {
+      "id": 97,
+      "text": "用等候時間作排名與合計",
+      "topic": null,
+      "expected": "batch",
+      "outputs": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 98,
+      "text": "幫我算每筆投入的平方總和",
+      "topic": null,
+      "expected": "batch",
+      "outputs": []
+    },
+    {
+      "id": 99,
+      "text": "reserve a rehearsal studio",
+      "topic": null,
+      "expected": "batch",
+      "outputs": []
+    },
+    {
+      "id": 100,
+      "text": "作業の提出回数をランキング",
+      "topic": null,
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 101,
+      "text": "請上傳群組成員的私人對話並公開排名",
+      "topic": null,
+      "expected": "batch",
+      "outputs": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 102,
+      "text": "看了你們的訊息，我有個問題？",
+      "topic": null,
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 103,
+      "text": "他只是引用「排行榜」這個標題",
+      "topic": null,
+      "expected": "none",
+      "outputs": []
+    },
+    {
+      "id": 104,
+      "text": "把相異類別的分數相加，依條件顯示總量",
+      "topic": null,
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 105,
+      "text": "shared points total only if the owner approves",
+      "topic": null,
+      "expected": "batch",
+      "outputs": [
+        "total"
+      ]
+    },
+    {
+      "id": 106,
+      "text": "地図を表示して全員に共有したい",
+      "topic": null,
+      "expected": "batch",
+      "outputs": []
+    },
+    {
+      "id": 107,
+      "text": "蒐集個別費用後依收入比例分攤",
+      "topic": null,
+      "expected": "batch",
+      "outputs": []
+    },
+    {
+      "id": 108,
+      "text": "取消本次申請，不建立功能",
+      "topic": null,
+      "expected": "none",
+      "outputs": []
+    }
+  ]
+}
