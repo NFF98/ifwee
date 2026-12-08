@@ -181,3 +181,5 @@ Candidate separates group list, chat, shared list, individual function detail, n
 
 ## Founder visual feedback — Sunshine v1
 Yellow social palette inspired by Setlog's friendly visual tone, applied to shared UI and PWA identity. No Runtime/SQL changes. Existing independent graph quality suite + brand palette E2E; CI and actual user visual acceptance pending.
+
+- Founder rejected hard yellow, approved Soft Aurora. Revised PR #29 before merge: gradient, glass surfaces, gentle motion and ifwee wordmark without dot; CI pending for new commit. No paid API or runtime changes.

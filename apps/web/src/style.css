@@ -26,3 +26,28 @@
 /* IFWEE Sunshine v1: cheerful social identity, warm neutral reading surfaces. */
 :root{--sun:#ffd84d;--ink:#29251e;--paper:#fffdf5;--sun-soft:#fff2b8;--edge:#e8dfcb;--focus:#8a5d00;accent-color:var(--focus)}
 .brand{box-shadow:none;margin-bottom:18px}.logo{font-size:1.95rem;font-weight:900;letter-spacing:-.09em}.logo span{color:#29251e}.tag{font-weight:700}.panel{border-radius:24px;box-shadow:none}.group-row{border-radius:18px}.avatar{border-radius:50%;font-weight:850}.message-list .mine{border-radius:19px 19px 5px 19px}.message-list .other{border-radius:19px 19px 19px 5px}.workspace-nav{border-radius:18px}.workspace-nav button{border-radius:14px}.function-card,.dynamic-card,.production-question{border-radius:20px}.function-list-row .function-open{border-radius:16px;background:#fff8df}.function-list-row .function-open:hover,.group-row:hover{background:#fff0a3}.graph-card .dynamic-card .dynamic-detail button{background:var(--graph-button);color:var(--graph-button-fg)}.warning{background:#fff1db;color:#80571c}.warning button:not(.text-button){background:var(--sun);color:var(--ink)}.workspace-nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* Soft Aurora v2 — host-wide warm glass; no generated CSS. */
+:root{--sun:#ffe6a5;--ink:#29251e;--paper:#fffdf8;--sun-soft:#fff3d0;--edge:#e8dfd1;--focus:#825714;background:#fbf7ee}
+body{min-height:100vh;background:radial-gradient(ellipse at 8% 4%,#fff0b9 0%,transparent 48%),radial-gradient(ellipse at 95% 25%,#fce1d4 0%,transparent 48%),radial-gradient(ellipse at 75% 90%,#eee5f8 0%,transparent 50%),#fbf7ee;background-attachment:fixed}
+.brand{background:linear-gradient(115deg,#fff1bc,#fce4d2 58%,#ede4fa);border:1px solid #fff9ee;color:var(--ink);box-shadow:0 8px 24px #55412e09}
+.logo{letter-spacing:-.075em}.tag{color:#625849}
+.panel{background:rgba(255,255,255,.88);border:1px solid #fff;box-shadow:0 8px 32px #49351e08}
+.workspace-nav{background:rgba(255,255,255,.68);border:1px solid #fff;border-radius:24px}
+.workspace-nav button{border-radius:20px;color:#625849}
+.workspace-nav button[aria-current=page]{background:#fff8e4;color:var(--ink);box-shadow:0 2px 8px #46381e12}
+button{background:linear-gradient(110deg,#ffe6a5,#f9d9c2);color:var(--ink);transition:transform 150ms ease,box-shadow 150ms ease}
+button:not(:disabled):active{transform:scale(.98)}
+.text-button{background:transparent;color:#65501b}.secondary{background:#fff4d8;color:var(--ink)}
+.group-row{background:#fffaf1}.avatar{background:linear-gradient(135deg,#ffe8ae,#f7dacd)}
+.message-list .mine{background:#fff0c8}.message-list .other{background:#f7f5f1}
+.function-card{background:#fffdf9;border-color:#e8dfd1}.function-list-row .function-open{background:#fff8e9}
+.function-list-row .function-open:hover,.group-row:hover{background:#fff1cc}
+.dynamic-card,.production-question{background:#fffdf9;border-color:#e8dfd1}
+.graph-card{--graph-summary:#fff5dc;--graph-button:#ffe6a5;--graph-button-fg:#29251e;--graph-accent:#946300}
+.graph-card .dynamic-card button{background:var(--graph-button);color:var(--graph-button-fg)}
+.graph-card[data-theme=dark]{--graph-summary:#3c3426;--graph-button:#ffe6a5;--graph-button-fg:#29251e;--graph-accent:#ffe6a5}
+@media(prefers-color-scheme:dark){.graph-card:not([data-theme]){--graph-summary:#3c3426;--graph-button:#ffe6a5;--graph-button-fg:#29251e;--graph-accent:#ffe6a5}}
+@supports(backdrop-filter:blur(10px)){.workspace-nav,.panel{backdrop-filter:blur(12px)}}
+@media(prefers-reduced-motion:no-preference){.brand{background-size:180% 180%;animation:aurora-drift 24s ease-in-out infinite alternate}@keyframes aurora-drift{from{background-position:0% 35%}to{background-position:100% 65%}}}
+@media(prefers-reduced-motion:reduce){.brand{animation:none}button{transition:none}button:not(:disabled):active{transform:none}}
