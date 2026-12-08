@@ -26,3 +26,5 @@ B0 新探針：fixtures/robust-baseline/requirements.json（42 原句＋16 catal
 | 6–7 | 保留逐筆前後結果，執行有界 oracle、來源變異、合成需求、PR 與 CI。 |
 
 詳 [演算法規格](ROBUST_ALGORITHM_SPEC.md)及 [證據與缺口](../evidence/phase-b/README.md)。
+
+Phase B.1 從同一 Registry 基礎加入彼此獨立的主題召回、語意、執行與客製階段。變更及可重現指標見 [精修規格](ROBUST_ENGINE_REFINEMENT.md)及 [實測紀錄](../evidence/phase-b/refinement.md)。

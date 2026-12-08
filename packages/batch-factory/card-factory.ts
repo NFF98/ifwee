@@ -14,6 +14,7 @@ type RegistryRecord={candidate:Candidate;approval:Approval};
 type Context={actor:string;groupId:string;members:string[];now:number;groupApprovers?:string[]};
 type Memory={hash:string;slotId:string;value:number;scope:'group'|'personal';groupId:string;approvedBy:string;ownerId?:string;consented:boolean;expiresAt:number;revoked?:boolean};
 type Draft={schemaVersion:'0.2';metricKey:string;unit:Unit;required:Semantic[];forbidden:Semantic[];slots:Record<string,number>;deadline:number|null;unresolved:string[]};
+export type GraphIntent=Draft;
 type Question={id:string;label:string;options?:{id:string;label:string}[]};
 type Plan={status:'ready_for_review'|'clarify'|'needs_batch';hash?:string;values:Record<string,number>;deadline:number|null;questions:Question[];sources:Record<string,'explicit'|'memory'>;ranking:{hash:string;score:number}[]};
 type Preview={status:'needs_instance_review';hash:string;specHash:string;actor:string;groupId:string;values:Record<string,number>;deadline:number;sources:Plan['sources'];summary:{title:string;metric:Spec['metric'];results:Spec['results'];slots:Spec['slots']}};
@@ -114,6 +115,43 @@ export async function loadApprovedRegistry(records:RegistryRecord[],policy:{revi
   check(!seen.has(approval.hash),'DUPLICATE_APPROVAL');seen.add(approval.hash);out.push({candidate,approval:structuredClone(approval)});
  }
  return out;
+}
+
+// Compose a review candidate with the same contribution policy and metric as an approved source.
+// Only the trusted host supplies the authorized library. A proposal is never a Registry approval.
+export async function proposeGraphCustomization(raw:unknown,library:RegistryRecord[]){
+ const intent=draftOf(raw);
+ if(intent.unresolved.length||intent.required.some(result=>intent.forbidden.includes(result)))return null;
+ const required=semantics.filter(result=>intent.required.includes(result));
+ const needsProgress=required.includes('progress');
+ const sources=library.filter(record=>!record.approval.revoked&&record.candidate.metricKey===intent.metricKey&&record.candidate.spec.metric.unit===intent.unit)
+  .sort((a,b)=>cmp(a.approval.hash,b.approval.hash));
+ const feasible=sources.flatMap(record=>{
+  const {spec}=record.candidate;
+  const progress=spec.results.find(result=>result.semantic==='progress');
+  const threshold=spec.graph.find(node=>node.id===progress?.from);
+  const slot=needsProgress&&threshold?.op==='threshold@1'?spec.slots.find(item=>item.id===threshold.slot):undefined;
+  if(needsProgress&&!slot)return [];
+  if(!Object.entries(intent.slots).every(([key,value])=>slot?.id===key&&num(value,slot.min,slot.max)))return [];
+  return [{record,slot}];
+ });
+ const chosen=feasible[0];
+ if(!chosen)return null;
+ const {record,slot}=chosen,source=record.candidate.spec;
+ // Multiple different contribution bounds or goal domains require an explicit reviewed choice.
+ if(feasible.some(item=>item.record.candidate.spec.metric.maxValue!==source.metric.maxValue||canonical(item.slot??null)!==canonical(slot??null)))return null;
+ if(source.results.length===required.length&&required.every(result=>source.results.some(item=>item.semantic===result)))return null;
+ const graph:Spec['graph']=[];
+ if(required.includes('total')||needsProgress)graph.push({id:'sum',op:'sum_group@1'});
+ if(required.includes('ranking'))graph.push({id:'member_sums',op:'sum_by_member@1'},{id:'ranking',op:'rank@1',from:'member_sums'});
+ if(slot)graph.push({id:'progress',op:'threshold@1',from:'sum',slot:slot.id});
+ const from={total:'sum',ranking:'ranking',progress:'progress'};
+ const labels={total:'合計',ranking:'排名',progress:'共同目標進度'};
+ const results=required.map(semantic=>({id:semantic,semantic,from:from[semantic],label:labels[semantic]}));
+ const suffix=await digest({source:record.approval.hash,required});
+ const candidate={metricKey:intent.metricKey,spec:{...source,title:source.metric.label,templateKey:'custom_'+suffix.slice(0,40),version:1,slots:slot?[slot]:[],graph,results}};
+ const review=await reviewCandidate(candidate);
+ return {candidate:review.candidate,candidateHash:review.hash,sourceHash:record.approval.hash};
 }
 function draftOf(raw:unknown):Draft{
  if(!boundedJson(raw)||!exact(raw,['schemaVersion','metricKey','unit','required','forbidden','slots','deadline','unresolved']))return fail('INVALID_INTENT_SPEC');

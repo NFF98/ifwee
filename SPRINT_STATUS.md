@@ -200,3 +200,10 @@ V6 PR #31 merged main 61bef88；[正式 CI／Pages](https://github.com/NFF98/ifw
 - 候選本機 18 契約、136 單元、46 Chromium、lint、typecheck 及建置通過。修正版合成需求維持 100/100，包含 70 可預覽、15 澄清與 15 需批次。
 - PR #33 接續 #32 審查。程式提交 `f3f1d4f` 的 GitHub `bootstrap` 與 `postgres-rls` 均通過。[交付 PR](https://github.com/NFF98/ifwee/pull/33) · [程式提交 CI](https://github.com/NFF98/ifwee/actions/runs/48008764631)
 - 此分支沿用 V6 與既有批次／發布架構。基礎設施維持原 95% 里程碑。獨立真人、真機、真實 Batch AI、部署及 AC-18/20–23 仍待驗收。
+
+## Phase B.1 — 通用引擎精修
+
+- 聊天入口分開主題、語意、執行及客製。精確需求使用正式 `graph_start` 確認，合法的原語組合產生待審規格，來源版本、候選與發布仍各自驗證。無法安全執行的需求保留同意後的批次入口。[精修規格](docs/ssot/ROBUST_ENGINE_REFINEMENT.md)
+- 先凍結 108 筆合成原句及預期。B.1 支援 54/54、直接匹配 23/23、客製 31/31，重大錯誤 0。原正向探針的主題召回從 4/9 到 9/9。獨立盲測及產品驗收待完成。[證據與失敗紀錄](docs/evidence/phase-b/refinement.md)
+- 本機 18 契約、138 單元、48 Chromium、4 個原定向變異通過。隔離 PostgreSQL 跑過正式確認及客製審批閘門，五條見證路徑最長 3 輪。
+- 沿用 PR #33、V6、95% 基礎設施及既有 Batch AI。未合併或部署。

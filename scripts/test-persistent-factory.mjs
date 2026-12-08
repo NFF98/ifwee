@@ -1,7 +1,9 @@
 // Real PostgreSQL + actual HTTP handler, with synthetic Auth subjects. No live Supabase credentials.
 import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import assert from 'node:assert/strict';
 import {reviewCandidate} from '../packages/batch-factory/card-factory.ts';
 import {handleRuntimeRequest} from '../packages/social-function-runtime/server.ts';
@@ -107,6 +109,72 @@ assert.deepEqual(await call('a',{action:'graph_memory_list',groupId:g}),[]);
 const revoked=await call('a',{action:'graph_start',groupId:g,sessionId:id(252),intent:req});assert.equal(revoked.question.kind,'slot');
 await call('a',{action:'graph_answer',sessionId:id(250),answer:{revision:repeat.revision,challengeHash:repeat.hash,questionId:repeat.question.id,value:deadline}},409);
 console.log('PASS opt-in memory derived from executed instance, private/group scopes, revocation and stale challenge');
+
+const scratch=mkdtempSync(join(tmpdir(),'ifwee-graph-review-'));
+async function publishFixture(raw,owner,group){
+ const file=join(scratch,raw.spec.templateKey+'.json'),bytes=JSON.stringify(raw);
+ writeFileSync(file,bytes);
+ assert.match(execFileSync('python',['scripts/validate-batch-schema.py',file],{encoding:'utf8'}),/PASS independent/);
+ const receipt={...await reviewCandidate(raw),independentSchema:'PASS',sourceSha256:createHash('sha256').update(bytes).digest('hex')};
+ assert.equal(sql("select ifwee_private.publish_reviewed_graph('"+owner+"','"+a+"',array['"+group+"'::uuid],"+j(raw)+","+j(receipt)+");"),receipt.hash);
+ return receipt.hash;
+}
+
+const rankIntent={...req,required:['ranking'],forbidden:['total','progress'],deadline};
+const customStart=await call('a',{action:'graph_start',groupId:g2,sessionId:id(330),intent:rankIntent});
+assert.equal(customStart.status,'needs_batch');
+assert.equal(customStart.preview,null);
+assert.deepEqual(customStart.customization.candidate.spec.results.map(result=>result.semantic),['ranking']);
+assert.equal(customStart.customization.sourceHash,review.hash);
+assert.deepEqual(customStart.customization.candidate.spec.slots,[]);
+await call('a',{action:'graph_create',sessionId:id(330),instanceId:id(331),previewHash:customStart.customization.candidateHash},400);
+await call('a',{action:'graph_start_reviewed',groupId:g2,sessionId:id(332),hash:customStart.customization.candidateHash},410);
+const reviewedCustom=await publishFixture(customStart.customization.candidate,a,g2);
+assert.equal(reviewedCustom,customStart.customization.candidateHash);
+const readyCustom=await call('a',{action:'graph_start',groupId:g2,sessionId:id(333),intent:rankIntent});
+assert.equal(readyCustom.status,'ready_for_review');
+await call('a',{action:'graph_create',sessionId:id(333),instanceId:id(334),previewHash:readyCustom.preview.hash});
+const customSnapshot=await call('c',{action:'graph_get',instanceId:id(334)});
+assert.deepEqual(customSnapshot.projection.results.map(result=>result.semantic),['ranking']);
+await call('b',{action:'graph_get',instanceId:id(334)},403);
+const unsupported=await call('a',{action:'graph_start',groupId:g2,sessionId:id(335),intent:{...rankIntent,unit:'min'}});
+assert.equal(unsupported.status,'needs_batch');
+assert.equal(unsupported.customization,undefined);
+console.log('PASS Phase B.1 reviewed customization: explicit review required, exact output after synthetic publication, no cross-group access');
+
+const limits=[10,20,30,40,50];
+for(const limit of limits){
+ const spec={...structuredClone(candidate.spec),templateKey:'minimax_'+limit,metric:{...candidate.spec.metric,maxValue:limit}};
+ await publishFixture({metricKey:'minimax_probe',spec},c,g3);
+}
+const rounds=[];
+for(const [index,limit] of limits.entries()){
+ const sessionId=id(350+index),intent={...req,metricKey:'minimax_probe',slots:{target:10},deadline};
+ let state=await call('c',{action:'graph_start',groupId:g3,sessionId,intent});
+ assert.equal(state.revision,0);
+ assert.match(state.question.label,/申報 11 km/);
+ let count=0;
+ while(state.question){
+  assert.equal(state.question.kind,'rule');
+  const witness=Number(/申報 (\d+) km/.exec(state.question.label)?.[1]);
+  const value=limit>=witness?'accept':'reject';
+  assert.ok(Number.isSafeInteger(witness));
+  const answer={action:'graph_answer',sessionId,answer:{revision:state.revision,challengeHash:state.hash,questionId:state.question.id,value}};
+  const previous=state;
+  state=await call('c',answer);
+  assert.equal(state.revision,previous.revision+1);
+  assert.notEqual(state.hash,previous.hash);
+  if(index===0&&count===0)await call('c',answer,409);
+  assert.ok(++count<=3);
+ }
+ assert.equal(state.status,'ready_for_review');
+ assert.equal(state.preview.summary.metric.maxValue,limit);
+ if(index===0)await call('c',{action:'graph_create',sessionId,instanceId:id(380),previewHash:state.preview.hash});
+ rounds.push(count);
+}
+assert.deepEqual(rounds,[1,3,3,3,3]);
+console.log('ROBUST_CONFIRMATION_JSON '+JSON.stringify({limits,rounds,worstCase:Math.max(...rounds),explicitFinalConfirmation:true,directMenuOptions:limits.length,directMenuProxyCost:4,minimaxProxyWorstCost:3}));
+
 sql("update ifwee_private.graph_versions set status='revoked' where hash='"+review.hash+"';");
 await call('a',{action:'graph_get',instanceId:inst},410);
 assert.equal((await call('a',{action:'graph_start',groupId:g2,sessionId:id(253),intent:req})).status,'needs_batch');

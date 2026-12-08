@@ -23,6 +23,8 @@ jobs:
       - run: npm run check
       - name: Phase B targeted source mutation checks
         run: node scripts/audit-phase-b-mutations.mjs
+      - name: Phase B.1 frozen requirements and refinement gates
+        run: node --experimental-strip-types scripts/evaluate-graph-refinement.mjs --gate > graph-refinement-evidence.json
       - name: Typed factory independent schema and reviewer cases (no publishing)
         run: |
           python scripts/validate-batch-schema.py fixtures/typed-factory/common-choice.json --typed
@@ -61,6 +63,7 @@ jobs:
           path: |
             graph-batch-review.json
             typed-search-review.json
+            graph-refinement-evidence.json
             factory-holdout.json
             factory-holdout-original.json
           retention-days: 30
