@@ -21,11 +21,18 @@ jobs:
       - run: npm ci
       - run: python -m pip install -r requirements-dev.txt
       - run: npm run check
+      - name: Phase B targeted source mutation checks
+        run: node scripts/audit-phase-b-mutations.mjs
+      - name: Phase B.1 frozen requirements and refinement gates
+        run: node --experimental-strip-types scripts/evaluate-graph-refinement.mjs --gate > graph-refinement-evidence.json
       - name: Typed factory independent schema and reviewer cases (no publishing)
         run: |
           python scripts/validate-batch-schema.py fixtures/typed-factory/common-choice.json --typed
           node --experimental-strip-types scripts/validate-batch.mjs fixtures/typed-factory/common-choice.json --typed fixtures/typed-factory/common-choice.oracle.json > typed-review.json
           node -e 'const r=JSON.parse(require("node:fs").readFileSync("typed-review.json","utf8")); if(r.status!=="needs_review"||r.fixtureCount!==2||![r.hash,r.sourceSha256,r.oracleSha256].every(x=>/^[0-9a-f]{64}$/.test(x)))throw Error("invalid typed review receipt"); console.log(r)'
+          node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs"; const candidate=JSON.parse(readFileSync("fixtures/typed-factory/common-choice.json","utf8")); const {functionKey,inputs,outputs}=candidate; const mutant=structuredClone(candidate); mutant.graph[0].op="union@1"; writeFileSync("typed-search.json",JSON.stringify({signature:{functionKey,inputs,outputs},candidates:[mutant,candidate],budget:3}));'
+          node --experimental-strip-types scripts/validate-batch.mjs typed-search.json --typed-search fixtures/typed-factory/common-choice.oracle.json > typed-search-review.json
+          node -e 'const r=JSON.parse(require("node:fs").readFileSync("typed-search-review.json","utf8")); if(r.status!=="needs_review"||r.evaluations!==3||r.rejections.length!==1||r.rejections[0].reason!=="ORACLE_MISMATCH")throw Error("invalid search receipt"); console.log(r)'
       - name: Independent batch candidate validation (no publishing)
         run: |
           python scripts/validate-batch-schema.py batches/function-c.raw.json
@@ -55,6 +62,8 @@ jobs:
           name: factory-evidence
           path: |
             graph-batch-review.json
+            typed-search-review.json
+            graph-refinement-evidence.json
             factory-holdout.json
             factory-holdout-original.json
           retention-days: 30

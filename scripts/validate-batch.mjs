@@ -5,19 +5,24 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {validateMetricCandidate,validateSavingsContract} from '../packages/batch-factory/validate.ts';
 import {reviewCandidate} from '../packages/batch-factory/card-factory.ts';
-import {reviewTypedCandidate} from '../packages/batch-factory/typed-factory.ts';
+import {reviewTypedCandidate,searchTypedCandidates} from '../packages/batch-factory/typed-factory.ts';
 const [file,mode,...rest]=process.argv.slice(2);
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 try {
- const typed=mode==='--typed';
- if(!file||![undefined,'--savings','--typed'].includes(mode)||rest.length!==(typed?1:0))throw Error('USAGE');
+ const typed=mode==='--typed'||mode==='--typed-search';
+ if(!file||![undefined,'--savings','--typed','--typed-search'].includes(mode)||rest.length!==(typed?1:0))throw Error('USAGE');
  const raw=readFileSync(file);if(raw.byteLength>65536)throw Error('LIMIT_EXCEEDED');
  const input=JSON.parse(raw.toString('utf8'));
  if(typed){
   const oracle=readFileSync(rest[0]);
   if(oracle.byteLength>65536)throw Error('LIMIT_EXCEEDED');
-  const review=await reviewTypedCandidate(input,JSON.parse(oracle.toString('utf8')));
+  const cases=JSON.parse(oracle.toString('utf8'));
+  if(mode==='--typed-search'&&(!input||Object.keys(input).sort().join(',')!=='budget,candidates,signature'))throw Error('INVALID_SEARCH_REQUEST');
+  const review=mode==='--typed-search'
+   ?await searchTypedCandidates(input.signature,input.candidates,cases,input.budget)
+   :await reviewTypedCandidate(input,cases);
   console.log(JSON.stringify({...review,sourceSha256:sha256(raw),oracleSha256:sha256(oracle)},null,2));
+  if(review.status!=='needs_review')process.exitCode=2;
  }else if(input?.spec?.schemaVersion==='0.2'){
   if(mode!==undefined)throw Error('GRAPH_MODE_UNSUPPORTED');
   const r=await reviewCandidate(input);

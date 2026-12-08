@@ -12,3 +12,19 @@
 B0 新探針：fixtures/robust-baseline/requirements.json（42 原句＋16 catalog probe），tests/unit/robust-baseline.test.mjs（實際呼叫現有引擎，1024 組獨立 bitmask 複合 oracle、非法輸入、確認與布局32組、候選審核）。結果輸出 ROBUST_BASELINE_JSON，待 CI 核對；新增測試不改任何正式 Runtime/Factory/Compiler/Registry，不對預期失敗調標籤。此測試以同作者合成資料為初始凍結基準，不是獨立真人盲測。正式 AC-18/20–23 NOT RUN。
 ## 重現
 在基準測試分支使用 Node 22：node --experimental-strip-types --test tests/unit/robust-baseline.test.mjs；npm run check；npm run e2e；完整 SQL 走既有 CI。凍結 baseline main commit 與新增測試 commit，後續使用相同 corpus 比較另加未曝光測試；CPU p95 僅同一測試環境比較，非手機效能。未測項不得填估算。現有程式只是基準，不因新增測試或文件稱算法已強化。
+
+## Phase B 候選版
+
+| 步驟 | 實作及工程證據 |
+|---|---|
+| 0 | 以 PR #32 的 `7b0b327` 重跑凍結探針、工程閘門與 Chromium。 |
+| 1 | 本地目錄新增輸出、否定與單位閘門。權威生產計畫先篩除無法接受本次明確欄位值的版本。 |
+| 2 | 離線 Batch CLI 新增有限 DAG 搜尋，提供可行、無解、未知與反例索引。 |
+| 3 | 以有界的多輪 minimax 取代新會話單步選擇。以獨立決策樹枚舉 128 個問題庫。 |
+| 4 | A2UI 候選新增欄寬限制及以掃讀區塊計算的成本。凍結編譯探針與既有 DOM 套件重跑。 |
+| 5 | 工廠驗證加入門檻鄰值及反向超越，型別化審查先驗證獨立 oracle 的型別與正規形式。 |
+| 6–7 | 保留逐筆前後結果，執行有界 oracle、來源變異、合成需求、PR 與 CI。 |
+
+詳 [演算法規格](ROBUST_ALGORITHM_SPEC.md)及 [證據與缺口](../evidence/phase-b/README.md)。
+
+Phase B.1 從同一 Registry 基礎加入彼此獨立的主題召回、語意、執行與客製階段。變更及可重現指標見 [精修規格](ROBUST_ENGINE_REFINEMENT.md)及 [實測紀錄](../evidence/phase-b/refinement.md)。

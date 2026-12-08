@@ -192,3 +192,18 @@ Founder 確認 v6、拒絕 v7。依 VISUAL_IDENTITY 將多色貼紙視覺落到�
 
 ## Phase B Step 0 — Robust baseline（2026-12-08）
 V6 PR #31 merged main 61bef88；[正式 CI／Pages](https://github.com/NFF98/ifwee/actions/runs/48002078472) 四 jobs success。Founder 確認 V6，Phase A 部署完成，真機 UAT 未驗收。Phase B 凍結該 main，現有 18 contracts/129 unit/46 E2E；原始100型別需求92/100、修正100/100（70 ready、15 clarify、15 needs_batch）。新增診斷 corpus、獨立有界 oracle、確認與布局探針及實作矩陣；CI 結果待查。未改正式引擎或資料庫、未增加費用；95% 基礎設施里程碑不變。AC-18/20–23 NOT RUN。
+
+## Phase B Step 0–7 — 強健演算法候選版
+
+- PR #32 的基準提交 `7b0b327` 已通過 GitHub bootstrap 與 PostgreSQL。本機基準 18 契約、130 單元、46 Chromium 通過。[基準 CI](https://github.com/NFF98/ifwee/actions/runs/48003724834)
+- 五個引擎的改動、停止條件及適用範圍已入 SSOT。候選目錄完整判斷 6/16 → 10/16，前五主題召回 7/9 → 4/9。記錄現有目錄缺少的組合及跨語失敗。有限域求解、128 組多輪 oracle、四個程式來源變異及門檻重放證據已保存。[正式規格](docs/ssot/ROBUST_ALGORITHM_SPEC.md) · [逐筆證據](docs/evidence/phase-b/README.md)
+- 候選本機 18 契約、136 單元、46 Chromium、lint、typecheck 及建置通過。修正版合成需求維持 100/100，包含 70 可預覽、15 澄清與 15 需批次。
+- PR #33 接續 #32 審查。程式提交 `f3f1d4f` 的 GitHub `bootstrap` 與 `postgres-rls` 均通過。[交付 PR](https://github.com/NFF98/ifwee/pull/33) · [程式提交 CI](https://github.com/NFF98/ifwee/actions/runs/48008764631)
+- 此分支沿用 V6 與既有批次／發布架構。基礎設施維持原 95% 里程碑。獨立真人、真機、真實 Batch AI、部署及 AC-18/20–23 仍待驗收。
+
+## Phase B.1 — 通用引擎精修
+
+- 聊天入口分開主題、語意、執行及客製。精確需求使用正式 `graph_start` 確認，合法的原語組合產生待審規格，來源版本、候選與發布仍各自驗證。無法安全執行的需求保留同意後的批次入口。[精修規格](docs/ssot/ROBUST_ENGINE_REFINEMENT.md)
+- 先凍結 108 筆合成原句及預期。B.1 支援 54/54、直接匹配 23/23、客製 31/31，重大錯誤 0。原正向探針的主題召回從 4/9 到 9/9。獨立盲測及產品驗收待完成。[證據與失敗紀錄](docs/evidence/phase-b/refinement.md)
+- 本機 18 契約、138 單元、48 Chromium、4 個原定向變異通過。隔離 PostgreSQL 跑過正式確認及客製審批閘門，五條見證路徑最長 3 輪。
+- 沿用 PR #33、V6、95% 基礎設施及既有 Batch AI。未合併，已按 Founder 授權部署至獨立免費測試環境。兩個真實帳號確認公開前端登入、雙向聊天、三輪規則確認、多人同步及客製待審閘門；實體手機與真實 Batch AI 仍待驗收。[手機測試](https://nff98.github.io/ifwee-b1-preview/) · [部署與驗收收據](docs/ssot/DEPLOYMENT.md#2026-12-08-phase-b1-獨立手機測試部署)

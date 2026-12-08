@@ -49,3 +49,5 @@ SEMANTIC_MATCHING_EXPERIMENT_V07.md：原11失敗全部修正；新100測試94/1
 
 ## Phase B — Robust Algorithm Engineering（2026-12-08）
 Founder 授權 Phase B。凍結已部署 main 61bef88，保留 Batch AI 架構和既有基礎設施；先做 Step 0。實作核查、重現命令及缺口見 [ALGORITHM_IMPLEMENTATION_MATRIX.md](ALGORITHM_IMPLEMENTATION_MATRIX.md)。後續逐引擎補正式數學規格、反例與獨立 Oracle；禁止場景 hardcode、以學術名稱宣稱完成、改原基準答案或用合成測試代替真人。未驗證前 AC 維持 NOT RUN。
+
+Step 1–7 的有限域、排序目標、停止條件與證據要求見 [正式演算法規格](ROBUST_ALGORITHM_SPEC.md)。基準及候選的逐筆資料與已知失敗見 [Phase B 實測證據](../evidence/phase-b/README.md)。
