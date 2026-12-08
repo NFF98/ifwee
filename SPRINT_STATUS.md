@@ -198,4 +198,5 @@ V6 PR #31 merged main 61bef88；[正式 CI／Pages](https://github.com/NFF98/ifw
 - PR #32 的基準提交 `7b0b327` 已通過 GitHub bootstrap 與 PostgreSQL。本機基準 18 契約、130 單元、46 Chromium 通過。[基準 CI](https://github.com/NFF98/ifwee/actions/runs/48003724834)
 - 五個引擎的改動、停止條件及適用範圍已入 SSOT。候選目錄完整判斷 6/16 → 10/16，前五主題召回 7/9 → 4/9。記錄現有目錄缺少的組合及跨語失敗。有限域求解、128 組多輪 oracle、四個程式來源變異及門檻重放證據已保存。[正式規格](docs/ssot/ROBUST_ALGORITHM_SPEC.md) · [逐筆證據](docs/evidence/phase-b/README.md)
 - 候選本機 18 契約、136 單元、46 Chromium、lint、typecheck 及建置通過。修正版合成需求維持 100/100，包含 70 可預覽、15 澄清與 15 需批次。
-- 此分支沿用 V6 與既有批次／發布架構。基礎設施維持原 95% 里程碑。獨立真人、真機、真實 Batch AI、部署及 AC-18/20–23 仍待驗收。[候選分支 CI](https://github.com/NFF98/ifwee/actions/workflows/harness.yml?query=branch%3Aphase-b%2Frobust-engines)
+- PR #33 接續 #32 審查。程式提交 `f3f1d4f` 的 GitHub `bootstrap` 與 `postgres-rls` 均通過。[交付 PR](https://github.com/NFF98/ifwee/pull/33) · [程式提交 CI](https://github.com/NFF98/ifwee/actions/runs/48008764631)
+- 此分支沿用 V6 與既有批次／發布架構。基礎設施維持原 95% 里程碑。獨立真人、真機、真實 Batch AI、部署及 AC-18/20–23 仍待驗收。

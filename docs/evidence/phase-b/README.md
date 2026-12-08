@@ -18,6 +18,6 @@
 
 修正版 100 筆合成提案仍為 100/100，其中 70 筆可預覽，15 筆澄清，15 筆需批次。有限域 CLI 最小實測評估 3 次，拒絕 union 變異後將可行的 intersect 交給審查。另有四個程式來源變異，以及三個通過型別驗證的候選 DAG 變異，均被測試偵測。重現方式為 `node scripts/audit-phase-b-mutations.mjs` 與 `npm test`。
 
-最終候選的本機 `npm run check` 通過 18 個契約、136 個單元，以及 lint、typecheck、建置。Chromium 通過 46 個測試，含原有 48 組畫面測量。GitHub 的 PostgreSQL 與完整工程閘門見 [候選分支 CI](https://github.com/NFF98/ifwee/actions/workflows/harness.yml?query=branch%3Aphase-b%2Frobust-engines)。
+候選程式提交 `f3f1d4f` 的本機 `npm run check` 通過 18 個契約、136 個單元，以及 lint、typecheck、建置。Chromium 通過 46 個測試，含原有 48 組畫面測量。GitHub 的 `bootstrap` 與 `postgres-rls` 已通過，Pages 依工作流程在 PR 跳過。[交付 PR](https://github.com/NFF98/ifwee/pull/33) · [候選 CI](https://github.com/NFF98/ifwee/actions/runs/48008764631)
 
 樣本屬合成工程證據。未取得獨立真人盲測、真實 Batch AI、實體 iPhone／Android、產品 AC-18/20–23 與部署驗收。布局目標採估算掃讀量，仍需真人校準。基礎設施 95% 沿用原里程碑。
