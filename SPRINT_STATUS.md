@@ -178,3 +178,8 @@ Founder 依 D-031 批准私密預設、本人共享同意與獨立隱私驗證�
 Candidate separates group list, chat, shared list, individual function detail, new request and settings. Reversible personal browser archive (not server deletion). Factory jargon reduced. No Runtime/SQL changes. CI and Founder UAT pending; product AC unchanged.
 
 - Added isolated typed runtime browser navigation test (create → detail → list → archive → restore → detail); synthetic fixture, not live UAT.
+
+## Founder visual feedback — Sunshine v1
+Yellow social palette inspired by Setlog's friendly visual tone, applied to shared UI and PWA identity. No Runtime/SQL changes. Existing independent graph quality suite + brand palette E2E; CI and actual user visual acceptance pending.
+
+- Founder rejected hard yellow, approved Soft Aurora. Revised PR #29 before merge: gradient, glass surfaces, gentle motion and ifwee wordmark without dot; CI pending for new commit. No paid API or runtime changes.

@@ -17,7 +17,7 @@ function takeInvite():string {
   return tokenPattern.test(saved)?saved:'';
 }
 function Frame({children}:{children:React.ReactNode}){
-  return <main className="shell"><header className="brand"><span className="logo">ifwee<span>.</span></span><span className="tag">朋友 · 群組</span></header>{children}<footer>邀請制測試版 · 目前未提供端對端加密</footer></main>;
+  return <main className="shell"><header className="brand"><span className="logo">ifwee</span><span className="tag">朋友 · 群組</span></header>{children}<footer>邀請制測試版 · 目前未提供端對端加密</footer></main>;
 }
 export function App(){
   const [session,setSession]=useState<Session|null>(null);
