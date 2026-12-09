@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFWEE — Cooperation Lab</title>
+<style>
+:root{font:15px/1.55 system-ui,sans-serif;color:#18332e;background:#edf3f0;color-scheme:light}
+*{box-sizing:border-box}body{margin:0}header{background:#fff;border-bottom:1px solid #d7e2dd;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}h1,h2,h3,p{margin:0}h1{font-size:21px}h2{font-size:17px;margin-bottom:12px}h3{font-size:14px;margin:18px 0 8px}small,.muted{color:#526963;font-size:12px}.brand{font-weight:800;letter-spacing:1px;color:#087d65}.tag{font-size:12px;border:1px solid #b6d5c9;border-radius:99px;padding:4px 10px;white-space:nowrap}.layout{max-width:1150px;margin:20px auto;padding:0 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}.panel{background:white;border:1px solid #d7e2dd;border-radius:16px;padding:18px;min-width:0}.field{display:flex;flex-direction:column;gap:4px;margin:8px 0}label{font-weight:600;font-size:13px}select,input,textarea,button{font:inherit;min-width:0;border:1px solid #c6d5ce;border-radius:9px;padding:8px;color:inherit;background:white}select,input,textarea{width:100%}input[type=checkbox]{width:18px;height:18px;accent-color:#087d65}button{cursor:pointer;font-weight:650}button.primary{background:#087d65;color:white;border-color:#087d65}button:hover{filter:brightness(.96)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #087d65;outline-offset:2px}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.entry{background:#f5f8f6;padding:10px;border-radius:10px;margin:8px 0}.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.entry strong{overflow-wrap:anywhere}.chat{background:#edf3f0;border-radius:12px;min-height:220px;padding:14px;display:flex;flex-direction:column;gap:12px}.bubble{background:white;border:1px solid #d7e2dd;border-radius:4px 12px 12px 12px;padding:12px;overflow-wrap:anywhere}.bubble.me{background:#d8f3e5;align-self:flex-end;border-radius:12px 4px 12px 12px;max-width:92%}.bubble p{margin:5px 0}.result{border-left:4px solid #087d65}.result.warn{border-left-color:#bd7728}.result.fail{border-left-color:#ae4646}.status{font-size:22px;font-weight:760}.steps{margin:8px 0;padding-left:22px}.steps li{padding:4px 0}.metric{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.metric div{background:#f1f6f3;padding:10px;border-radius:10px}.metric b{display:block;font-size:18px}.note{margin:10px 0;color:#526963;font-size:12px}details{margin-top:14px;border-top:1px solid #d7e2dd;padding-top:10px}summary{cursor:pointer;font-weight:650}textarea{font:12px/1.5 ui-monospace,monospace;min-height:210px;resize:vertical}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8f6;padding:12px;border-radius:9px;font:12px/1.5 ui-monospace,monospace;max-height:420px;overflow:auto}.error{color:#a52d2d}#message{min-height:1.3em}footer{max-width:1150px;margin:0 auto 24px;padding:0 16px;font-size:12px;color:#526963}@media(max-width:760px){.layout{grid-template-columns:1fr;margin:10px auto}.panel{padding:14px}header{padding:12px}h1{font-size:17px}.tag{white-space:normal}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">IFWEE / RESEARCH</div><h1>合作智慧測試群組</h1></div><span class="tag">Prototype · 真實數學引擎</span></header>
+<main class="layout">
+<section class="panel" aria-labelledby="input-title">
+<h2 id="input-title">01　設定群組條件</h2>
+<p class="muted">使用 PR #35 原始測試資料。改動數字、可用選項與意願後，重新求解。</p>
+<div class="field"><label for="scenario">選擇情境（12 個）</label><select id="scenario"></select></div>
+<p id="scenario-desc" class="note"></p>
+<div id="controls"></div>
+<div class="buttons"><button id="solve" class="primary">發現合作方案</button><button id="reset">重置案例</button></div>
+<p id="message" class="error" role="alert"></p>
+<details><summary>進階：修改完整結構化輸入</summary><p class="note">可編輯成員、時段、配方、資源與選項。此處是研究沙盒，輸入不是真人授權。</p><label for="json">模型 JSON（model / reviewed）</label><textarea id="json" spellcheck="false"></textarea><div class="buttons"><button id="apply-json">套用 JSON</button></div></details>
+</section>
+<section class="panel" aria-labelledby="chat-title">
+<h2 id="chat-title">02　群組聊天預覽</h2>
+<div class="chat" id="chat" aria-live="polite"></div>
+<div class="metric" id="metrics"></div>
+<details><summary>數學證據與原始結果</summary><pre id="evidence"></pre></details>
+<p class="note">所有結果均由 discoverCooperation / explainCooperation 真實計算；不是 AI 生成文字，也不是預先寫好的解答。這個入口只測已提供的結構化條件，未接真人登入、群組同步、授權交易或正式 APP 建立。</p>
+</section>
+</main>
+<footer>隔離測試頁 · 不修改 V6 / B.1 · 不連接 Supabase · 不執行付款或預訂 · 不代表真人承諾</footer>
+<script type="module">
+import { discoverCooperation, explainCooperation } from '../../packages/cooperation-intelligence/domain.ts';
+import { cooperationCases } from '../../tests/support/cooperation-cases.mjs';
+const $ = id => document.getElementById(id);
+const labels = {
+ 'room-distribution':['活動物資分工','入口與舞台都需要物資。'],
+ 'care-coverage':['照顧時段分工','兩個時段都需要有人支援。'],
+ 'three-party-exchange':['三方物品交換','A 要平板、B 要相機、C 要外套。'],
+ 'exchange-with-custody':['跨朋友轉交物品','藍色物品經第三人轉交，紅色物品反向交換。'],
+ 'transport-capacity':['朋友共乘','兩台車提供座位，A 保留一席。'],
+ 'venue-and-materials':['多人座位共享','合併兩處座位滿足十席需求。'],
+ 'room-handover':['房間時段交接','兩個預約共用同一房間但不能重疊。'],
+ 'synchronized-stations':['多人設備協作','先測試，再安排設備和操作人員認證。'],
+ 'creative-pipeline':['共同創作','從筆記變成草稿，再完成審核。'],
+ 'tool-and-approval':['工具與工作依賴','先準備工具，才可完成組裝。'],
+ 'budget-restoration':['共同預算缺口','基礎金額不足，測試候選補充資源。'],
+ 'replacement-outlet':['替代資源修復','保留原物件，尋找可用替代物件。']
+};
+const statusText = {'feasible':'找到可行合作方案','conditional':'可能有解，尚待條件確認','bounded-infeasible':'已知範圍內無解','unknown':'搜尋上限／資訊不足','invalid-input':'輸入不符合數學契約'};
+const factText = {yes:'是／已確認條件',no:'否／不可用',unknown:'未知／可詢問',withheld:'保留／不可詢問'};
+const memberText = {aki:'朋友 A',bo:'朋友 B',chi:'朋友 C',dee:'朋友 D'};
+let model, reviewed, enabled;
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;}
+function section(title){$('controls').append(el('h3',title));}
+function field(parent,title,value,change,options){const label=el('label',title,'field');const control=el(options?'select':'input');if(options){for(const [v,t] of Object.entries(options)){const option=el('option',t);option.value=v;control.append(option);}}else{control.type='number';control.min='0';control.max='1000000000';control.step='1';}control.value=String(value);control.addEventListener('change',()=>{change(options?control.value:(control.value===''?NaN:Number(control.value)));invalidate();});label.append(control);parent.append(label);}
+function activeModel(){return {...structuredClone(model),offers:structuredClone(model.offers.filter(o=>enabled.has(o.id)))};}
+function syncJson(){$('json').value=JSON.stringify({model:activeModel(),reviewed},null,2);}
+function invalidate(){$('chat').replaceChildren(el('p','條件已修改。按「發現合作方案」重新計算。','muted'));$('metrics').replaceChildren();$('evidence').textContent='';$('message').textContent='';syncJson();}
+function describeOffer(o){if(o.kind==='transfer')return o.legs.map(l=>l.from+' → '+l.to+' × '+l.amount).join('；');if(o.kind==='convert')return o.inputs.join(' + ')+' → '+o.outputs.join(' + ')+'（'+o.recipe+'）';return o.slots.map(s=>s.asset+' ['+s.start+', '+s.end+')').join('；')+' → '+o.result;}
+function renderControls(){
+ const c=$('controls');c.replaceChildren();
+ section('共同目標');
+ for(const g of model.goal){const d=el('div',undefined,'entry');d.append(el('strong',g.id));field(d,'目標數量',g.amount,v=>g.amount=v);c.append(d);}
+ section('成員與資源');
+ for(const a of model.accounts){const d=el('div',undefined,'entry');d.append(el('strong',(memberText[a.owner]||a.owner)+' · '+a.id),el('p',a.type+' / '+a.unit,'muted'));const cols=el('div',undefined,'cols');field(cols,'數量',a.amount,v=>a.amount=v);field(cols,'保留數量',a.reserve,v=>a.reserve=v);d.append(cols);c.append(d);}
+ section('候選合作選項');
+ for(const o of model.offers){const d=el('div',undefined,'entry');const label=el('label',undefined,'row');const check=el('input');check.type='checkbox';check.checked=enabled.has(o.id);check.addEventListener('change',()=>{if(check.checked)enabled.add(o.id);else enabled.delete(o.id);invalidate();});label.append(check,el('strong',o.id));d.append(label,el('p',describeOffer(o),'muted'));field(d,'修復代價（非現實價格）',o.repairCost,v=>o.repairCost=v);for(const l of o.kind==='transfer'?o.legs:[]){field(d,l.from+' → '+l.to+' 的數量',l.amount,v=>l.amount=v);}c.append(d);}
+ section('條件與意願');
+ if(!model.facts.length)c.append(el('p','本案例沒有未知事實。可在進階 JSON 新增。','muted'));
+ for(const f of model.facts){const d=el('div',undefined,'entry');field(d,(memberText[f.owner]||f.owner)+' · '+f.id,f.value,v=>f.value=v,factText);c.append(d);}
+ if(model.assets.length){section('時段資源');for(const a of model.assets){const d=el('div',undefined,'entry');d.append(el('strong',a.id),el('p','可用區間：[起點, 終點)；進階 JSON 可修改','muted'));for(const s of a.available){const cols=el('div',undefined,'cols');field(cols,'開始',s[0],v=>s[0]=v);field(cols,'結束',s[1],v=>s[1]=v);d.append(cols);}c.append(d);}}
+ section('搜尋上限');field(c,'最多步驟（0–12）',model.depth,v=>model.depth=v);
+ syncJson();
+}
+function load(){
+ const c=cooperationCases.find(x=>x.id===$('scenario').value);
+ if(!c)return;
+ model=structuredClone(c.model);reviewed=structuredClone(c.reviewed);
+ // 額外模擬逐項意願；預設 yes 不改變原本案例的可行性。
+ for(const [i,o] of model.offers.entries()){if(model.facts.length>=12)break;const a=model.accounts.find(a=>a.id===(o.kind==='transfer'?o.legs[0].from:o.kind==='convert'?o.inputs[0]:o.result));const id='lab-willing-'+i;model.facts.push({id,owner:a?.owner||model.members[0],value:'yes'});o.requires.push(id);}
+ enabled=new Set(model.offers.map(o=>o.id));
+ $('scenario-desc').textContent=(labels[c.id]?.[1]||c.approach)+'（模擬條件，非真實群組）';
+ renderControls();run();
+}
+function metric(title,value){const d=el('div');d.append(el('small',title),el('b',value));$('metrics').append(d);}
+function bubble(text,cls=''){const d=el('div',undefined,'bubble '+cls);if(text)d.append(el('p',text));$('chat').append(d);return d;}
+function run(){
+ $('message').textContent='';$('chat').replaceChildren();$('metrics').replaceChildren();$('evidence').textContent='';
+ const m=activeModel();
+ bubble('大家想達成：'+m.goal.map(g=>g.id+' × '+g.amount).join('、'),'me');
+ try{
+ const start=performance.now();const r=discoverCooperation(m,reviewed);const elapsed=performance.now()-start;
+ const result=bubble('', 'result '+(r.status==='feasible'?'':r.status==='bounded-infeasible'||r.status==='invalid-input'?'fail':'warn'));
+ result.append(el('small','IFWEE 數學引擎'),el('div',statusText[r.status]||r.status,'status'));
+ if(r.status==='invalid-input'){result.append(el('p','請確認數字、保留量、資源型別、單位及模型欄位。'));$('evidence').textContent=JSON.stringify(r,null,2);return;}
+ metric('本次求解耗時',elapsed.toFixed(2)+' ms');metric('搜尋工作量',r.work);metric('候選方案',r.plans.length);metric('不使用有代價修復',statusText[r.withoutRepair]||r.withoutRepair);
+ const byId=new Map(m.offers.map(o=>[o.id,o]));const explanations=[];
+ if(!r.plans.length){result.append(el('p',r.status==='unknown'?'未完成搜尋，不代表無解。':'在提供的資源、選項和步數內，未找到完整解。'));for(const g of m.goal){const a=m.accounts.find(a=>a.id===g.id);if(a&&g.amount>a.amount)result.append(el('p','初始缺口：'+g.id+' '+(g.amount-a.amount)+' '+a.unit));}}
+ for(const [i,p] of r.plans.slice(0,8).entries()){
+ const d=bubble('', 'result');d.append(el('strong','方案 '+(i+1)+' · '+(p.required.length?'尚待確認':'條件已成立')+' · 代價 '+p.repairCost));
+ const list=el('ol',undefined,'steps');for(const step of p.steps)list.append(el('li',byId.has(step)?describeOffer(byId.get(step)):step));d.append(list);
+ if(!p.steps.length)d.append(el('p','共同目標原本已達成。'));
+ d.append(el('p','涉及：'+(p.participants.map(x=>memberText[x]||x).join('、')||'無額外成員'),'muted'));
+ if(p.required.length)d.append(el('p','未確認條件：'+p.required.join('、')));
+ const explain=explainCooperation(m,reviewed,p.steps);explanations.push(explain);
+ if(explain.status==='explained'){for(const gap of explain.shortfalls)d.append(el('p','初始差距：'+gap.id+' 缺 '+gap.deficit,'muted'));for(const remove of explain.removals)d.append(el('p','移除 '+remove.step+'：'+(statusText[remove.result.status]||remove.result.status),'muted'));}
+ }
+ if(r.plans.length>8)bubble('畫面僅顯示前 8 個方案；完整結果見數學證據。');
+ if(r.question.status==='ask'){
+ const q=r.question;const d=bubble('', 'result warn');d.append(el('strong','下一個必要問題'),el('p',(memberText[q.owner]||q.owner)+'：是否確認 '+q.fact+'？'),el('p','最壞剩餘詢問數：'+q.worst,'muted'));
+ const buttons=el('div',undefined,'buttons');for(const [v,t] of [['yes','是'],['no','否'],['withheld','暫不回答']]){const b=el('button',t);b.addEventListener('click',()=>{const f=model.facts.find(x=>x.id===q.fact);if(f){f.value=v;renderControls();run();}});buttons.append(b);}d.append(buttons);
+ }else if(r.question.status==='waiting')bubble('目前需要尚未提供的資訊，不能替朋友作答。');
+ if(r.plans.length)bubble('以上只是數學提案，仍需要所有相關本人確認，不會自動建立承諾或執行。');
+ $('evidence').textContent=JSON.stringify({result:r,explanations},null,2);
+ }catch(e){$('message').textContent='求解失敗：'+String(e);$('evidence').textContent=String(e);}
+}
+for(const c of cooperationCases){const o=el('option',(labels[c.id]?.[0]||c.id)+' / '+c.approach);o.value=c.id;$('scenario').append(o);}
+$('scenario').value='three-party-exchange';$('scenario').addEventListener('change',load);
+$('reset').addEventListener('click',load);$('solve').addEventListener('click',run);
+$('apply-json').addEventListener('click',()=>{try{const raw=JSON.parse($('json').value);if(!raw||!raw.model||!Array.isArray(raw.reviewed)||discoverCooperation(raw.model,raw.reviewed).status==='invalid-input')throw Error('模型不符合引擎輸入契約');model=raw.model;reviewed=raw.reviewed;enabled=new Set(model.offers.map(o=>o.id));renderControls();run();}catch(e){$('message').textContent=String(e);}});
+load();
+</script>
+</body>
+</html>
