@@ -52,13 +52,13 @@ const labels = {
 const statusText = {'feasible':'找到可行合作方案','conditional':'可能有解，尚待條件確認','bounded-infeasible':'已知範圍內無解','unknown':'搜尋上限／資訊不足','invalid-input':'輸入不符合數學契約'};
 const factText = {yes:'是／已確認條件',no:'否／不可用',unknown:'未知／可詢問',withheld:'保留／不可詢問'};
 const memberText = {aki:'朋友 A',bo:'朋友 B',chi:'朋友 C',dee:'朋友 D'};
-let model, reviewed, enabled, lastResult;
+let model, reviewed, enabled;
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;}
 function section(title){$('controls').append(el('h3',title));}
 function field(parent,title,value,change,options){const label=el('label',title,'field');const control=el(options?'select':'input');if(options){for(const [v,t] of Object.entries(options)){const option=el('option',t);option.value=v;control.append(option);}}else{control.type='number';control.min='0';control.max='1000000000';control.step='1';}control.value=String(value);control.addEventListener('change',()=>{change(options?control.value:(control.value===''?NaN:Number(control.value)));invalidate();});label.append(control);parent.append(label);}
 function activeModel(){return {...structuredClone(model),offers:structuredClone(model.offers.filter(o=>enabled.has(o.id)))};}
 function syncJson(){$('json').value=JSON.stringify({model:activeModel(),reviewed},null,2);}
-function invalidate(){lastResult=null;$('chat').replaceChildren(el('p','條件已修改。按「發現合作方案」重新計算。','muted'));$('metrics').replaceChildren();$('evidence').textContent='';$('message').textContent='';syncJson();}
+function invalidate(){$('chat').replaceChildren(el('p','條件已修改。按「發現合作方案」重新計算。','muted'));$('metrics').replaceChildren();$('evidence').textContent='';$('message').textContent='';syncJson();}
 function describeOffer(o){if(o.kind==='transfer')return o.legs.map(l=>l.from+' → '+l.to+' × '+l.amount).join('；');if(o.kind==='convert')return o.inputs.join(' + ')+' → '+o.outputs.join(' + ')+'（'+o.recipe+'）';return o.slots.map(s=>s.asset+' ['+s.start+', '+s.end+')').join('；')+' → '+o.result;}
 function renderControls(){
  const c=$('controls');c.replaceChildren();
@@ -88,15 +88,15 @@ function load(){
 function metric(title,value){const d=el('div');d.append(el('small',title),el('b',value));$('metrics').append(d);}
 function bubble(text,cls=''){const d=el('div',undefined,'bubble '+cls);if(text)d.append(el('p',text));$('chat').append(d);return d;}
 function run(){
- $('message').textContent='';$('chat').replaceChildren();$('metrics').replaceChildren();$('evidence').textContent='';lastResult=null;
+ $('message').textContent='';$('chat').replaceChildren();$('metrics').replaceChildren();$('evidence').textContent='';
  const m=activeModel();
  bubble('大家想達成：'+m.goal.map(g=>g.id+' × '+g.amount).join('、'),'me');
  try{
- const start=performance.now();const r=discoverCooperation(m,reviewed);const elapsed=performance.now()-start;lastResult=r;
+ const start=performance.now();const r=discoverCooperation(m,reviewed);const elapsed=performance.now()-start;
  const result=bubble('', 'result '+(r.status==='feasible'?'':r.status==='bounded-infeasible'||r.status==='invalid-input'?'fail':'warn'));
  result.append(el('small','IFWEE 數學引擎'),el('div',statusText[r.status]||r.status,'status'));
  if(r.status==='invalid-input'){result.append(el('p','請確認數字、保留量、資源型別、單位及模型欄位。'));$('evidence').textContent=JSON.stringify(r,null,2);return;}
- metric('本次求解耗時',elapsed.toFixed(2)+' ms');metric('搜尋工作量',r.work);metric('候選方案',r.plans.length);metric('不使用付費修復選項',statusText[r.withoutRepair]||r.withoutRepair);
+ metric('本次求解耗時',elapsed.toFixed(2)+' ms');metric('搜尋工作量',r.work);metric('候選方案',r.plans.length);metric('不使用有代價修復',statusText[r.withoutRepair]||r.withoutRepair);
  const byId=new Map(m.offers.map(o=>[o.id,o]));const explanations=[];
  if(!r.plans.length){result.append(el('p',r.status==='unknown'?'未完成搜尋，不代表無解。':'在提供的資源、選項和步數內，未找到完整解。'));for(const g of m.goal){const a=m.accounts.find(a=>a.id===g.id);if(a&&g.amount>a.amount)result.append(el('p','初始缺口：'+g.id+' '+(g.amount-a.amount)+' '+a.unit));}}
  for(const [i,p] of r.plans.slice(0,8).entries()){
