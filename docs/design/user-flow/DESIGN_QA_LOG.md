@@ -87,6 +87,60 @@
 - 評估剛需/頻率、WOW、熟人網路移轉理由、競品重疊、累積 MOAT、單人七天可測 MVP、零即時雲端 AI；全部是產品假說，不是市場數據。初步優先比較 01/02/03；具體分數、順位及淘汰仍待 Founder 決策。重疊核對：Wabi https://play.google.com/store/apps/details?id=ai.wabi.android.app ; WhatsApp https://about.fb.com/news/2026/08/were-upgrading-your-whatsapp-group-chats/amp/ ; Howbout https://apps.apple.com/us/app/howbout-shared-calendar/id1477248221 ; Caring Village https://caringvillage.com/app/ ; Agreements https://apps.apple.com/jp/app/agreements/id6816173653 ; TrustUp https://trustup.org/app 。不宣稱任何候選已證實藍海。
 - 尚未驗證市場需求/留存、技術覆蓋、定價；資料收費獨立。只更新本 log，正式 SSOT、四圖、V6/B.1、程式不改。
 
+## Q04-R3 — 三輪合併：45 個 Killer Functions（全部 OPEN）
+- Founder 要求：第一輪5個、第二輪10個、新增30個共同排名；不提前批准任何候選。保留五大核心引擎。產品與功能層級混合比較，重疊功能不能當作獨立市場。
+- 權重：剛需25%、WOW20%、藍海15%、MOAT15%、LINE替代力15%、MVP10%；各項0–10，總分100。同分依剛需、LINE替代力、WOW 排序，其餘維持原順序。分數全是主觀研究假說，不代表市場需求、實作或付費證據。初步競品核對：Howbout https://play.google.com/store/apps/details?id=app.zyng.app ; Pocket Friends https://apps.apple.com/us/app/pocket-friends-hang-out-irl/id6790568910 ; HangWith https://hangwith.app/ ; Cozi https://www.cozi.com/chores/ ; Slack https://slack.com/features/workflow-automation 。時間配對、投票、家務、工作流程已有重疊。
+- 下表 I=第一輪、II=第二輪、III=新增；全部 OPEN。
+| Rank | Round | Concept | Human value | Need | WOW | Blue | MOAT | LINE | MVP | Total |
+|---:|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | III | Atomic Commitment（原子式共同承諾） | 多人條件同時成立才一起生效，否則全部不生效 | 9 | 10 | 8 | 9 | 10 | 8 | 91.0 |
+| 2 | II | Change Repair Network（生活自動修復） | 生活變動時修復相關人際安排 | 10 | 10 | 8 | 9 | 9 | 5 | 89.0 |
+| 3 | II | Executable Messenger（可執行訊息） | 整合活訊息、條件承諾與跨群接力 | 9 | 10 | 7 | 9 | 10 | 7 | 88.5 |
+| 4 | I | Social Relay（跨聊天室接力） | 一個群組完成後觸發另一群組的下一步 | 9 | 10 | 8 | 9 | 9 | 6 | 87.5 |
+| 5 | I | Conditional Promise（條件式承諾） | 條件成立才啟動本人授權的行動 | 9 | 9 | 8 | 9 | 9 | 8 | 87.5 |
+| 6 | III | Failure Recovery Chain（自動備援接力） | 接送或交接無法完成時，按預授權尋找替補 | 10 | 9 | 7 | 8 | 9 | 7 | 86.0 |
+| 7 | I | Living Message（活訊息） | 訊息持續追蹤責任及完成狀態 | 9 | 9 | 7 | 8 | 9 | 9 | 85.5 |
+| 8 | III | Exception-Only Chat（只在例外時聯絡） | 例行協作正常運行，只有異常才通知需要處理的人 | 9 | 9 | 7 | 8 | 9 | 8 | 84.5 |
+| 9 | III | Responsibility Transfer（責任移交） | 下一人明確接手後，前一人才解除責任 | 9 | 8 | 7 | 8 | 9 | 9 | 83.5 |
+| 10 | III | Social Circuit Breaker（人際連鎖熔斷） | 上游取消或授權撤回時，停止所有未執行的依賴行動 | 9 | 9 | 8 | 8 | 8 | 7 | 83.5 |
+| 11 | II | One Update Many Worlds（一次更新多方同步） | 不同群組同步各自有權知道的資訊 | 9 | 8 | 7 | 8 | 9 | 8 | 82.5 |
+| 12 | I | Private Intersection（私人條件交集） | 不公開各自限制也能找出共同可行解 | 9 | 9 | 6 | 8 | 8 | 9 | 82.5 |
+| 13 | III | Need-to-Know Routing（最小必要傳訊） | 多人合作只傳遞各人真正需要且有權得知的狀態 | 8 | 9 | 8 | 8 | 9 | 7 | 82.5 |
+| 14 | I | Self-Evolving Message（自動演化訊息） | 每次重用時只更新真正變動的規則 | 8 | 8 | 7 | 10 | 8 | 8 | 81.5 |
+| 15 | III | Shared Attention Queue（共同注意力佇列） | 區分真正需本人處理的請求與純資訊，減少打擾 | 9 | 8 | 6 | 8 | 9 | 8 | 81.0 |
+| 16 | III | Plan Fork & Merge（計畫分支合併） | 意見不一時可分組活動，能共享的部分繼續共用 | 8 | 9 | 7 | 8 | 9 | 7 | 81.0 |
+| 17 | II | Mutual Intent Network（雙向意願網路） | 雙方有意願且同意揭露才連結 | 8 | 9 | 5 | 9 | 9 | 8 | 80.5 |
+| 18 | II | Social What-if（人際情境模擬） | 決定前先看對各人的實際影響 | 8 | 9 | 7 | 8 | 8 | 8 | 80.5 |
+| 19 | III | Conditional Exchange（條件式互助交換） | 你同意代辦A、我同意代辦B，雙方條件成立才啟動 | 8 | 9 | 7 | 8 | 8 | 8 | 80.5 |
+| 20 | III | Verified Receipt（明確收悉與接受） | 把看過、理解確認、接受責任分開，不以已讀代替承諾 | 9 | 7 | 6 | 8 | 9 | 9 | 80.0 |
+| 21 | III | Evidence-linked Completion（證據式完成） | 以本人回報、照片或接收方確認證明任務狀態 | 9 | 8 | 6 | 8 | 8 | 8 | 79.5 |
+| 22 | III | Micro-Delegation（有限代理權） | 給朋友一次性、限目的、可撤回的操作權限 | 8 | 9 | 7 | 8 | 8 | 7 | 79.5 |
+| 23 | III | Silent Negotiation（無壓力協商） | 各自私下提出可接受的讓步，反覆尋找可行協議 | 8 | 9 | 7 | 8 | 8 | 7 | 79.5 |
+| 24 | III | Conflict-Free Changes（並行變更協調） | 多人同時修改不同安排，自動合併相容部分並標衝突 | 8 | 9 | 7 | 8 | 8 | 7 | 79.5 |
+| 25 | III | Collective Alternatives（群體替代方案交換） | 任何成員可提出能解除阻塞的替代條件，由受影響者選擇 | 8 | 9 | 7 | 8 | 8 | 7 | 79.5 |
+| 26 | II | Agreement Diff（協議差異） | 只讓受影響的人確認修改部分 | 8 | 8 | 7 | 8 | 8 | 9 | 79.5 |
+| 27 | III | Portable Group Rules（可移植群組規則） | 經審核的成功群組規則可被陌生群組重用及客製 | 7 | 8 | 7 | 10 | 8 | 8 | 79.0 |
+| 28 | III | Reversible Agreement（可撤回協議） | 改變心意時按事先規則撤回尚未執行的承諾 | 8 | 8 | 7 | 8 | 8 | 8 | 78.5 |
+| 29 | III | Consent Routing（同意路由） | 每次涉及不同人的決策，自動送給真正需批准的人 | 8 | 8 | 7 | 8 | 8 | 8 | 78.5 |
+| 30 | III | Capacity Shield（個人責任容量） | 只在本人設定的可承接容量內接受新的請求 | 8 | 8 | 7 | 8 | 8 | 8 | 78.5 |
+| 31 | II | Fair Burden Engine（公平分工） | 依能力及限制重新平衡責任 | 9 | 8 | 5 | 8 | 8 | 8 | 78.0 |
+| 32 | III | Dependency Map（人際依賴地圖） | 看清哪些安排卡在誰的哪項已接受任務 | 8 | 8 | 7 | 8 | 8 | 7 | 77.5 |
+| 33 | III | Temporary Alliance（臨時合作聯盟） | 不同朋友圈為一次具體事情建立限時合作空間 | 7 | 8 | 7 | 8 | 9 | 8 | 77.5 |
+| 34 | III | Collective Skill Assembly（多人能力組裝） | 把不同熟人的互補技能組成完成任務的小隊 | 7 | 9 | 7 | 9 | 8 | 6 | 77.5 |
+| 35 | III | Time Swap Network（時間交換） | 朋友或家庭成員交換既有責任時段，雙方確認後同步 | 8 | 8 | 6 | 8 | 8 | 8 | 77.0 |
+| 36 | III | Boundary Firewall（人際界限防火牆） | 本人預設何時、何種請求可送達，不必反覆拒絕 | 8 | 8 | 6 | 8 | 8 | 8 | 77.0 |
+| 37 | III | Physical Relay（實物交接鏈） | 鑰匙、文件等經多人實際傳遞，每次接收獨立確認 | 8 | 8 | 6 | 8 | 8 | 8 | 77.0 |
+| 38 | II | Human Search Network（熟人能力搜尋） | 經同意找到願意幫忙且具能力的人 | 8 | 8 | 5 | 9 | 8 | 7 | 76.0 |
+| 39 | III | Reciprocal Help Memory（互助記憶） | 經雙方確認記錄互助，不強制欠人情或公開排名 | 7 | 8 | 6 | 9 | 8 | 8 | 76.0 |
+| 40 | III | Shared Object Memory（實物共同記憶） | 同一件實物的保管、借還與維護歷史由授權者更新 | 8 | 8 | 6 | 8 | 7 | 8 | 75.5 |
+| 41 | III | Cross-language Action（跨語言共同操作） | 各人用自己的語言理解同一份已確認規則與操作 | 8 | 8 | 5 | 8 | 8 | 7 | 74.5 |
+| 42 | III | Contextual Access Pass（情境通行權） | 臨時分享指定資料，到期或任務結束後自動撤銷 | 8 | 8 | 6 | 7 | 7 | 7 | 73.0 |
+| 43 | II | Shared Reality（可操作的共同現實） | 圖片中的物品可被指派、交接及追蹤 | 7 | 9 | 6 | 8 | 7 | 6 | 73.0 |
+| 44 | II | Shared Resource OS（共同資源管理） | 共用實物的占用、預約與交接 | 8 | 7 | 4 | 8 | 7 | 8 | 70.5 |
+| 45 | III | Future Mutual Message（雙向時機訊息） | 私人內容只在雙方事先同意的時機及條件下交付 | 6 | 8 | 7 | 7 | 7 | 8 | 70.5 |
+- 產品級方向 Executable Messenger 包含 Living Message、Conditional Promise、Social Relay；原子式共同承諾屬條件承諾的更嚴格協議，備援/熔斷/責任移交可屬活訊息或跨群接力能力；不能把重疊分數相加。Atomic 指 IFWEE 內部已授權狀態的原子提交，不保證外部物理行動可回滾。私人條件交集不保證由結果無法推知私人資料。所有方向須本人明示授權、可安全停止、無即時雲端 AI，未知規則走既有同意後 Batch AI/獨立審核；實作能力未驗證。
+- 建議依前幾名做真實群組對照實驗，觀察一週重複使用、追問成本及是否願意邀請親友；不宣稱藍海或取代 LINE 已證實。僅本 log 更新，四圖/正式 SSOT/既有程式維持不變。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
