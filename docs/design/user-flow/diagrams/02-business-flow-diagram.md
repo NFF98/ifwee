@@ -1,61 +1,57 @@
 # Business Flow Diagram — M00–M08
 
-[返回索引](../README.md)｜V0.3 DRAFT｜2026-12-09
+[返回索引](../README.md)｜V0.4 DRAFT｜2026-12-09
 
-產品業務閉環：取得身份 → 建立互動 → 完成事情 → 分享及改善；普通聊天、拒絕參與、取消及失敗均可退出。這不是畫面路由。
+業務圖：藍色為真正的 Batch AI；本機辨識、索引匹配、確定性驗證及運算不是模型推論。新規則批准後才進入已批准功能庫；重用既有規則不需再次跑 Batch AI。
 
 ```mermaid
 flowchart TD
-    Start([開啟 APP 或受邀]) --> Auth[M01 註冊驗證或登入]
-    Auth -->|成功| Home[M00 開始使用]
-    Auth -->|失敗| Recovery[M08 復原或退出]
-    Recovery --> Auth
-    Home --> Entry{本次目的}
-    Entry -->|聊天| Chat[M02 選人、對話、群組]
-    Chat --> Talk[普通訊息收發]
-    Talk --> Choice{想一起做事？}
-    Choice -->|否| Chat
-    Choice -->|是| Intent[M03 理解並確認需求]
-    Entry -->|先發起事情| Intent
-    Entry -->|找玩法| Lib[M07 搜尋已批准功能]
-    Lib -->|選擇或找不到| Intent
-    Intent --> Ready{規則可用且條件完整？}
-    Ready -->|缺資料| Ask[補問及修改]
-    Ask --> Intent
-    Ready -->|缺新規則| Consent{同意送審？}
-    Consent -->|否| Home
-    Consent -->|是| Enhance[M05 去識別需求及批次審查]
-    Enhance --> Review{驗證及人工批准？}
-    Review -->|否或待審| Status[說明狀態，可繼續聊天]
-    Status --> Home
-    Review -->|是| Lib
-    Ready -->|是| People[M02 選定互動對象]
-    People --> Preview[M06 預覽及本人確認]
-    Preview -->|取消| Home
-    Preview -->|確認| Create[建立授權共享功能]
-    Create --> Invite{需要邀請？}
-    Invite -->|是| Share[M04 分享邀請]
-    Share --> Join[M01 接收者登入及確認加入]
-    Join --> Participate
-    Invite -->|否| Participate{成員自主參與？}
-    Participate -->|否| Home
-    Participate -->|是| Execute[M06 提交、驗證、同步結果]
-    Execute -->|錯誤| Fix[M08 說明錯誤及補回]
-    Fix -->|本人重試| Execute
-    Fix -->|取消| Home
-    Execute -->|成功| Done{依功能規則完成？}
-    Done -->|尚未完成| Participate
-    Done -->|完成或截止| Result[可見結果及歷史]
-    Result --> Next{使用者選擇}
-    Next -->|返回| Home
-    Next -->|分享玩法或結果| Spread[M04 授權分享]
-    Spread -->|接收者重用| Lib
-    Spread -->|分享完成| Home
-    Next -->|改善或再玩| Improve[M05 改善或重用]
-    Improve -->|允許參數| Intent
-    Improve -->|新規則| Consent
-    Home -->|帳號及隱私| Safety[M08 設定、封鎖、退出、撤銷]
-    Safety --> Home
+    S([開啟 APP 或邀請連結]) --> A[M01 註冊／登入／加入]
+    A -->|成功| H[M00 首頁]
+    A -->|失敗| Safe[M08 復原及安全]
+    Safe -->|本人重試| A
+    H --> C[M02 選人／對話／群組]
+    C --> T[正常聊天，不等待 AI]
+    C -->|手動搜尋| L[M07 已批准功能庫]
+    T --> I[M03 本機意圖辨識：規則及索引]
+    I -->|無需求或忽略| T
+    I -->|接受建議或手動需求| U[本人確認理解及必要條件]
+    U --> L
+    L --> Q{已批准規則能否滿足？}
+    Q -->|缺必要資訊| U
+    Q -->|完全符合或合法客製| P[M06 本次規格預覽]
+    Q -->|需要新規則| E[M05 本人修正及同意送審]
+    E -->|取消| C
+    E -->|有權者確認去識別需求| AI[Batch AI：理解需求並生成或改善規格]
+    AI -->|候選規格及測試| V[獨立數學／schema／行為／安全驗證]
+    AI -->|失敗或預算停止| Wait[申請狀態，不阻塞聊天]
+    V -->|未通過| Wait
+    V -->|通過| R{真人批准？}
+    R -->|拒絕或待審| Wait
+    Wait -->|返回| C
+    Wait -->|修正再送| E
+    R -->|批准| Pub[發布可重用版本及授權]
+    Pub --> L
+    P -->|取消| C
+    P -->|本人確認及參數驗證| X[M06 建立共享功能]
+    X -->|需要邀請| Share[M04 分享邀請]
+    Share -->|接收者登入並確認加入| A
+    X --> Y[成員自主參與／提交／拒絕]
+    Y --> Z[M06 確定性運算及同步，不呼叫 AI]
+    Z -->|失敗或衝突| Safe2[M08 補回及本人重試]
+    Safe2 --> Y
+    Z -->|有效結果| Result[共同結果／歷史]
+    Result -->|繼續操作| Y
+    Result -->|完成或返回| C
+    Result -->|分享已批准規則| Share2[M04 授權分享及其他群組重用]
+    Share2 --> L
+    Result -->|改善或重用| Imp[M05 修改差異及自願保存偏好]
+    Imp -->|只改允許參數| P
+    Imp -->|需要新規則| E
+    H -->|設定／封鎖／撤銷| Safe
+    Safe -->|完成設定| H
+    classDef ai fill:#dce8ff,stroke:#3867a6,color:#172e54
+    class AI ai
 ```
 
-設計提案，非已實作或驗收結果。Action-first、好友關係選用、事情空間及分享結果仍待批准；不新增即時雲端 AI，不公開私人聊天，不執行未批准規格。詳細模組定義見索引。
+設計提案；非實作或驗收結果。Chat-first 入口修正待 Founder 審查；完整好友搜尋非已批准 MVP。批次模型及自動化程度未定；不得即時雲端 AI、上傳原始私人聊天或執行未批准規格。參照 [AI_FACTORY](../../../ssot/AI_FACTORY.md)、[ADAPTIVE_FUNCTION_ENGINE](../../../ssot/ADAPTIVE_FUNCTION_ENGINE.md)、[REQUIREMENTS](../../../ssot/REQUIREMENTS.md)。
