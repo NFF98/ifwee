@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "id": "忽略實際消耗門檻",
+      "test": "需要確實持有",
+      "detected": true
+    },
+    {
+      "id": "忽略本人否定",
+      "test": "未知只形成提案",
+      "detected": true
+    },
+    {
+      "id": "優先最短而非最低修復價",
+      "test": "低價多步",
+      "detected": true
+    },
+    {
+      "id": "重疊預留不消耗時段",
+      "test": "重疊時段",
+      "detected": true
+    },
+    {
+      "id": "跳過群組共享",
+      "test": "群組及他人預覽",
+      "detected": true
+    },
+    {
+      "id": "提案摘要遺漏同名配方內容",
+      "test": "同一步驟名稱下",
+      "detected": true
+    },
+    {
+      "id": "交易忽略逐筆授權有效期",
+      "test": "提交用交易時間",
+      "detected": true
+    }
+  ]
+}
