@@ -1,0 +1,74 @@
+# 03 — Data Flow Diagram｜M00–M08
+[索引](README.md)｜V1.0 候選。Dxx 是邏輯資料集合；優先對應既有 Supabase Auth/PostgreSQL/RLS/Runtime，僅必要時遷移。不是已部署 schema。
+```mermaid
+flowchart TD
+    U[本人 A／B]
+    Auth[M01 身份與 session]
+    D1[(D01 Auth／最少 profile)]
+    G[M02 群組及訊息]
+    D2[(D02 群組、成員世代、邀請)]
+    D3[(D03 授權文字訊息)]
+    Home[M00 Home／待辦投影]
+    Goal[M03 目標及本人輸入]
+    D4[(D04 共同目標、硬條件、輪次版本)]
+    D5[(D05 本人私密條件及資源)]
+    Consent[M04 分享／詢問授權閘]
+    D6[(D06 同意範圍、摘要、期限、撤銷)]
+    Projection[M08 可信安全投影]
+    Library[M07 已批准能力／目標規則]
+    D7[(D07 不可變規則及版本)]
+    Builder[M05 候選生成]
+    Engine[M06 純數學求解／Gap／詢問]
+    Store[M06 權威 command handler／CAS]
+    D8[(D08 方案、證據、問題、同版確認)]
+    D9[(D09 履行事件／結果／審計)]
+    Track[M07 既有 Factory／Runtime]
+    D10[(D10 追蹤建立政策／表決／實例)]
+    Batch[M05 可選人工批次]
+    D11[(D11 去識別申請、候選、審查證據)]
+    U <-->|登入／復原| Auth
+    Auth <--> D1
+    Auth -->|可信 actor| Projection
+    U <-->|建立／加入／聊天| G
+    G <--> D2
+    G <--> D3
+    U <-->|目標摘要／本人條件| Goal
+    Goal <--> D4
+    Goal <--> D5
+    U <-->|明示分享、詢問許可、撤銷| Consent
+    Consent <-->|邀請及成員資格| D2
+    Consent <--> D6
+    D2 --> Projection
+    D4 --> Projection
+    D5 -->|僅依授權讀取| Projection
+    D6 --> Projection
+    D7 --> Library
+    Library --> Builder
+    Projection -->|僅合法共享摘要／未知標記| Builder
+    Builder -->|有限模型、候選操作、版本| Engine
+    Engine -->|可行性、見證、差距、必要問題| Store
+    U -->|本人回答／確認／履行 command| Store
+    Projection -->|actor／scope／期限／版本| Store
+    Store <-->|CAS／操作ID／方案摘要| D8
+    Store <-->|履行事件、權威狀態| D9
+    Store -->|重新驗權的安全結果| Projection
+    Projection -->|群組方案／本人問題| U
+    Projection --> Home
+    Home --> U
+    Store -->|已承諾、本人選擇追蹤| Track
+    U -->|本人表決／預覽確認| Track
+    Track <-->|建立政策、批准規則、實例| D10
+    Library --> Track
+    Track -->|權威事件／安全投影| Store
+    Goal -->|僅本人同意的新需求摘要| Batch
+    Batch <--> D11
+    Batch -->|獨立驗證＋真人批准才發布| D7
+    D11 -->|本人申請狀態| Home
+    D3 -.->|本機有限規則建議，可關閉| Goal
+```
+## 權威界線
+- D05 原始私人資料只供本人或明示合法範圍；MVP 群組求解只取 D06 明確允許分享的摘要。不能因原始私密資料改變而影響未授權者可見結果、排序、問題或錯誤。不得將 D03 原始聊天送批次。
+- D08 plan digest 綁 group/round/goal/terms/revision/rule versions/participants/deadline；D09 operationId 與 actor + payload hash 防重放，權威 CAS 原子更新及重驗最新期限/授權，拒絕偽造客戶端身份；伺服器決定時間。重新連線取最新投影，不用前端結果當權威。
+- 方案可行、同版承諾、實際回報三種不同證據。Realtime 僅安全通知，不能廣播私人資料；無背景通知時在 App 內刷新待辦。
+- 數學模型：v1 2–12 members、最多64 accounts/64 offers、12 unknown facts、16 assets、depth≤12、已有 work limit。超限不得當無解；候選生成亦要有明確工作界限。共享/交換/拆合/替代/改期/委託全部轉成 transfer/convert/reserve 或核准契約。不得新增任意程式執行。
+- Batch AI 可停機；手動既有 ChatGPT、零新增付費 API。只存去識別申請、驗證證據及批准版本，不可保存原始私聊／自動發布。
