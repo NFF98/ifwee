@@ -1,0 +1,15 @@
+{
+  "accepted": [
+    {"action":"cooperation_list","groupId":"00000000-0000-4000-8000-000000000010"},
+    {"action":"cooperation_propose","groupId":"00000000-0000-4000-8000-000000000010","proposalId":"00000000-0000-4000-8000-000000000011","title":"安排出遊","summary":"至少要有六個座位","deadline":1797000000000,"policy":{"kind":"proportion","value":80},"goal":{"kind":"resource","name":"座位","amount":6}},
+    {"action":"cooperation_respond","groupId":"00000000-0000-4000-8000-000000000010","proposalId":"00000000-0000-4000-8000-000000000011","operationId":"00000000-0000-4000-8000-000000000012","expectedRevision":0,"decision":"decline"},
+    {"action":"cooperation_cancel","groupId":"00000000-0000-4000-8000-000000000010","proposalId":"00000000-0000-4000-8000-000000000011","operationId":"00000000-0000-4000-8000-000000000012","expectedRevision":1}
+  ],
+  "rejected": [
+    {"action":"cooperation_list","groupId":"00000000-0000-4000-8000-000000000010","actor":"00000000-0000-4000-8000-000000000013"},
+    {"action":"cooperation_propose","groupId":"00000000-0000-4000-8000-000000000010","proposalId":"00000000-0000-4000-8000-000000000011","title":"安排出遊","summary":"至少要有六個座位","deadline":1797000000000,"policy":{"kind":"proportion","value":101},"goal":{"kind":"resource","name":"座位","amount":6}},
+    {"action":"cooperation_propose","groupId":"00000000-0000-4000-8000-000000000010","proposalId":"00000000-0000-4000-8000-000000000011","title":"  ","summary":"至少要有六個座位","deadline":1797000000000,"policy":{"kind":"all"},"goal":{"kind":"resource","name":"座位","amount":6}},
+    {"action":"cooperation_respond","groupId":"00000000-0000-4000-8000-000000000010","proposalId":"00000000-0000-4000-8000-000000000011","operationId":"00000000-0000-4000-8000-000000000012","expectedRevision":0},
+    {"action":"cooperation_cancel","groupId":"00000000-0000-4000-8000-000000000010","proposalId":"00000000-0000-4000-8000-000000000011","operationId":"00000000-0000-4000-8000-000000000012","expectedRevision":1,"decision":"accept"}
+  ]
+}

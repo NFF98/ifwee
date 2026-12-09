@@ -1,5 +1,7 @@
 # IFWEE 動態介面元件 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
 ## 原則
 A2UI 用來描述介面，而非任意執行程式。目標採 A2UI 1.0；實作第一天核對官方版本、授權、schema 和 renderer 支援，若有差異記錄 DECISIONS，不假造官方欄位。下表是 IFWEE 宿主能力，不聲稱是官方元件名稱。
 

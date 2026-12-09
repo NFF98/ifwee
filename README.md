@@ -1,14 +1,14 @@
 # IFWEE
 
-**Don't just chat. Create together.｜不只聊天，一起創造。**
+**Messenger × On-demand**
 
-讓人與人之間的對話，變成可以共同操作、修改、分享及重複使用的功能（User Generated Functions，UGF）。共識只是用途之一；競爭、分歧、交換、創作與娛樂同樣重要。
+**Conditional Promise × Gap Intelligence × Common Goal Achievement。**
 
-核心：Social Function Runtime × Social Function Primitives × A2UI。Conditional Action 是第一個子引擎，Batch AI 負責創造與改善功能，不負責每次執行。
+平時正常聊天，有需要時才啟動合作智慧，協助人類達成原本難以達成的共同目標。
 
-- 版本：V0.3 技術基線（Sprint 0）
-- 狀態：Sprint 0 Harness Bootstrap；產品 Sprint 1 尚未開始。
-- 產品方向：獨立社交通訊 APP，利用 LINE 分享邀請連結，不依附 LINE Bot。
+**最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。
+
+2026-12-09｜V1.5 Alpha 工程設計已批准，尚未實作及驗收。此設計分支之 [Alpha SSOT](docs/ssot/ALPHA_PRODUCT_BASELINE.md)、[四張圖及藍圖](docs/design/cooperation-mvp/README.md)、[Codex 單次實作任務](docs/design/cooperation-mvp/07-codex-alpha-implementation.md) 是下一個整合分支的優先規格；main與原部署保留。
 
 ## 文件入口
 
@@ -34,7 +34,7 @@
 | [測試策略](docs/ssot/TEST_STRATEGY.md) | 自動測試與證據 |
 | [決策紀錄](docs/ssot/DECISIONS.md) | 決策及變更理由 |
 
-開發者先讀 [AGENTS.md](AGENTS.md)。正式規格以 main 分支的 SSOT 為準。這是公開專案，不可提交金鑰、私人對話或真實測試個資。
+開發者先讀 [AGENTS.md](AGENTS.md)。Alpha 開發以本分支鎖定的新版 SSOT 為準；main 為既有發布基線，待整合驗收後另行合併。這是公開專案，不可提交金鑰、私人對話或真實測試個資。
 
 ## Sprint 0 驗證
 Node 22、Python 3.12。先執行 `python -m pip install -r requirements-dev.txt`，再執行 `npm ci`、`npm run check`。GitHub Actions 執行相同檢查。這是契約與參考算法測試，不是 Messenger、資料庫或真機測試。進度見 [SPRINT_STATUS.md](SPRINT_STATUS.md)。

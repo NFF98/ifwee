@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFWEE 合作提議命令",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["action", "groupId"],
+      "properties": {
+        "action": {"const": "cooperation_list"},
+        "groupId": {"$ref": "#/$defs/identifier"}
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["action", "groupId", "proposalId", "title", "summary", "deadline", "policy", "goal"],
+      "properties": {
+        "action": {"const": "cooperation_propose"},
+        "groupId": {"$ref": "#/$defs/identifier"},
+        "proposalId": {"$ref": "#/$defs/identifier"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[^\\u0000]*\\S[^\\u0000]*$"},
+        "summary": {"type": "string", "minLength": 1, "maxLength": 500, "pattern": "^[^\\u0000]*\\S[^\\u0000]*$"},
+        "deadline": {"type": "integer", "minimum": 1, "maximum": 8640000000000000},
+        "policy": {"$ref": "#/$defs/policy"},
+        "goal": {"$ref": "#/$defs/goal"}
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["action", "groupId", "proposalId", "operationId", "expectedRevision"],
+      "properties": {
+        "action": {"enum": ["cooperation_respond", "cooperation_cancel"]},
+        "groupId": {"$ref": "#/$defs/identifier"},
+        "proposalId": {"$ref": "#/$defs/identifier"},
+        "operationId": {"$ref": "#/$defs/identifier"},
+        "expectedRevision": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "decision": {"enum": ["accept", "decline"]}
+      },
+      "if": {"properties": {"action": {"const": "cooperation_respond"}}},
+      "then": {"required": ["decision"]},
+      "else": {"not": {"required": ["decision"]}},
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "goal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "name", "amount"],
+          "properties": {
+            "kind": {"const": "resource"},
+            "name": {"type": "string", "minLength": 1, "maxLength": 50, "pattern": "^[^\\u0000]*\\S[^\\u0000]*$"},
+            "amount": {"type": "integer", "minimum": 1, "maximum": 1000000}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "totalCost", "minParticipants", "maxParticipants"],
+          "properties": {
+            "kind": {"const": "activity"},
+            "totalCost": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+            "minParticipants": {"type": "integer", "minimum": 2, "maximum": 200},
+            "maxParticipants": {"type": "integer", "minimum": 2, "maximum": 200}
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "identifier": {"type": "string", "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"},
+    "policy": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["proposer_plus_one", "owner_only", "owner_plus", "proportion", "all"]},
+        "value": {"type": "integer", "minimum": 1, "maximum": 199}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"enum": ["owner_plus", "proportion"]}}},
+          "then": {"required": ["value"]},
+          "else": {"not": {"required": ["value"]}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "proportion"}}},
+          "then": {"properties": {"value": {"maximum": 100}}}
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

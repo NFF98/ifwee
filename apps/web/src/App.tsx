@@ -21,6 +21,7 @@ function Frame({children}:{children:React.ReactNode}){
 }
 export function App(){
   const [session,setSession]=useState<Session|null>(null);
+  const [recovering,setRecovering]=useState(false);
   const [initializing,setInitializing]=useState(Boolean(backend));
   const [inviteToken,setInviteToken]=useState(takeInvite);
   const [notice,setNotice]=useState('');
@@ -34,16 +35,20 @@ export function App(){
   },[]);
   useEffect(()=>{
     if(!backend)return;
-    const {data:{subscription}}=backend.auth.onAuthStateChange((_event,s)=>{setSession(s);setInitializing(false);});
+    const {data:{subscription}}=backend.auth.onAuthStateChange((event,s)=>{
+      if(event==='PASSWORD_RECOVERY')setRecovering(true);
+      if(event==='SIGNED_OUT')setRecovering(false);
+      setSession(s);setInitializing(false);
+    });
     return()=>subscription.unsubscribe();
   },[]);
   const clearInvite=()=>{sessionStorage.removeItem('ifwee-invite');setInviteToken('');};
   if(!backend)return <Frame><section className="panel hero"><span className="eyebrow">SPRINT 1 · 測試環境</span><h1>IFWEE 尚未連接後端</h1><p>登入、建立群組與邀請需要 IFWEE 專用 Supabase 設定。現在沒有資料連線，不會建立假帳號或假群組。</p><p className="small">請由管理員配置專案 URL 與公開金鑰。</p></section></Frame>;
   if(initializing)return <Frame><p role="status">正在確認登入狀態…</p></Frame>;
-  return <Frame>{!online&&<p className="warning" role="status">目前離線，未完成的操作不算成功。</p>}{notice&&<p role="status" className="notice">{notice}</p>}{session?<Workspace key={session.user.id} session={session} token={inviteToken} clearInvite={clearInvite} online={online} notify={setNotice}/>:<Auth pending={Boolean(inviteToken)} online={online}/>}</Frame>;
+  return <Frame>{!online&&<p className="warning" role="status">目前離線，未完成的操作不算成功。</p>}{notice&&<p role="status" className="notice">{notice}</p>}{session&&recovering?<Recovery online={online} onDone={()=>{setRecovering(false);setNotice('密碼已更新。');}}/>:session?<Workspace key={session.user.id} session={session} token={inviteToken} clearInvite={clearInvite} online={online} notify={setNotice}/>:<Auth pending={Boolean(inviteToken)} online={online}/>}</Frame>;
 }
 function Auth({pending,online}:{pending:boolean;online:boolean}){
-  const [signup,setSignup]=useState(false);
+  const [mode,setMode]=useState<'login'|'signup'|'reset'>('login');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
   const [busy,setBusy]=useState(false);
@@ -51,12 +56,55 @@ function Auth({pending,online}:{pending:boolean;online:boolean}){
   async function submit(e:FormEvent){
     e.preventDefault();if(!backend||busy||!online)return;setBusy(true);setMessage('');
     try{
-      const res=signup?await backend.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:appHome()}}):await backend.auth.signInWithPassword({email:email.trim(),password});
+      if(mode==='reset'){
+        const res=await backend.auth.resetPasswordForEmail(email.trim(),{redirectTo:appHome()});
+        if(res.error)throw res.error;
+        setMessage('若此信箱有可復原的帳號，請查收密碼重設連結。');
+        return;
+      }
+      const res=mode==='signup'?await backend.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:appHome()}}):await backend.auth.signInWithPassword({email:email.trim(),password});
       if(res.error)throw res.error;
-      if(signup&&!res.data.session)setMessage('若註冊成功，請依電子郵件指示驗證後登入。');
+      if(mode==='signup'&&!res.data.session)setMessage('若註冊成功，請依電子郵件指示驗證後登入。');
     }catch(err){setMessage(readableError(err));}finally{setBusy(false);setPassword('');}
   }
-  return <section className="panel hero"><span className="eyebrow">真人之間的互動</span><h1>{signup?'建立 IFWEE 帳號':'歡迎回來'}</h1><p>{pending?'你收到朋友的群組邀請，登入後可以查看並自行決定是否加入。':'先登入，和朋友建立自己的群組。'}</p><form onSubmit={submit}><label htmlFor="email">電子郵件</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/><label htmlFor="password">密碼（至少 8 個字元）</label><input id="password" type="password" autoComplete={signup?'new-password':'current-password'} required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={busy||!online}>{busy?'處理中…':signup?'建立帳號':'登入'}</button></form>{message&&<p className="notice" role="status">{message}</p>}<button className="text-button" onClick={()=>{setSignup(!signup);setMessage('');}} disabled={busy}>{signup?'已有帳號？登入':'沒有帳號？建立帳號'}</button></section>;
+  function choose(next:typeof mode){setMode(next);setPassword('');setMessage('');}
+  const heading={login:'歡迎回來',signup:'建立 IFWEE 帳號',reset:'找回帳號'}[mode];
+  const submitLabel={login:'登入',signup:'建立帳號',reset:'寄送重設連結'}[mode];
+  return <section className="panel hero"><span className="eyebrow">真人之間的互動</span><h1>{heading}</h1><p>{mode==='reset'?'輸入註冊時使用的信箱。':pending?'你收到朋友的群組邀請，登入後可以查看並自行決定是否加入。':'先登入，和朋友建立自己的群組。'}</p>
+   <form onSubmit={submit}>
+    <label htmlFor="email">電子郵件</label><input id="email" type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/>
+    {mode!=='reset'&&<><label htmlFor="password">密碼（至少 8 個字元）</label><input id="password" type="password" autoComplete={mode==='signup'?'new-password':'current-password'} required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></>}
+    <button disabled={busy||!online}>{busy?'處理中…':submitLabel}</button>
+   </form>
+   {message&&<p className="notice" role="status">{message}</p>}
+   {mode==='login'?<>
+    <button className="text-button" onClick={()=>choose('signup')} disabled={busy}>沒有帳號？建立帳號</button>
+    <button className="text-button" onClick={()=>choose('reset')} disabled={busy}>忘記密碼</button>
+   </>:<button className="text-button" onClick={()=>choose('login')} disabled={busy}>返回登入</button>}
+  </section>;
+}
+function Recovery({online,onDone}:{online:boolean;onDone:()=>void}){
+  const [password,setPassword]=useState('');
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  async function run(cancel:boolean){
+    if(!backend||!online||busy)return;
+    setBusy(true);setError('');
+    try{
+      const result=cancel?await backend.auth.signOut({scope:'local'}):await backend.auth.updateUser({password});
+      if(result.error)throw result.error;
+      if(!cancel)onDone();
+    }catch(error){setError(readableError(error));}
+    finally{setBusy(false);}
+  }
+  return <section className="panel hero"><h1>設定新密碼</h1><form onSubmit={e=>{e.preventDefault();void run(false);}}>
+   <label htmlFor="new-password">新密碼（至少 8 個字元）</label>
+   <input id="new-password" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}/>
+   <button disabled={busy||!online}>儲存新密碼</button>
+  </form>
+  <button className="text-button" disabled={busy||!online} onClick={()=>void run(true)}>取消並返回登入</button>
+  {error&&<p className="warning" role="alert">{error}</p>}
+  </section>;
 }
 function Workspace({session,token,clearInvite,online,notify}:{session:Session;token:string;clearInvite:()=>void;online:boolean;notify:(m:string)=>void}){
   const [groups,setGroups]=useState<Group[]>([]);

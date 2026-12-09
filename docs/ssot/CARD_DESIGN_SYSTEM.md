@@ -1,4 +1,6 @@
 # IFWEE Dynamic Card Generation Engine v0.1 — CARD DESIGN SYSTEM
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 狀態：Founder 同意優先完善生成引擎；本版為工程候選，未經真人 UX 驗收。不是羽球/運動/省錢專用 UI。所有資料與操作仍由已驗證 DSL、權威投影及本人授權決定；卡片不是第二套業務 Runtime。
 
 ## 1. 固定規範、動態內容

@@ -1,4 +1,6 @@
 # Card Factory v0.2 — 第一條有品質閘門的生產線（工程候選）
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 本文件落實 ENGINEERING_EXECUTION、EXPERIENCE_COMPILER、ADAPTIVE_FUNCTION_ENGINE、EXPERIENCE_QUALITY_GATE。不是新技術方向。US-08/09/10、AC-18/20/21/22/23 部分工程證據；正式 AC 未完成。禁止單卡特製程式。AI_FACTORY 既定低成本批次方向不改。
 ## 可執行入口及交付
 packages/batch-factory/card-factory.ts：reviewCandidate（JSON DSL + graph 語意與獨立測試；needs_review，不發布）→ loadApprovedRegistry（可信宿主供給已授權 reviewer 的 hash-bound records）→ planProduction（既有功能精確 metricKey/unit/output set/禁止結果/slot 匹配，候選兩路 RRF；多解不自選；未知送批次）→ prepareInstance（具來源的 slots + 新 deadline，hash 綁 actor/group/spec/slots/deadline，needs_instance_review）→ createApprovedInstance（可信宿主供給發起人本次確認，無自動 join）→ graph runtime → compileExperience（2 個以上有限布局候選、語意與事件閘門、官方 A2UI v0.9.1）→ graphCommandFromAction（權威宿主 meta；拒絕 actor/任意事件）。

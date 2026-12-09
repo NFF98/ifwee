@@ -1,5 +1,10 @@
 # IFWEE API 契約 V0.3
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 舊API保持相容直至遷移，合作輪次、求解、承諾與履行走統一權威Runtime；實作同步schema/migration/測試。
+
+
 狀態：HTTP 邏輯契約，正式 handler 尚未建立。HTTPS JSON；Bearer 登入 token；actor 由服務驗證 token 推得，不接受 body 內的 userId 作身分。錯誤不得透露其他群組/私密條件。
 
 | 方法／路徑（規劃） | 輸入 | 成功 |
@@ -38,3 +43,12 @@ POST /functions/v1/ifwee-runtime 以 action=catalog/create/get/command 對應邏
 ### 型別化群組功能
 
 同一 Edge 提供 `typed_catalog(groupId)`、`typed_create(groupId,instanceId,hash,owners,deadline,confirmed)`、`typed_get(instanceId)`、`typed_command(instanceId,command)`。命令含 `portId`、`operationId`、`expectedRevision`，以及 `value` 與明確的 `consentToGroupResult`，或 `withdrawSharing: true`。公開請求不得提供 actor、群組上下文或權威狀態。`typed_get` 回本人可編輯欄位及經核准的 A2UI。命令及重放回版本回執；並行修改 409 後重新讀取快照。私密原值、其他成員的欄位分配和內部來源不進共同投影。
+
+### Graph 確認與客製候選
+
+Phase B.1 採用既有 `graph_start(groupId,sessionId,intent)`。瀏覽器只送本人核對的型別化需求。若會話為 `needs_batch` 且可由有效來源客製，會話回應可附 `customization`，包含依 Graph 候選契約驗證的 `candidate`、`candidateHash`、`sourceHash`。同一回應的 `preview` 維持空值。客製規格可下載供獨立審查。權威建立仍需有效 Registry 授權、已完成的確認會話及預覽雜湊。格式、資料庫與原有批次送審介面不變。
+## V1.5 Alpha 合作交易
+
+共用 `ifwee-runtime` 身分邊界。提議請求使用 [合作提議命令 Schema](../../schemas/cooperation-proposal-command.schema.json)。`cooperation_propose` 鎖定目標、建立政策及截止，`cooperation_list` 只回群組安全摘要與本人的允許操作，`cooperation_respond` 接受本人同意或拒絕，`cooperation_cancel` 接受有權限者取消。建立同意及撤回與方案承諾分開。
+
+合作成立後，`cooperation_round_get` 以群組及輪次識別碼讀取本人的條件、合法方案及履行進度。`cooperation_round_input` 支援 `private`、`share`、`withdraw`，核對本人的私密資料版本，只有共享與撤回更新群組版本。`cooperation_round_select`、`cooperation_round_confirm`、`cooperation_round_refuse`、`cooperation_round_fulfill` 要求目前方案摘要及群組版本。操作識別碼重送時核對本人與請求指紋。所有命令由宿主驗證使用者身分，不接受客戶端傳入操作者。

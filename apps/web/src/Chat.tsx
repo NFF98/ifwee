@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {backend,messageApi,readableError,type Message} from './backend';
 import {deriveChatDraft,type ChatDraft} from './chat-draft';
+import {CooperationProposals} from './CooperationProposals';
 import {FunctionCards} from './FunctionCards';
 import {GraphFactoryChat} from './GraphFactoryChat';
 import {TypedRuntimeChat} from './TypedRuntimeChat';
@@ -64,6 +65,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   const channel=client.channel('group:'+groupId,{config:{private:true}})
    .on('broadcast',{event:'message'},()=>void sync())
    .on('broadcast',{event:'function'},()=>{if(alive)setFunctionSignal(n=>n+1);})
+   .on('broadcast',{event:'cooperation'},()=>{if(alive)setFunctionSignal(n=>n+1);})
    .subscribe(status=>{
     if(!alive)return;
     setConnected(status==='SUBSCRIBED');
@@ -104,6 +106,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   {pending&&<div className="warning"><p>{pending.body}</p><small>{sending?'傳送中，尚未收到 ACK':sendError?'尚未確認送達：'+sendError:'待送／尚未收到 ACK'}</small><button disabled={!online||sending} onClick={()=>void transmit(pending)}>以相同識別碼重試</button></div>}
   <form className="inline" onSubmit={submit}><label className="sr-only" htmlFor="message-body">訊息</label><input id="message-body" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={4000} placeholder="輸入訊息"/><button disabled={!!pending||sending||!draft.trim()}>送出</button></form>
   <p className="small">成功存入伺服器不代表已讀。未送訊息暫存在本次登入的記憶體，重新整理或登出會清除。</p>
+  <CooperationProposals groupId={groupId} online={online} signal={functionSignal}/>
   {suggestion?.draft&&<div className="notice"><p>從聊天發現：{suggestion.draft.title}</p><button onClick={()=>{const m=messages.find(m=>m.id===suggestion.id);if(m)openSource(m);}}>預覽聊天衍生功能</button><button className="text-button" onClick={()=>setDismissed(suggestion.id)}>忽略</button></div>}
   <div className="section-head"><small>功能由聊天需求衍生</small><label><input className="intent-toggle" type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> 本地建議</label></div>
  </section><section className="panel function-page" hidden={page==='chat'} aria-label="功能頁面">

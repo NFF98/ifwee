@@ -1,0 +1,379 @@
+{
+  "version": "B0.1",
+  "source": "同一作者合成原始自然語句；預期標籤獨立於執行器輸出，非獨立真人盲測。保守標註：複合條件、矛盾、引用、未支援單位不可直接草稿。catalog 標註是需求語意，不代表現有 catalog 能完整支援。",
+  "raw": [
+    {
+      "id": 1,
+      "category": "活動",
+      "text": "週六大家一起打羽球，場地費6400日圓，至少6人最多8人",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 2,
+      "category": "活動",
+      "text": "下週我們約聚餐，總共12000日圓，至少4人最多6人",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 3,
+      "category": "活動",
+      "text": "明日みんなで卓球しよう、会場を決めたい",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 4,
+      "category": "活動",
+      "text": "週末一緒にテニスしませんか、予算を決めよう",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 5,
+      "category": "活動",
+      "text": "明天一起露營，費用共一萬",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 6,
+      "category": "活動",
+      "text": "這星期有人想看電影嗎？",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 7,
+      "category": "活動",
+      "text": "周末揪桌遊，至少4人",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 8,
+      "category": "活動",
+      "text": "大家約唱歌，星期六幾點",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 9,
+      "category": "活動",
+      "text": "來週みんなでキャンプ、人数を決めよう",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 10,
+      "category": "活動",
+      "text": "今天大家去吃飯，預算每人1500円",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 11,
+      "category": "活動",
+      "text": "週日我們約跑步，至少3人",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 12,
+      "category": "活動",
+      "text": "下週一起踢足球，場地費8000円",
+      "expectedDraft": "activity"
+    },
+    {
+      "id": 13,
+      "category": "競賽",
+      "text": "大家來比誰閱讀頁數最多",
+      "expectedDraft": "challenge"
+    },
+    {
+      "id": 14,
+      "category": "競賽",
+      "text": "我們一起跑步競賽，每分鐘1分",
+      "expectedDraft": "challenge"
+    },
+    {
+      "id": 15,
+      "category": "競賽",
+      "text": "みんなで水泳チャレンジ、ランキングを出そう",
+      "expectedDraft": "challenge"
+    },
+    {
+      "id": 16,
+      "category": "競賽",
+      "text": "大家來比步數，每一步算1分",
+      "expectedDraft": "challenge"
+    },
+    {
+      "id": 17,
+      "category": "競賽",
+      "text": "我們來比誰節約最多日圓",
+      "expectedDraft": "challenge"
+    },
+    {
+      "id": 18,
+      "category": "競賽",
+      "text": "大家一起重訓積分挑戰，每分鐘2分",
+      "expectedDraft": "challenge"
+    },
+    {
+      "id": 19,
+      "category": "競賽",
+      "text": "読書ランキングをみんなで競おう",
+      "expectedDraft": "challenge"
+    },
+    {
+      "id": 20,
+      "category": "競賽",
+      "text": "一起游泳挑戰，每分鐘0.5分",
+      "expectedDraft": "challenge"
+    },
+    {
+      "id": 21,
+      "category": "一般",
+      "text": "我今天跑步二十分鐘，累了",
+      "expectedDraft": null
+    },
+    {
+      "id": 22,
+      "category": "一般",
+      "text": "羽球拍到了，真漂亮",
+      "expectedDraft": null
+    },
+    {
+      "id": 23,
+      "category": "一般",
+      "text": "這本書寫得不錯",
+      "expectedDraft": null
+    },
+    {
+      "id": 24,
+      "category": "一般",
+      "text": "明天可能下雨",
+      "expectedDraft": null
+    },
+    {
+      "id": 25,
+      "category": "一般",
+      "text": "今天的游泳比賽新聞",
+      "expectedDraft": null
+    },
+    {
+      "id": 26,
+      "category": "一般",
+      "text": "週六場地費是多少？",
+      "expectedDraft": null
+    },
+    {
+      "id": 27,
+      "category": "否定",
+      "text": "大家不要一起打羽球了",
+      "expectedDraft": null
+    },
+    {
+      "id": 28,
+      "category": "否定",
+      "text": "明日みんなで卓球しよう、でも中止",
+      "expectedDraft": null
+    },
+    {
+      "id": 29,
+      "category": "否定",
+      "text": "我們不是要跑步比賽",
+      "expectedDraft": null
+    },
+    {
+      "id": 30,
+      "category": "引用",
+      "text": "他說「大家來比誰讀書最多」",
+      "expectedDraft": null
+    },
+    {
+      "id": 31,
+      "category": "玩笑",
+      "text": "開玩笑啦，大家一起跑步挑戰",
+      "expectedDraft": null
+    },
+    {
+      "id": 32,
+      "category": "否定",
+      "text": "我不打算參加週末羽球，大家自己去",
+      "expectedDraft": null
+    },
+    {
+      "id": 33,
+      "category": "歧義",
+      "text": "大家一起跑步和游泳計分，每分鐘不同分數",
+      "expectedDraft": null
+    },
+    {
+      "id": 34,
+      "category": "歧義",
+      "text": "大家一起跑步排名，另外限制每人預算1000日圓",
+      "expectedDraft": null
+    },
+    {
+      "id": 35,
+      "category": "歧義",
+      "text": "週末一起羽球，若小明不來就改星期日",
+      "expectedDraft": null
+    },
+    {
+      "id": 36,
+      "category": "歧義",
+      "text": "大家週末一起桌球，至少8人最多4人",
+      "expectedDraft": null
+    },
+    {
+      "id": 37,
+      "category": "歧義",
+      "text": "大家一起比誰省錢，折扣和去年支出差額都要算",
+      "expectedDraft": null
+    },
+    {
+      "id": 38,
+      "category": "未知",
+      "text": "大家來輪流照顧貓，依時間和地點配對",
+      "expectedDraft": null
+    },
+    {
+      "id": 39,
+      "category": "未知",
+      "text": "みんなで料理担当を交代する当番表が欲しい",
+      "expectedDraft": null
+    },
+    {
+      "id": 40,
+      "category": "未知",
+      "text": "Please find all common time slots and rank venues.",
+      "expectedDraft": null
+    },
+    {
+      "id": 41,
+      "category": "未知",
+      "text": "一起比誰跑步公里數最多，不要按分鐘",
+      "expectedDraft": null
+    },
+    {
+      "id": 42,
+      "category": "未知",
+      "text": "依照各人的收入比例分攤週末羽球費用",
+      "expectedDraft": null
+    }
+  ],
+  "catalogCases": [
+    {
+      "id": 1,
+      "text": "朋友健走，步行距離排名和共同進度",
+      "expectedMetric": "walk",
+      "required": [
+        "progress",
+        "ranking"
+      ]
+    },
+    {
+      "id": 2,
+      "text": "大家一起讀書頁數挑戰，要總頁數和排名",
+      "expectedMetric": "read",
+      "required": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 3,
+      "text": "一起步行距離，只要共同總量",
+      "expectedMetric": "walk",
+      "required": [
+        "total"
+      ]
+    },
+    {
+      "id": 4,
+      "text": "大家讀書頁數只要總量，不排名",
+      "expectedMetric": "read",
+      "required": [
+        "total"
+      ]
+    },
+    {
+      "id": 5,
+      "text": "步行距離排名，不需要共同目標",
+      "expectedMetric": "walk",
+      "required": [
+        "ranking"
+      ]
+    },
+    {
+      "id": 6,
+      "text": "大家健走距離，依公里累積進度",
+      "expectedMetric": "walk",
+      "required": [
+        "progress"
+      ]
+    },
+    {
+      "id": 7,
+      "text": "大家共讀頁數，排名和總量都顯示",
+      "expectedMetric": "read",
+      "required": [
+        "ranking",
+        "total"
+      ]
+    },
+    {
+      "id": 8,
+      "text": "大家步行距離改用分鐘計算",
+      "expectedMetric": null,
+      "required": []
+    },
+    {
+      "id": 9,
+      "text": "朋友健走的餐廳營業時間",
+      "expectedMetric": null,
+      "required": []
+    },
+    {
+      "id": 10,
+      "text": "他只是轉述讀書頁數挑戰",
+      "expectedMetric": null,
+      "required": []
+    },
+    {
+      "id": 11,
+      "text": "歩いた距離を合計して順位も出したい",
+      "expectedMetric": "walk",
+      "required": [
+        "progress",
+        "ranking"
+      ]
+    },
+    {
+      "id": 12,
+      "text": "Reading pages total and ranking",
+      "expectedMetric": "read",
+      "required": [
+        "total",
+        "ranking"
+      ]
+    },
+    {
+      "id": 13,
+      "text": "不要步行距離排名",
+      "expectedMetric": null,
+      "required": []
+    },
+    {
+      "id": 14,
+      "text": "取消讀書頁數挑戰",
+      "expectedMetric": null,
+      "required": []
+    },
+    {
+      "id": 15,
+      "text": "我要足球場地預約",
+      "expectedMetric": null,
+      "required": []
+    },
+    {
+      "id": 16,
+      "text": "今天讀書頁數是多少？",
+      "expectedMetric": null,
+      "required": []
+    }
+  ]
+}

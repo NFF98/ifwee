@@ -1,0 +1,112 @@
+{
+  "node": "v22.23.5",
+  "os": "win32 10.0.26300 x64",
+  "cpu": "AMD Ryzen 5 PRO 4650U with Radeon Graphics",
+  "caseSha256": "a5e8b51b51b3c0ed2d0d1bdac90165c646f088daef422aafc078deb3c10718fb",
+  "warmupPerProfile": 10,
+  "mixedSamples": 300,
+  "mixedP95Ms": 15.451499999999896,
+  "mixed": [
+    {
+      "id": "2 人分工",
+      "count": 50,
+      "p50Ms": 0.2843000000000018,
+      "p95Ms": 0.4440000000000168,
+      "outcomes": {
+        "feasible": 50
+      }
+    },
+    {
+      "id": "6 人交換",
+      "count": 50,
+      "p50Ms": 0.32650000000001,
+      "p95Ms": 0.8526999999999987,
+      "outcomes": {
+        "feasible": 50
+      }
+    },
+    {
+      "id": "6 人時段無解",
+      "count": 50,
+      "p50Ms": 0.3024999999999807,
+      "p95Ms": 0.7730999999999995,
+      "outcomes": {
+        "bounded-infeasible": 50
+      }
+    },
+    {
+      "id": "12 人替代修復",
+      "count": 50,
+      "p50Ms": 0.21520000000003847,
+      "p95Ms": 0.36549999999999727,
+      "outcomes": {
+        "feasible": 50
+      }
+    },
+    {
+      "id": "12 人詢問",
+      "count": 50,
+      "p50Ms": 0.9534999999999627,
+      "p95Ms": 1.671699999999987,
+      "outcomes": {
+        "conditional/ask": 50
+      }
+    },
+    {
+      "id": "12 人截斷",
+      "count": 50,
+      "p50Ms": 13.559999999999945,
+      "p95Ms": 35.787700000000086,
+      "outcomes": {
+        "unknown": 50
+      }
+    }
+  ],
+  "stress": [
+    {
+      "id": "12 個未知",
+      "count": 30,
+      "p50Ms": 0.633199999999988,
+      "p95Ms": 1.011600000000044,
+      "outcomes": {
+        "conditional/ask": 30
+      }
+    },
+    {
+      "id": "12 人對稱替代",
+      "count": 30,
+      "p50Ms": 1.4032000000001972,
+      "p95Ms": 2.7078999999998814,
+      "outcomes": {
+        "feasible/feasible": 30
+      }
+    },
+    {
+      "id": "有限域無解",
+      "count": 30,
+      "p50Ms": 0.05719999999996617,
+      "p95Ms": 0.15459999999984575,
+      "outcomes": {
+        "bounded-infeasible/impossible": 30
+      }
+    },
+    {
+      "id": "工作額度耗盡",
+      "count": 30,
+      "p50Ms": 17.56140000000005,
+      "p95Ms": 30.272300000000087,
+      "outcomes": {
+        "unknown/unknown": 30
+      }
+    },
+    {
+      "id": "活動人數超限",
+      "count": 30,
+      "p50Ms": 0.0041999999998552084,
+      "p95Ms": 0.004699999999957072,
+      "outcomes": {
+        "invalid-input": 30
+      }
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 # IFWEE 使用者體驗 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> V1.5四圖及A14為現行產品體驗；不改已批准配色、字體、版面與元件風格，動態呈現必要問題及已驗證合作方案。
+
 ## 原則
 聊天是主畫面，功能不是 AI 插話。行動建議小而可忽略，只有使用者按下才建立共享卡片。自動推測不能變成承諾。不同功能有不同生命週期：競賽允許各自操作，不需要把每件事變成投票或共同確認。繁體中文自然短句，不用技術術語打擾使用者。
 

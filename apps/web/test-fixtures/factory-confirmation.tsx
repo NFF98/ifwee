@@ -3,19 +3,54 @@ import {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ProductionQuestionView} from '../src/ProductionQuestionView';
 import {SafeSurface} from '../src/SafeSurface';
-import {beginProduction,answerProduction,previewProduction,reviewCandidate,loadApprovedRegistry,createApprovedInstance,compileExperience,graphCommandFromAction,type ProductionSession} from '../../../packages/batch-factory/card-factory.ts';
+import {GraphFactoryChat} from '../src/GraphFactoryChat';
+import {graphApi,type GraphSession} from '../src/runtime-api';
+import {beginProduction,answerProduction,previewProduction,reviewCandidate,loadApprovedRegistry,createApprovedInstance,compileExperience,graphCommandFromAction,proposeGraphCustomization,type ProductionSession} from '../../../packages/batch-factory/card-factory.ts';
 import {readGraphProjection,executeGraph,type GraphInstance} from '../../../packages/social-function-runtime/graph.ts';
 import specs from '../../../fixtures/graph-v02/specs.json';
 import '../src/style.css';
 const id=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const a=id(1),b=id(2),g=id(3),i=id(4),ctx={actor:a,groupId:g,members:[a,b],now:Date.UTC(2026,0,1)};
 async function main(){
- const records=await Promise.all([100,500].map(async maxValue=>{
+ const refinement=new URLSearchParams(location.search).get('refinement');
+ const limits=refinement==='direct'?[100,200,300,400,500]:refinement?[100]:[100,500];
+ const records=await Promise.all(limits.map(async maxValue=>{
   const spec=structuredClone(specs.mixed);spec.metric.maxValue=maxValue;spec.version=maxValue;spec.title='共同健走目標';
   const review=await reviewCandidate({metricKey:'walk_distance',spec});
   return {candidate:review.candidate,approval:{hash:review.hash,reviewerId:a,approvedAt:1,scope:'global' as const}};
  }));
  const lib=await loadApprovedRegistry(records,{reviewers:[a],now:ctx.now});
+ if(refinement){
+  let current:ProductionSession|null=null;
+  async function present(sessionId:string,session:ProductionSession):Promise<GraphSession>{
+   const preview=session.status==='ready_for_review'?await previewProduction(session,lib,[],ctx):null;
+   const customization=session.status==='needs_batch'?await proposeGraphCustomization(session.request,lib):null;
+   return {sessionId,hash:session.hash,revision:session.revision,status:session.status,question:session.question,preview,...(customization?{customization}:{})};
+  }
+  graphApi.catalog=async()=>({instances:[],canSubmit:true,capabilities:lib.map(({candidate:{metricKey,spec},approval})=>({
+   hash:approval.hash,metricKey,title:spec.title,metricLabel:spec.metric.label,unit:spec.metric.unit,version:spec.version,results:spec.results,slots:spec.slots,maxValue:spec.metric.maxValue,
+  }))});
+  graphApi.memories=async()=>[];
+  graphApi.jobs=async()=>[];
+  graphApi.start=async(group,intent,sessionId)=>{
+   if(group!==g)throw Error('BAD_GROUP');
+   current=await beginProduction(intent,lib,[],ctx);
+   return present(sessionId,current);
+  };
+  graphApi.answer=async(sessionId,answer)=>{
+   if(!current)throw Error('NO_SESSION');
+   current=await answerProduction(current,answer,lib,[],ctx);
+   return present(sessionId,current);
+  };
+  const messages:Record<string,string>={
+   direct:'記錄步行距離，顯示共同目標、排名與總量',
+   custom:'步行距離只顯示排名，總量不要顯示',
+   batch:'步行距離的排名要等全員同意才公開',
+  };
+  const source={id:id(55),text:messages[refinement]??''};
+  createRoot(document.getElementById('root')!).render(<main className="shell"><GraphFactoryChat groupId={g} userId={a} online signal={0} source={source} onClose={()=>{}}/></main>);
+  return;
+ }
  const initial=await beginProduction({schemaVersion:'0.2',metricKey:'walk_distance',unit:'km',required:['progress','ranking','total'],forbidden:[],slots:{},deadline:null,unresolved:[]},lib,[],ctx);
  function Harness(){
   const [session,setSession]=useState<ProductionSession>(initial),[preview,setPreview]=useState<Awaited<ReturnType<typeof previewProduction>>|null>(null),[state,setState]=useState<GraphInstance|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
