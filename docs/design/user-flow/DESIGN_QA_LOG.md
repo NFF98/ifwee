@@ -194,6 +194,16 @@
 - 限制：配方及授權候選輸入已知；數學不會自己發明未知物理轉換或知道人有什麼資源。整數時數不是正式不重疊時槽模型；三方交換只是提案，不代表實際原子提交。8個合作積木為候選設計而非全部實作；本輪僅一般轉移和已知轉換。不能直接放寬個人限制或執行。檔案在本輪聊天沙盒，未提交repo。
 - 核心待證明：以需求反向搜尋缺少的前置資源類別 → 只詢問對結果有影響的本人 → 重新組合 → 驗證（含資源守恆、時間、權限、版本）→ 本人確認；優先以有限共享/交換/時間案例驗證真實使用成本。若資訊缺失回unknown，不用猜測。重用五大引擎，未知能力不假裝支援。市場、MOAT及募資仍未驗證。僅更新本log，正式SSOT/四圖/程式不改。
 
+## Q04-R12 — 正式研究：目標回歸、組合規劃及自適應詢問（OPEN）
+- Founder 要求直接研究至博士專業等級再回報。候選核心 Goal Regression × Combinatorial Planning × Adaptive Questioning × Feasibility Restoration，保留既有五大引擎及已批准的 Solo Founder 方向；非宣稱全新數學或博士審核。
+- 文獻：Monitoring the Execution of Partial-Order Plans via Regression https://ijcai.org/proceedings/2011/330 ; Human-centred feasibility restoration in practice https://link.springer.com/article/10.1007/s10601-023-09344-5 ; Counterfactual explanation through constraint relaxation https://cora.ucc.ie/items/80af6e2d-83d6-4eff-ae14-e513a1982d39 ; Optimal Decision Tree and Adaptive Submodular Ranking with Noisy Outcomes https://www.jmlr.org/beta/papers/v25/23-1484.html ; Cooperative games with overlapping coalitions https://www.sciencedirect.com/science/article/pii/S0004370219300219 。未實作所有文獻算法；不假定自適應次模性或合作博弈穩定性。
+- 新探針 finite grounded STRIPS，正向狀態 s，action pre/add/delete，add/delete互斥；未知初始事實 U 不可被action增刪。目標 G 為正事實合取。有效回歸 R=(G\add)∪pre，delete∩G=∅ 且 add∩G非空；BFS 在回歸目標集合搜尋最短證據。R⊆K∪U 時產生所需未知事實集合 R\K，保留其最短 witness；集合包含極小候選只用於存在性詢問，非全域最短方案。任意世界 W⊆U，可行 iff 存在已完成搜尋的證據需求⊆W（限給定步數及有限動作域；狀態截斷不得證明無解）。按歸納法前置條件與不刪除必要目標保證 replay；正向 BFS oracle 對照。完整模型不代表現實完備。
+- 自適應詢問：yes/no 事實集合 Y,N；若任一候選需求⊆Y 則有解；所有候選與N相交則限域無解；否則 V(Y,N)=1+min_q max(V(Y∪{q},N),V(Y,N∪{q}))。等成本二元回答、獨立初始可能世界、存在性任務；精確最壞詢問數最小化，非期望最優、不是總人類成本。拒答/未回覆正式產品應為UNKNOWN，不當成NO；探針只測二元完整世界。未知資源不是實際承諾，最終需本人同版確認。
+- 實際 Python 執行：12固定案例56世界，500 seeded隨機模型7464世界，3個結構化壓力模型1344世界；所有可行性及最短步數與正向BFS一致，所有可行 witness 重播通過。固定12例另以完整世界標籤樹枚舉核對minimax；狀態上限截斷正確標不完整。500隨機模型中103非恆定模型1728世界，詢問2246 vs 全問7512，減70.1%；6/8/10未知壓力例222/384、1050/2048、4686/10240，減42.2/48.7/54.2%，最壞6/8/10。p95 0.083865ms、median0.0156495ms 為小型隨機回歸搜尋本機耗時，不含決策樹、網路/裝置；API=0。合成資料與oracle同作者，非市場或第三方盲測。
+- 證據：聊天沙盒 ifwee_regression_probe.py SHA256 0316bfe6f4f8396701faedc4a9a23a8dc2edf7f0683c519bc7ee61c005a326e；ifwee_regression_results.json SHA256 8dfbf16f8b279c1b0153cb8a8f302facab934585cd88abe21620b94c1862e5b7。未提交repo。
+- 主要反例：同一時間token不能用兩次；循環配方無初始資源不能自生；action刪除必要目標不可誤判；缺本人意願不產生已確認解；步數上限只能稱bounded no-plan；state cap未知。規模最壞回歸2^|facts|，詢問狀態3^|U|，不能宣稱通用線性或快速；2–12人不等於未知數≤12，須另設事實/候選/時間/記憶體限制。
+- 下一核心設計：將已審核合作積木表達成typed precondition/effect、資源及時段守恆、授權範圍；目標/條件由本人選擇或確認；需求反推缺失事實，針對缺口發問；可行候選及差距解釋經隱私投影、獨立證據重播、同版確認。不能從無資料發現未知物理規則，不能自動放寬硬限制；必要的未知語意/新積木由人工審核（可選batch AI，不依賴）。本探針未實作完整MUS/MCS、多維公平、真實排程、隱私推論防護、UI/DB。技術有限域GO；產品與市場證據仍未驗證。只更新本log；正式SSOT、四圖、既有引擎/程式不變。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
