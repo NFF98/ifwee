@@ -27,9 +27,10 @@ flowchart TD
     Candidate --> Library[M07 版本化能力庫<br/>SHARE / SWAP / SPLIT / MERGE<br/>SUBSTITUTE / RESCHEDULE / DELEGATE]
     Library --> Math[M06 同一數學規劃器／Gap／詢問]
     Math --> Status{本輪數學結果}
-    Status -->|有條件可行| Question[只問必要且可詢問的本人]
+    Status -->|有條件可行且可詢問| Question[只問必要且可詢問的本人]
     Question -->|Yes／No| Collect
     Question -->|拒答／沉默| Wait[保留未知，可離開]
+    Status -->|有條件可行但不可詢問| Wait
     Status -->|限域無解| Gap[顯示差距及已核准替代選項]
     Status -->|未知／超限| Wait
     Gap -->|本人新增或修改條件| Collect
