@@ -204,6 +204,13 @@
 - 主要反例：同一時間token不能用兩次；循環配方無初始資源不能自生；action刪除必要目標不可誤判；缺本人意願不產生已確認解；步數上限只能稱bounded no-plan；state cap未知。規模最壞回歸2^|facts|，詢問狀態3^|U|，不能宣稱通用線性或快速；2–12人不等於未知數≤12，須另設事實/候選/時間/記憶體限制。
 - 下一核心設計：將已審核合作積木表達成typed precondition/effect、資源及時段守恆、授權範圍；目標/條件由本人選擇或確認；需求反推缺失事實，針對缺口發問；可行候選及差距解釋經隱私投影、獨立證據重播、同版確認。不能從無資料發現未知物理規則，不能自動放寬硬限制；必要的未知語意/新積木由人工審核（可選batch AI，不依賴）。本探針未實作完整MUS/MCS、多維公平、真實排程、隱私推論防護、UI/DB。技術有限域GO；產品與市場證據仍未驗證。只更新本log；正式SSOT、四圖、既有引擎/程式不變。
 
+## Q04-R13 — 七大合作能力追蹤及 Founder 驗收（OPEN）
+- Founder 要求每種能力明確交代實作、測試、可重現、可審查及可操作方式，不以整體96分代替逐項驗收。
+- 審查 PR #35 固定版本 c4b718d96018001bd2e7cb96490bff38ba889d5f：底層只有三種公開操作 kind（transfer、convert、reserve），非七個獨立引擎。SHARE（容量/已知時段）、SWAP（已知交換邊的循環）、SPLIT（已提供分割量）、MERGE（已提供相容資源）、SUBSTITUTE（已提供替代選項及修復成本）為有限數學能力 PASS；RESCHEDULE（已知時段互斥與相鄰交接，無自動候選改期生成）及 DELEGATE（已知分工、人力、前置依賴及本人意願，無自主技能/責任匹配）為 PARTIAL。七項均未完成正式產品整合/真人UAT，不宣稱7/7。
+- 對照測試：tests/support/cooperation-cases.mjs 的 transport-capacity、three-party-exchange、venue-and-materials、replacement-outlet、room-handover、care-coverage、creative-pipeline；tests/unit/cooperation-domain.test.mjs 的「三方交換逐步組合」、「重疊時段不能重複佔用」、「通用轉移累計同時扣帳，組合拆分後合併且每個提議只可使用一次」、「修復需要分析意願」；cooperation-discovery.test.mjs 12個凍結案例及相鄰反例；cooperation-gap.test.mjs 128修復模型及8反事實。
+- PR #36 研究UI獨立分支 research/mci-ui-playground，head 30c564187cc11fc8ffbd69e027e64593190ff571；CI 48266621488 已實際查詢 bootstrap/postgres-rls success、Pages skipped，bootstrap日誌175/175 unit、50 Chromium passed（含新增2項研究UI測試）。PR #36直接呼叫domain.ts之 discoverCooperation/explainCooperation；12案例不是7能力逐項UAT，拆分後合併仍主要是單元測試。無本輪獨立重跑、無真人/真機驗證。
+- 下一候選改進：Founder Capability Dashboard，七項逐一顯示目前能力、可測輸入/預期輸出、成功與失敗對照、實際執行結果、版本及證據連結；另明列未實作能力。不以英文資源ID/JSON要求Founder理解。尚未批准正式產品方案。只更新本log，不改正式SSOT、四圖、既有引擎、不合併或部署。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
