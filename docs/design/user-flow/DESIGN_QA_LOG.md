@@ -181,6 +181,12 @@
 - 本輪獨立 Python 小例實際枚舉3! = 6種分配：A持相機要帳篷、B持投影機要相機、C持帳篷要投影機；假設三人均願意在取得所需品的前提下交換且物品可交換。沒有任何雙人交換同時滿足雙方，唯一全滿足分配 A得帳篷/B得相機/C得投影機（3人環交換）。這是合成例，只證明有限已知意願下可生成未預寫的組合，不是實物交付或通用引擎驗證。
 - MVP候選：重用現有條件引擎/五大引擎，以TypeScript有限圖搜尋及原語組合，先測交換、共享、排程；未知物品能力及條件要由本人或經審核字典提供，不可從無資料推知；無解只限已知域，超限回unknown。初期可用結構化輸入完全無AI；自然語言任意理解仍不保證。既有正式SSOT、四圖、程式不改，未批准。
 
+## Q04-R10 — Mathematical Cooperation Discovery：有限資源分配探針（OPEN）
+- Founder 要求繼續無生成式AI的數學合作機會發掘。候選方向 Graph Matching → Combinatorial Planning → Constraint Optimization，利用人已確認需求、資源、條件生成合作候選，而非預寫完整方案。參考 TTC https://www.sciencedirect.com/science/article/abs/pii/S0304406824000466 、domain-independent planning https://www.cambridge.org/core/journals/knowledge-engineering-review/article/planning-in-bdi-agents-a-survey-of-the-integration-of-planning-algorithms-and-agent-reasoning/66B76DBDC23B31C14D378C020FF37831 、constraint optimization https://developers.google.com/optimization/cp 。數學已存在，產品差異化未驗證。
+- 本輪實際本機 Python 沙盒：通用單位容量二分圖分配（每資源最多滿足一需求，邊代表已知允許/相容，不是已取得實際授權）。bitmask DP 先最大化滿足需求數，再最小化已分配項與基準方案不同的數量（不是最少人類成本，未分配項不算修改）；不給完整候選組合。以另一實作笛卡兒積暴力枚舉 oracle 對照。7/7手工合成例：三方交換0→3/3、家庭分工2→3/3、器材1→3/3、技能2→3/3、無授權邊1/2、已可行2/2零修改、重複占用1/2。500 seeded隨機案例500/500目標值與oracle一致，232可行，其中148由原始分配不滿足轉為可行。p95 0.118112ms（隨機1–5資源/需求），12x12稠密例192.753ms/28672 DP狀態；超過12回unknown；API=0。性能非手機或正式服務，無真人授權/隱私/自然語言/外部執行測試。所有案例同作者，非獨立盲測。
+- 證據聊天沙盒（未提交 repo）：ifwee_opportunity_probe.py SHA256 037086af9fe4cd65deb5f5d21558f96543e20e80f57e3022069f8021d2a18812；ifwee_opportunity_results.json SHA256 b3f88346d62f086a8d660eabfe2b849ea0653e8302437f464e99c42a09346754。
+- 重要範圍：本次只有單位容量匹配，不是通用多步規劃、交換的原子交易或自動產生相容關係；需要群體全部必要需求成立、本人確認同版本才可執行，部分匹配只表示缺口。下一研究：以可審核操作原語（分享/拆分/交換/改期/替代）生成多步候選，檢查資源守恆、前置條件、時間、授權及失敗邊界；先有限2–12人、已知資源，之後驗證最少輸入與真人價值。五大引擎保留，僅更新本log；正式SSOT、四圖及程式不改。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
