@@ -81,6 +81,12 @@
 - 概念圖 02 Living Interaction Lifecycle：正常聊天 → 本地辨識或手動發起（WHEN）→ 確定需要的結果與工具（WHAT，必要時 discovery）→ 按影響/權限選擇交付方式（HOW）→ 發起者確認且受影響者本人授權、依政策批准（START）→ 已批准規格運行/條件等待/最少授權跨聊天室接力 → 完成、取消、到期或失效（END）→ 最少必要、授權的事件紀錄與可重用規格；不同工具按風險使用不同確認，不要求每張圖或表單投票。工具尚未批准、未知能力或不符授權時不啟動；聊天始終照常。跨聊天室接力須另驗證目標群組權限、接受條件、最少狀態投影、失效及避免重複執行；尚未證明支援。
 - 方向 APPROVED（Founder 同意三大差異化方向及五大中層引擎）；兩張概念圖及具體 WHAT/WHEN/HOW/START/END/DATA、群組政策、權限、交付範圍仍 OPEN。資料收費另題。待 Founder 確認後統一更新既有四張 M00–M08 整合設計圖（Sequence、Business Flow、Data Flow、實際 Screen Wireflow），不額外建立九張獨立圖。僅本 log 更新，不改四圖、正式 SSOT、V6/B.1 或程式。
 
+## Q04-R2 — Founder 更正：三大 Killer Functions 僅 Candidate #01；比較十個方向
+- 2026-12-09 Founder 明確更正：Q04-R1 對三大產品能力的 APPROVED 標記太早；Living Message × Conditional Promise × Social Relay 只是其中一個構想。須比較十個產品級方向後再決策。保留 Q04-R1 歷史；其產品批准標記由本條取代為 OPEN。五大引擎保留；未批准任何 Killer Function 為最終定位。
+- 候選（全部 OPEN，尚未驗證）：01 Executable Messenger（承諾/條件/接力）；02 Mutual Intent Network（雙方私下表達意願，僅互相符合才揭露）；03 Change Repair Network（生活安排變更後，找出受影響的已確認依賴並提出最低成本修復）；04 Human Search Network（一次發出需求，經同意的熟人能力及轉介網路找到願意幫忙的人）；05 Shared Resource OS（熟人共享稀缺實物及使用時段，避免重複占用）；06 Fair Burden Engine（多人責任及可用時間分配，受本人私下限制約束）；07 Agreement Diff（既有共同規則有變更時，只要求受影響者重確認變動部分）；08 One Update Many Worlds（同一份事實的不同授權視圖同步，減少重複回報而不外洩）；09 Shared Reality（圖片/平面圖中具名實物或位置成為共同可操作對象，標註/確認/任務；初版手動選區，不依賴 CV）；10 Social What-if（各人輸入不可公開的限制，比較可行方案及代價，未承諾不執行）。
+- 評估剛需/頻率、WOW、熟人網路移轉理由、競品重疊、累積 MOAT、單人七天可測 MVP、零即時雲端 AI；全部是產品假說，不是市場數據。初步優先比較 01/02/03；具體分數、順位及淘汰仍待 Founder 決策。重疊核對：Wabi https://play.google.com/store/apps/details?id=ai.wabi.android.app ; WhatsApp https://about.fb.com/news/2026/08/were-upgrading-your-whatsapp-group-chats/amp/ ; Howbout https://apps.apple.com/us/app/howbout-shared-calendar/id1477248221 ; Caring Village https://caringvillage.com/app/ ; Agreements https://apps.apple.com/jp/app/agreements/id6816173653 ; TrustUp https://trustup.org/app 。不宣稱任何候選已證實藍海。
+- 尚未驗證市場需求/留存、技術覆蓋、定價；資料收費獨立。只更新本 log，正式 SSOT、四圖、V6/B.1、程式不改。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
