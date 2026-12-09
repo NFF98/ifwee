@@ -14,7 +14,7 @@
     "build": "vite build --config apps/web/vite.config.ts",
     "preview": "vite preview --config apps/web/vite.config.ts",
     "typecheck": "tsc -p apps/web/tsconfig.json --noEmit && tsc -p tsconfig.runtime.json",
-    "lint": "eslint apps/web/src packages/social-function-runtime packages/a2ui-adapter packages/batch-factory",
+    "lint": "eslint apps/web/src packages/social-function-runtime packages/a2ui-adapter packages/batch-factory packages/cooperation-intelligence",
     "e2e": "playwright test",
     "batch:validate": "python scripts/validate-batch-schema.py"
   },
