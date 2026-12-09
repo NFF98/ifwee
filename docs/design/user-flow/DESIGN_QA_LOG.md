@@ -55,6 +55,18 @@
 - Q01-R1、Q03、Q03-R1 中固定過半或六人同意字樣今後僅為例子，統一修訂時全部替換為滿足可配置建立條件。不得寫死 50% 或每群必投票。
 - 狀態：彈性化方向已記錄；具體政策預設、角色、例外及技術契約 OPEN。暫不修改四張圖及正式 SSOT。
 
+## Q03-R2 — AI Requirement Discovery：以可操作結果發掘需求（待審）
+- 日期：2026-12-09。Founder 問題：如何把模糊群體 IDEA 轉成五大引擎的正確輸入，且少問、可重用、無即時雲端 AI？本輪為研究提案，非批准、非實作。Q01-R2 可配置建立政策適用；共同規格批准、個人加入及私人資料同意各自獨立。
+- 產品做法：不先問功能清單；先呈現 2–3 個有實質差異的「使用後會發生什麼」候選例子，允許多選、都不是、自訂、暫不回答。先確認希望達成的結果，接著只問會改變可執行方案、重要共同規則或權限的問題，最後以可操作預覽和反例確認。共同必要/個人必要/選配/反對/未知分開，不把沉默算同意。不強求所有人偏好相同。若候選庫缺失、所有候選被拒或語意未知，提供本人補充及同意去識別後的 Batch AI；等待期間聊天不阻塞，未取得規格不假裝成功。
+- 三個推演（未執行 UAT）：Group Diet：6 位意向成員中，A/B 想共同習慣打卡、C/D 想各自記錄運動、E 想鼓勵、F 不願公開私人明細；先問期望共同結果，再釐清共享僅為本人同意的完成狀態，個人明細可不提供。不得預設減重、體重、熱量或公開健康資料。這個複合 APP 尚未證明可執行。羽球：先區分找日期/湊人/費用條件；例如 8 人、場費6400日圓，若 7 人參加則約914.29日圓（整數分攤規則待確認），每人上限900且有人要求至少7人，8人可行但7人不可全數符合；個人條件由本人確認，日期與場地外部事實需證據。共讀：區分共同累積與競賽；例 30+20=50 頁，若只需共同合計則不顯示排名；現有 GraphIntent 單位 enum 沒有 page，count 的替代語意須正式確認/支援，不直接宣稱可用。另家庭分工可區分領取任務/輪值/提醒，缺已批准任務事件或外部提醒能力則標不支援。
+- 核對 PR #33 候選 fc007f058e8079c8a9050abfa2d03ea298234469：讀取指定 13 份 SSOT、refinement.md、graph-refinement.ts、card-factory.ts 及 typed-factory.ts 的相關段落。assessGraphRequest 的 task/output 無法把該英文 diet 句判為 action（靜態分析）；retrieveCapabilityTopics 只做有限檢索。GraphIntent 0.2 精確八欄 schemaVersion/metricKey/unit/required/forbidden/slots/deadline/unresolved；required 只能 total/ranking/progress，unit 只 m/km/min/yen/count/point；context 最多12人；不存在任意多人偏好/隱私欄位。chooseQuestion 已有分割有限候選、<=12 精確 minimax、較大集合單步上界；沒有新問題生成或真實人類成本校準。typed-factory 的 Signature(functionKey,inputs,outputs) 支援精確介面匹配及候選審核，不是任意 APP 組合。重用 existing planProduction/proposeGraphCustomization/chooseQuestion/compileExperience/Registry/Runtime/typed factory，不改它們。B.1 同作者合成測試與 1/3/3/3/3 確認輪數非真人證據。
+- 新增契約提案（不改現有 API）：DiscoveryRecord = policyVersion, sessionRevision, authorizedParticipants, requirement entries(id, outcome, scope, owner/role, necessity, value/status, visibility, provenance, confirmation), candidate refs, unresolved, approval refs。狀態 unknown/proposed/confirmed/rejected/conflicting；是否偏好與是否授權分開。服務端權威驗證成員資格及版本，私有資料不進公開知識。只將已確認、可編碼的子需求投影到原有 GraphIntent 或 typed Signature/inputs；每條需求對應 spec/action/projection/test，跨功能組合與安全投影需實際證明；不能映射就回 unsupported/needs_batch/clarify，不把個人必要功能降成選配或丟掉。
+- 數學補強：令 H 為有限候選的完整方案/可行偏好配置集合；問題及答案由已批准對比案例生成，對同一成員的互斥答案可形成現有 chooseQuestion 分割；多選/多成員/未知回答不可假裝互斥，需新外層更新狀態。群體候選先通過必要功能、禁止、授權、相容及資源硬約束，再比較實際參與者覆蓋、可選需求、成本，保留 Pareto 候選，由有權者選；不自行指定公平權重，不以多數抵銷私人 veto。必要個人限制只約束其本人/資料，群體可選不納入其參加但不能代其同意。若問答會影響可行性/授權/共同結果，應問受影響者，否則略過；現有 minimax 可重用於有限已知候選，未校準成本前不聲稱全域最佳。有限搜尋預算用盡為 unknown；新候選/問題來源未覆蓋的真意圖無保證。
+- 研究參考：Constructive Preference Elicitation (2017), https://www.frontiersin.org/journals/robotics-and-ai/articles/10.3389/frobt.2017.00071/full （以具體例子與評議形成偏好）；Boutilier et al. constraint-based utility elicitation (2006), https://www.sciencedirect.com/science/article/pii/S0004370206000245 （最壞後悔與少問）；Lu & Boutilier (2011), https://ijcai.org/proceedings/2011/58 （群體增量偏好）。僅借鑑，未移植或驗證；投票研究不等於個資同意。
+- MOAT 提案：在現有 Registry 旁存經審核的匿名 DiscoveryPattern（抽象目的、可能歧義、對比情境、問題/答案及分支、必要條件/能力 refs、反例、適用與失敗邊界、版本、批准及獨立驗收證據）。不保留私人聊天、群組或成員 ID、個人健康值或罕見可識別組合。未知 idea 由本人同意後 Batch AI 草擬 pattern 和候選；獨立審核/盲測批准才全域發布；下次本機檢索、重用問題及現有 engine，不用雲端；本次參與/私隱/規則仍重新確認。用陌生群組成功重用率、問答負擔、真實完成率、覆蓋與失敗率證明護城河。
+- 驗收提案（未執行）：第三方/真人先獨立密封各自必要/禁止/選配/期望輸出，再提交模糊 idea；測相同句不同群組、未知 topic、相互矛盾、拒答、少數私隱、不同政策/成員異動/版本、跨功能以及越界。對照固定問卷/直接生成/既有 B.1；比較必要需求召回、禁止/授權違反（測試集零容忍）、可執行真成功率（拒答/待審/不支援不算成功）、各人問題及操作數 p50/p95、時間、跨群重用與真裝置任務完成。獨立 oracle 逐條需求和行為反例，真人確認原意；任何目標數字/樣本量待 Founder 批准。
+- 待 Founder 決定：以結果對比而非功能問卷作為初始 UX；共同規則批准政策、個人必要 vs 群體必要的呈現、待批次的可接受體驗、測試門檻。狀態 OPEN；僅本紀錄更新，四圖、正式 SSOT、V6/B.1、五大引擎及 main 不變。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
