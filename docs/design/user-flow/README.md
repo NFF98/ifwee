@@ -1,36 +1,26 @@
-# IFWEE User Flow / UX 重設 — V0.1
+# IFWEE Product Module Design V0.2 — Founder Review
 
-狀態：Founder 審查用草案（未批准、未實作）。2026-12-09。
+2026-12-09｜前版全部 NG，已撤回。此版先定義完整產品模組，再逐一確認操作設計。不以單一聊天轉卡片流程代替整個產品。視覺 UI 70% 不細修；Founder 判定功能可用性近 0，不以 B.1 工程通過替代。
 
-## 背景與範圍
-Founder 親測 B.1 後評估：視覺 UI 約 70%，暫停細修；功能可用性接近 0，因使用流程不連貫。這是 Founder 的主觀產品評估，不是工程測試成功率。B.1 已部署至獨立測試環境；PR #33 的工程成果不代表產品驗收通過。
+## 產品命題
+LINE 的基本單位是聊天對象與訊息。IFWEE 的新提案是「人 × 共同可執行的事情」：可以正常聊天，也能先發起一件事、選擇人、一起操作、重用和改善功能。不強制建立永久好友或群組才開始一件事。後者是本次待審產品提案，不是已批准需求或實作。
 
-將重設拆成兩條主線：
-- Part 1：User Flow / Product UX（本資料夾）。
-- Part 2：Logic / Algorithm / Moat（暫不重設，沿用既有 SSOT 與工程候選作為參照）。
-
-產品暫定目標：把群組聊天中的需求轉成可執行的共享功能。聊天是入口，成員可以提交資訊並得到共同結果。保留普通聊天；不假定每種功能均須全員共識。
-
-## 審查順序
-| ID | 文件 | 要確認的問題 |
+## 審查入口
+| ID | 模組 | Founder 要決定的事 |
 |---|---|---|
-| UF-01 | [User Sequence Diagram](01-user-sequence.md) | 誰先做什麼，系統何時介入？ |
-| UF-02 | [Screen Transition Flow](02-screen-transition.md) | 每次操作後去哪個畫面？ |
-| UF-03 | [Data Flow Chart](03-data-flow.md) | 資料從哪裡來，到哪裡去？ |
-| UF-04 | [Use Case Flow Chart](04-use-case-flow.md) | 發起者與成員各自如何完成任務？ |
-| UF-05 | [Screen List & Review](05-screen-list-review.md) | 各畫面目的、主要動作及待決事項？ |
+| M00 | [產品架構與導航](00-product-architecture.md) | APP 首頁究竟是什麼？ |
+| M01 | [Registration / Identity](modules/01-registration.md) | 如何註冊、登入、受邀加入？ |
+| M02 | [Chat / People / Together](modules/02-chat.md) | 聊天看到什麼？選人、好友、群組如何不同於 LINE？ |
+| M03 | [AI Intent Understanding](modules/03-intent.md) | 如何表達、理解、修改意圖？ |
+| M04 | [Share](modules/04-share.md) | 分享人、事情、功能、結果有何不同？ |
+| M05 | [Enhancement](modules/05-enhancement.md) | 使用者如何改善、重用，形成累積價值？ |
+| M06 | [Function Creation & Execution](modules/06-function.md) | 如何把意圖做成可以真的多人操作的事情？ |
+| M07 | [Function Library / Discovery](modules/07-library.md) | 如何發現及找到可用的功能？ |
+| M08 | [Account / Safety / Recovery](modules/08-safety.md) | 隱私、退出、封鎖、斷線、錯誤如何處理？ |
 
-Mermaid 圖可在 GitHub Markdown 頁面查看；原始文字可修改。各圖描述期望流程，不是現有程式行為。
+M06、M07、M08 是為完整閉環新增的待審模組，不代表擴大已批准 MVP。M01–M05 按 Founder 指定順序。分享與改善不是強制步驟。每模組先確認功能、可見內容、入口出口與狀態，批准後才拆成四份詳細圖：user sequence、screen transition、data flow、use case flow。目前每份只有模組級初步流程圖，不是最終圖。
 
-## 設計原則
-- 不再調整 V6 視覺樣式；重點為操作連貫性。
-- 先理解，再補問必要資訊，再由本人確認建立。
-- 一般使用者不需要知道 Factory、Batch AI、Registry、Runtime、Typed 等術語。
-- 每個功能都說清楚要做什麼、要填什麼、會得到什麼。
-- 不自動上傳私人聊天、不替成員承諾、不執行未批准規格；保留既有安全規則。
-- 不修改既有正式 SSOT、Runtime、演算法、資料庫、部署或 PR #32/#33。正式規格仍以 main 的 docs/ssot 為準。
-- Founder 批准流程後，另提出對應 SSOT／DECISIONS、US／AC 更新及工程實作。
+## 變更與限制
+正式來源仍為 [BUSINESS](../../ssot/BUSINESS.md)、[REQUIREMENTS](../../ssot/REQUIREMENTS.md)、[AI_FACTORY](../../ssot/AI_FACTORY.md)、[ADAPTIVE_FUNCTION_ENGINE](../../ssot/ADAPTIVE_FUNCTION_ENGINE.md)、[SOCIAL_FUNCTION_RUNTIME](../../ssot/SOCIAL_FUNCTION_RUNTIME.md)。現有需求不含完整好友搜尋、媒體、公開群組；任何新增範圍須 Founder 決定。不得即時雲端 AI、自動送私人聊天、未經批准發布、代替他人同意。本次僅 Part 1 產品設計，不動 Part 2 演算法、不改 V6、B.1、正式 SSOT 或 DB。
 
-相關正式文件：[需求](../../ssot/REQUIREMENTS.md)、[驗收](../../ssot/ACCEPTANCE.md)、[Runtime](../../ssot/SOCIAL_FUNCTION_RUNTIME.md)、[Primitives](../../ssot/SOCIAL_FUNCTION_PRIMITIVES.md)。
-
-本版整理自前一輪 Founder 與 ChatGPT 的 UX 設計討論；補充的分支屬設計提案，尚未驗證。
+審查狀態：M00–M08 全部 DRAFT，未驗收。不得據此開始 coding。
