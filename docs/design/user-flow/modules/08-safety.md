@@ -13,18 +13,7 @@
 | 失敗與離線 | 顯示未送達、重連補回、版本衝突後本人重試 |
 | 隱私 | 說明公開及私密資料、不宣稱端對端加密、管理分享與同意 |
 
-```mermaid
-flowchart TD
- A[設定或操作失敗] --> B{類型}
- B -- 帳號或關係 --> C[確認身份與授權]
- C --> D[確認操作及回報結果]
- B -- 離線或衝突 --> E[顯示目前狀態]
- E --> F[重新連線取得權威資料]
- F --> G[本人選擇重試或取消]
- B -- 撤銷同意 --> H[確認範圍及影響]
- H --> D
- D --> I[返回原畫面或首頁]
- G --> I
-```
 
 不得以 UI 隱藏代替權限檢查。既有安全閘門不變。待決：帳號刪除及保留政策、通知範圍、被封鎖者可見性與跨模組返回路徑。
+
+整合圖：[Sequence](../diagrams/01-sequence-diagram.md) · [Business Flow](../diagrams/02-business-flow-diagram.md) · [Data Flow](../diagrams/03-data-flow-diagram.md) · [Screen Transition](../diagrams/04-screen-transition-diagram.md)。本模組不再附獨立流程圖。

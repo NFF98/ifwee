@@ -25,24 +25,9 @@
 | 先做事再找人 | 草稿可先描述目標，再選人／分享邀請；只有確認及授權後才建立共享實例 |
 | 陌生人 | 初期以可撤銷邀請為限；不新增公開搜尋、任意陌生訊息或大型公開社群 |
 
-```mermaid
-flowchart TD
- A[首頁或分享邀請] --> B{入口}
- B -- 聊天 --> C[選既有人或建立對話]
- C --> D[聊天畫面]
- D -- 普通訊息 --> D
- D -- 成員 --> E[成員與邀請]
- E --> D
- D -- 事情列 --> F[開啟既有事情 M06]
- D -- 手動發起或接受建議 --> G[表達需求 M03]
- B -- 先發起事情 --> G
- G --> H[確認規則與對象]
- H --> I[選人或邀請 M04]
- I --> J[確認建立 M06]
- J --> D
- F --> D
-```
 
 資料：訊息、授權關係、群組、邀請、功能實例引用、可見結果。聊天與功能狀態分離，未送達或未提交不得標成功。成員未加入前不得讀私人內容；邀請不代表承諾。
 
 Founder 待決：事情優先或聊天優先？好友是必需、選用或完全取消？臨時事情空間和永久群組的差異？功能事件是內嵌卡片或專屬區？第一版先選哪種 Together 入口？
+
+整合圖：[Sequence](../diagrams/01-sequence-diagram.md) · [Business Flow](../diagrams/02-business-flow-diagram.md) · [Data Flow](../diagrams/03-data-flow-diagram.md) · [Screen Transition](../diagrams/04-screen-transition-diagram.md)。本模組不再附獨立流程圖。

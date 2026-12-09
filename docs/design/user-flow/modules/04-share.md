@@ -11,21 +11,7 @@
 | 可重用玩法 | 已批准且允許分享的規則、版本及預覽 | 原群組聊天、成員、私人記錄或偏好 |
 | 結果摘要（提案） | 本人有權分享的最小結果 | 未同意的個資、其他人的私人條件 |
 
-```mermaid
-flowchart TD
- A[在聊天或事情或功能庫點分享] --> B[選擇分享對象與範圍]
- B --> C[顯示將分享內容及限制]
- C -- 取消 --> A
- C -- 確認 --> D[權限及去識別檢查]
- D -- 不允許 --> C
- D -- 允許 --> E[產生可分享連結或入口]
- E --> F[接收者開啟]
- F -- 未登入 --> G[註冊或登入 M01]
- G --> F
- F -- 已登入 --> H{分享類型}
- H -- 本次事情 --> I[本人確認加入]
- H -- 玩法 --> J[預覽後建立自己的實例 M06]
- H -- 結果 --> K[查看允許內容]
-```
 
 待決：分享選人／外部連結的位置、可撤銷性、是否允許結果外部分享。跨群組分享規則仍須正式授權；未批准的新玩法不能分享為可執行功能。
+
+整合圖：[Sequence](../diagrams/01-sequence-diagram.md) · [Business Flow](../diagrams/02-business-flow-diagram.md) · [Data Flow](../diagrams/03-data-flow-diagram.md) · [Screen Transition](../diagrams/04-screen-transition-diagram.md)。本模組不再附獨立流程圖。

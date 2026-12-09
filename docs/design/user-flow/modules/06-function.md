@@ -11,21 +11,7 @@
 | 結果 | 當前或最終結果、是否仍待資料 | 查看、繼續、完成或返回 |
 | 歷史 | 已完成／取消／過期及規則版本 | 查看、重用 M05 |
 
-```mermaid
-flowchart TD
- A[已批准功能預覽] --> B{發起者確認}
- B -- 否 --> X[返回意圖]
- B -- 是 --> C[建立共享實例]
- C --> D[成員自主開啟]
- D --> E{本人需要的操作}
- E -- 不參與 --> F[返回]
- E -- 參與或提交 --> G[驗證及權威執行]
- G -- 失敗 --> H[錯誤或更新後本人重試]
- H --> E
- G -- 成功 --> I[同步安全結果]
- I -- 尚可操作 --> E
- I -- 完成或截止 --> J[結果及歷史]
- J --> K[分享 M04 或改善 M05]
-```
 
 條件活動與競賽用同一架構，但不是同一操作流程：活動可能需本人確認方案；競賽各自記錄，不需全員同意每筆分數。待審候選不能建立。提交失敗或衝突需保留可理解的狀態，不假裝成功。
+
+整合圖：[Sequence](../diagrams/01-sequence-diagram.md) · [Business Flow](../diagrams/02-business-flow-diagram.md) · [Data Flow](../diagrams/03-data-flow-diagram.md) · [Screen Transition](../diagrams/04-screen-transition-diagram.md)。本模組不再附獨立流程圖。

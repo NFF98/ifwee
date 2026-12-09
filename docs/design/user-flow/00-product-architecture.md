@@ -9,24 +9,7 @@
 
 首頁候選：以「一起做的事」為首屏，顯示需要我操作、進行中、已完成；人與對話為第二入口。可不發文字訊息而直接建立功能；聊天也可隨時觸發。保留普通聊天。此資訊架構待 Founder 選定，不調整顏色或樣式。
 
-```mermaid
-flowchart TD
- A[首次開啟 M01] --> B[首頁 M00]
- A -- 受邀連結登入後 --> C[對話或事情空間 M02]
- B -- 找人或聊天 --> C
- B -- 發起一起做的事 --> D[表達需求 M03]
- B -- 找已批准玩法 --> E[功能庫 M07]
- C -- 普通訊息 --> C
- C -- 轉成一起做的事 --> D
- E --> D
- D -- 可執行且本人確認 --> F[建立及操作 M06]
- D -- 不支援或待審 --> G[申請及狀態 M05]
- G -- 已批准 --> D
- F --> C
- F -- 自願分享 --> H[Share M04]
- H --> A
- F -- 改善或再玩 --> G
- B -- 個人設定 --> I[Account M08]
-```
 
 注意：既有 MVP 以群組為底層授權邊界；「先事情後選人」可否映射到現有群組模型、臨時空間生命週期，由 Part 2／工程後續判定。不能因此宣稱已有陌生人搜尋、公開社群或新模型。首頁、入口命名、是否先選人均待 Founder 批准。
+
+整合圖：[Sequence](diagrams/01-sequence-diagram.md) · [Business Flow](diagrams/02-business-flow-diagram.md) · [Data Flow](diagrams/03-data-flow-diagram.md) · [Screen Transition](diagrams/04-screen-transition-diagram.md)。本模組不再附獨立流程圖。

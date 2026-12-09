@@ -12,19 +12,7 @@
 | 可執行 | 既有或合法客製功能的預覽 | 進入 M06 |
 | 待審或不支援 | 缺少什麼能力、申請狀態與替代方向 | 改需求、選現有功能、同意送審 M05 |
 
-```mermaid
-flowchart TD
- A[手動描述或接受本機建議] --> B[顯示理解摘要]
- B -- 修改 --> A
- B -- 取消 --> X[返回來源]
- B -- 確認方向 --> C{需求及能力是否清楚}
- C -- 缺必要資訊 --> D[補問]
- D --> B
- C -- 已批准可執行 --> E[預覽 M06]
- C -- 需新規格或不支援 --> F[清楚說明]
- F -- 同意送去識別需求 --> G[既有批次審查 M05]
- F -- 不同意 --> X
- G -- 已發布 --> B
-```
 
 資料邊界：普通聊天不自動送給模型。只有本人確認的去識別需求與允許的 schema 可走既有批次；模型不代替確認或批准。Part 2 再設計 AI、匹配、客製、最少確認算法。待決：摘要是否同屏、提示時機、可理解的等待及拒絕文案。
+
+整合圖：[Sequence](../diagrams/01-sequence-diagram.md) · [Business Flow](../diagrams/02-business-flow-diagram.md) · [Data Flow](../diagrams/03-data-flow-diagram.md) · [Screen Transition](../diagrams/04-screen-transition-diagram.md)。本模組不再附獨立流程圖。

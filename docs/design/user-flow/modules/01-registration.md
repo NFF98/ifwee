@@ -14,24 +14,9 @@
 | Join | 有效邀請與加入確認 | 加入或拒絕 |
 | Home | 自己的事情及對話 | 開始使用 |
 
-```mermaid
-flowchart TD
- A[開啟 APP 或受邀連結] --> B{已有登入}
- B -- 否 --> C{已有帳號}
- C -- 否 --> D[註冊及驗證]
- C -- 是 --> E[登入]
- D -- 成功 --> F[設定必要個人資料]
- D -- 失敗 --> D
- F --> G{有效邀請}
- E -- 成功 --> G
- E -- 失敗 --> E
- B -- 是 --> G
- G -- 有 --> H[本人確認加入]
- H --> I[對話或事情空間]
- G -- 無 --> J[首頁]
- H -- 拒絕 --> J
-```
 
 資料：Auth 身份、最小公開個人資料、待處理邀請；密碼不得進入聊天資料或日誌。失效邀請可回首頁、要求新連結；重複註冊引導登入或復原；驗證郵件或登入失敗有清楚錯誤及返回。
 
 驗收：新使用者從零註冊成功、驗證、登入、受邀加入、返回 APP；不是只用預設帳號。實際 Auth 方式、Email 驗證政策、Profile 欄位及畫面數待確認。
+
+整合圖：[Sequence](../diagrams/01-sequence-diagram.md) · [Business Flow](../diagrams/02-business-flow-diagram.md) · [Data Flow](../diagrams/03-data-flow-diagram.md) · [Screen Transition](../diagrams/04-screen-transition-diagram.md)。本模組不再附獨立流程圖。

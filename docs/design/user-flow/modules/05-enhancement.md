@@ -12,24 +12,7 @@
 | 我的申請 | 已送出、待審、失敗、發布 | 查看狀態、修正後重新申請 |
 | 偏好管理 | 已明確保存的偏好、用途及有效期限 | 本人同意保存、修改、撤銷 |
 
-```mermaid
-flowchart TD
- A[使用或完成一件事 M06] --> B{使用者選擇}
- B -- 不改善 --> C[正常返回]
- B -- 再玩一次 --> D[沿用已批准規則]
- B -- 改善 --> E[描述想修改之處]
- E --> F{只改允許參數}
- F -- 是 --> G[比較修改前後及預覽]
- F -- 否 --> H[本人同意去識別後送批次]
- H --> I[生成及驗證及人工批准]
- I -- 未批准 --> J[查看狀態或修改]
- I -- 已發布 --> D
- D --> G
- G -- 本人確認 --> K[新實例或合法本次修改]
- K --> L{自願保存偏好}
- L -- 是 --> M[確認用途範圍及期限]
- L -- 否 --> C
- M --> C
-```
 
 改善是使用者可見的產品循環；不自動訓練聊天、默認永久偏好或改寫舊結果。運行中的重大規則變更須依法定授權／重新確認或新實例；不能以新版本默默改舊承諾。Part 2 再定義如何量化成功重用、少問及累積 MOAT。
+
+整合圖：[Sequence](../diagrams/01-sequence-diagram.md) · [Business Flow](../diagrams/02-business-flow-diagram.md) · [Data Flow](../diagrams/03-data-flow-diagram.md) · [Screen Transition](../diagrams/04-screen-transition-diagram.md)。本模組不再附獨立流程圖。
