@@ -1,5 +1,9 @@
 # IFWEE 開發進度
 
+## V1.5 下一工作項（2026-12-09）
+**最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** Founder 已批准完整 Alpha 實作；[單次 Codex 任務](docs/design/cooperation-mvp/07-codex-alpha-implementation.md) 是當前工作入口。下方為原有進度及驗證歷史，不代表新版產品完成。實際 Alpha Coding 尚未開始；新任務由 Codex 執行並以真實 commit/CI 更新進度。
+
+
 ## Sprint 0 — Harness Bootstrap
 - 規格、機器契約、A/B fixtures、C 需求及參考算法：已建立。
 - CI：第一輪 PR #3 的 [Actions run 47583415275](https://github.com/NFF98/ifwee/actions/runs/47583415275) 已核對日誌，10 契約測試＋8 參考算法測試全通過。測試的是初始 Sprint 0 commit 08d5094；後續 commit 須以各自 Actions 結果為準。Runner 提示舊 Actions 依賴 Node 20 已淘汰，後續需評估更新 Actions 及鎖定 SHA；本輪成功。

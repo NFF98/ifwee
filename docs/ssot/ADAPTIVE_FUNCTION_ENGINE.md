@@ -1,4 +1,6 @@
 # Adaptive Function & Intelligent Confirmation v0.5 — P0 設計提案
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 狀態：Founder 同意深化共用規則＋客製內容方向；本次設計、獨立決策探針，不是正式功能。現有 APP 仍兩類固定 program。Apple 級設計需同時滿足「看起來好、做得對、少問又不亂猜」。目標不是記住所有聊天，而是把已確認的知識變成可重用、可追溯、可撤銷的規格。
 ## 1. 四層契約：全球共用，不全球共享資料
 | 層 | 儲存 | 誰確認 |

@@ -1,5 +1,9 @@
 # IFWEE 驗收標準 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> Alpha採A01–A15，以下AC保留作既有回歸及安全/品質要求；Alpha READY與真人MVP PASS分開。
+
 狀態：全部 NOT RUN；以下是目標，不是實測結果。
 
 | ID | 故事 | 通過條件 |

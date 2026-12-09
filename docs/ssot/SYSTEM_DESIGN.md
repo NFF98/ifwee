@@ -1,5 +1,9 @@
 # IFWEE 系統設計 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 目標架構：聊天→本人提議及建立同意→E01/E02、七LEGO候選→單一M06求解契約（內部直接/舊條件及PR35多步策略）→E03必要詢問、E04安全動態介面→承諾與履行→回聊天；E05工廠跨群重用。下方舊架構描述為基線。
+
 狀態：設計基線，尚未實作。第三方版本及 API 在實作前以官方文件核對並鎖版。
 
 ## 架構

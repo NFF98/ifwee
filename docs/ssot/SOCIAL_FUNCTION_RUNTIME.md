@@ -1,5 +1,9 @@
 # IFWEE 社交功能執行引擎 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 權威Runtime統一合作輪次、求解/驗證、同版承諾及履行；舊活動策略仍受相容性閘門保護。
+
 狀態：設計規格；尚未開發。這是所有社交功能的共用底座，不是另一個 AI Agent。
 
 ## 1. 人話定義

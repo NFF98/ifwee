@@ -1,5 +1,9 @@
 # IFWEE 開發規則 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> Codex在單次整合任務內完成實作、測試、證據、隔離Alpha網址，無需每階段Founder批准；仍遵守權限、成本、真實測試及禁止直接發布main。
+
 ## 工作方式
 Business First、User Story First、SSOT First。Founder 決定方向、預算、範圍及正式驗收；Agent 負責實作、除錯、測試、PR 和交付證據。不自行購買服務、不擅自重構、不擴大範圍。
 main 是唯一正式規格來源。Runtime 與 Primitives 是共用能力的權威文件；禁止按十種場景各寫一套後端或把共識確認寫成所有互動的必經流程。各文件各自負責其主題；衝突時暫停該項實作，提出一致的文件變更及 DECISIONS，不能用舊聊天覆蓋 main。

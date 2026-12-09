@@ -1,5 +1,7 @@
 # 型別化群組 Runtime
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
 受信任的群組上下文將每個輸入欄位綁定給一位有效成員。群組主辦者在聊天室選取已授權的規格、分配填寫成員及設定本次截止，確認後建立實例。成員只取得自己的輸入及審查後的群組投影。型別化結果沿用既有 A2UI v0.9.1 與 SafeSurface。
 
 ## 投影、同意與撤回
