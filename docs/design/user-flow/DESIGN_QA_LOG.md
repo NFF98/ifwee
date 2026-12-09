@@ -154,6 +154,13 @@
 - 例：8人羽球，場費8000日圓、全8人參加每人1000；若有人最多900且最低8人，當前條件無解。可提示總費用至少需降低800至7200，或由本人自願調整限制（不得自行公開是誰、施壓或變更條件），或改用有證據的其他場地；找不到可接受方案則維持無解。現有 CONDITION_ENGINE 支援有限子集、整數費用、最低人數、指定成員等條件與同版確認；差距解釋/反事實最小改變/協商協議尚未證明已實作；私人條件的聚合結果亦可能間接洩漏，需另設可見性及推論風險驗證。未回覆不算同意；外部價格不捏造。
 - 產品候選流程 Understand → Find Common Ground → Discover Gap → Bridge Gap → Confirm Common Goal；若既有共同解可直接確認，不必協商；未有共同目標或不可行時不強行成功。五大共用引擎保留，待審設計與驗收；只改本 log，不改正式 SSOT、四圖或程式。所有 Killer Functions 仍 OPEN。
 
+## Q04-R6 — 市場證據、藍海、MOAT 與 USD1M Pre-seed（待審）
+- 2026-12-09 公開市場核查：Howbout 2024 $8M Series A、公司當時公布4M users/50M events https://howbout.app/blog/howbout-moments/we-raised-8m-in-funding-led-by-goodwater-/ ；Partiful 2022 >$20M、2025 Q1新增>2M users https://www.theverge.com/report/960635/partiful-app-event-planning-data-palantir https://time.com/collections/time100-companies-2025/7289589/partiful/ ；Wabi 2025 $20M pre-seed https://a16z.com/announcement/investing-in-wabi/ ；Splitwise 2021 $20M Series A https://techcrunch.com/2021/04/28/splitwise-raises-20m-series-a-to-help-everyone-in-the-world-divvy-expenses/ 。相鄰市場融資及使用證據，不代表 IFWEE 需求或任何 VC 已有意向。
+- 直接競品 YESIF https://www.graystontechnologies.com/products/yesif ：private If Cards、條件式規劃、分開揭露與承諾、版本及再確認；官網為 walkthrough web preview、native coming soon，畫面為合成案例，未核實使用/營收/融資。HeyGroop https://heygroop.com/how ：聊天萃取決策及限制；Compromise https://www.compromise.app/ ：共同偏好、方案及理由；Smartsettle https://www.smartsettle.com/smartsettle-modeller ：談判偏好、方案比較與分析。不可聲稱 conditional promise/private intersection/gap analysis 數學理念市場唯一。
+- 市場證據排序（非 IFWEE 真人實測或市占排名）：1 Private Intersection（時間/預算協調相鄰需求有強證據，私人限制未單獨驗證）；2 Conditional Promise（YESIF直接構想但無可核實 traction）；3 Social What-if（決策比較/專業談判工具存在，消費級反事實修復需求未證明）；4 Silent Negotiation（專業談判及消費群決策工具存在，付費頻率不明）；5 Atomic Commitment（未查得相同消費級原子承諾之獨立規模/付費證據）。順位屬判斷非統計。
+- 評估：整體藍海5/10、目前MOAT 2/10、具證據後潛在MOAT 8/10、現階段USD1M募資準備度3/10（主觀分數非機率，沒有 VC 接觸/term sheet）。LINE 日本2026年3月底約1億MAU https://www.lycorp.co.jp/en/company/global/ 。Carta 2026 Q3 pre-seed 報告 https://carta.com/data/state-of-pre-seed-q3-2026/ 支持募資級別存在，非對本案承諾。投資建議為先驗證後募資，避免宣稱市場唯一或已驗證。
+- 差異化假說：從找交集提升到找出經驗證可使無解變可行的最小變更/可選交換，且不公開私人限制、不強迫讓步；可重用需求/反例/修復知識與低設定成本有機會形成護城河；數學算法、普通聊天及資料量本身非MOAT。初步測試建議100真實群組、4周、與LINE人工流程對照、衡量原本無解轉可行且真完成的比率、每人操作/時間、自然重用及邀請、真實付費；具體門檻為內部假設非投資規則。所有方向OPEN，未改正式SSOT、四圖或程式。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
