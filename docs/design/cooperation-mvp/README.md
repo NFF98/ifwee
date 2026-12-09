@@ -10,6 +10,8 @@
 4. [Screen Transition / mobile wireflow](04-screen-transition.md)
 [範圍、契約、逐項驗收、Codex 實作順序](05-mvp-acceptance.md)
 
+**最新整體規劃候選：[V1.2 MVP Development Blueprint](06-mvp-development-blueprint.md)** — 包含一次整合、七天目標、容量實測及修復；V1.1 圖中12人產品範圍待 Founder 確認 V1.2 後統一更新。
+
 ## 共用模組 M00–M08（取代舊設計的產品職責）
 | 模組 | 新職責 | 工程處理 |
 |---|---|---|
