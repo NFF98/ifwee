@@ -211,6 +211,11 @@
 - PR #36 研究UI獨立分支 research/mci-ui-playground，head 30c564187cc11fc8ffbd69e027e64593190ff571；CI 48266621488 已實際查詢 bootstrap/postgres-rls success、Pages skipped，bootstrap日誌175/175 unit、50 Chromium passed（含新增2項研究UI測試）。PR #36直接呼叫domain.ts之 discoverCooperation/explainCooperation；12案例不是7能力逐項UAT，拆分後合併仍主要是單元測試。無本輪獨立重跑、無真人/真機驗證。
 - 下一候選改進：Founder Capability Dashboard，七項逐一顯示目前能力、可測輸入/預期輸出、成功與失敗對照、實際執行結果、版本及證據連結；另明列未實作能力。不以英文資源ID/JSON要求Founder理解。尚未批准正式產品方案。只更新本log，不改正式SSOT、四圖、既有引擎、不合併或部署。
 
+## Q04-R14 — MVP 七大合作能力範圍確認
+- APPROVED（限MVP能力範圍）：Founder 確認 SHARE、SWAP、SPLIT、MERGE、SUBSTITUTE、RESCHEDULE、DELEGATE 為初期基本合作能力，未來可擴充，並非最終完整清單。此決策不等於七項已完成驗收，亦不批准正式SSOT、四圖或產品發布。
+- 建議下一步（OPEN）：凍結七項能力的可觀測產品行為與正反例；保留PR35通用數學核心，優先補候選時段生成及有條件的人力/責任匹配，並研究如何由已確認需求/資源/許可自動生成有限基本合作候選（非猜測意願、非硬編碼完整場景）。建立七項可操作的Founder UAT入口，先驗證單項再驗證跨能力組合；通過後才提正式聊天整合及四圖候選更新。未來新增合作能力優先以版本化已審核的資料契約及原語組合擴充；若表達不足再研究底層原語，不預先建造七套獨立引擎。
+- 狀態：PR35 96/100限結構化研究域；PR36隔離UI CI已綠，七能力仍5項有限數學PASS、2項PARTIAL，Founder UAT未完成。僅更新本log，不改正式SSOT、四圖、既有引擎、不合併/部署。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
