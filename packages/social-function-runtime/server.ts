@@ -3,6 +3,8 @@
 import {execute,readProjection,readMyCondition,validateCommand,canonicalCommand,validateTemplate,type Template,type Instance,type AuthContext,type Result} from './runtime.ts';
 import {handleGraphAction} from './graph-host.ts';
 import {handleTypedAction} from './typed-host.ts';
+import {handleCooperationAction} from './cooperation-host.ts';
+import {handleCooperationRound} from './cooperation-round-host.ts';
 export interface RuntimeDependencies{
  identify(token:string):Promise<string|null>;
  rpc(name:string,args:Record<string,unknown>):Promise<unknown>;
@@ -37,6 +39,8 @@ export async function handleRuntimeRequest(req:Request,deps:RuntimeDependencies)
   const actor=await deps.identify(match[1]);
   if(!uuid(actor))return err('UNAUTHENTICATED');
   const body=await json(req);if(!rec(body))return err('INVALID_INPUT');
+  if(typeof body.action==='string'&&body.action.startsWith('cooperation_round_'))return response({ok:true,data:await handleCooperationRound(actor,body,deps.rpc)});
+  if(typeof body.action==='string'&&body.action.startsWith('cooperation_'))return response({ok:true,data:await handleCooperationAction(actor,body,deps.rpc)});
   if(typeof body.action==='string'&&body.action.startsWith('graph_'))return response({ok:true,data:await handleGraphAction(actor,body,deps)});
   if(typeof body.action==='string'&&body.action.startsWith('typed_')){
    try{return response({ok:true,data:await handleTypedAction(actor.toLowerCase(),body,deps)});}

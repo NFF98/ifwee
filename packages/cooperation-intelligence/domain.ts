@@ -267,6 +267,10 @@ function validatedModel(raw: unknown, reviewed: unknown) {
 export function discoverCooperation(raw: unknown, reviewed: unknown) {
   const input = validatedModel(raw, reviewed);
   if (!input) return { status: 'invalid-input' as const };
+  return discoverCompiledCooperation(input);
+}
+
+export function discoverCompiledCooperation(input: ReturnType<typeof compileCooperationModel>) {
   const { model, facts, participants } = input;
   const result = solve(model);
   const baseline = model.actions.some(action => action.repairCost > 0)
@@ -284,6 +288,8 @@ export function discoverCooperation(raw: unknown, reviewed: unknown) {
     question: question.status === 'ask' ? { ...question, owner: get(facts, question.fact).owner } : question,
   };
 }
+
+export { validatedModel };
 
 function traceDependencies(model: Model, steps: readonly string[]) {
   const actions = new Map(model.actions.map(action => [action.id, action]));

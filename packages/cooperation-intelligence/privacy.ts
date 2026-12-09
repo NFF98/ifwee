@@ -1,4 +1,5 @@
-import { discoverCooperation, explainCooperation } from './domain.ts';
+import { explainCooperation } from './domain.ts';
+import { solveRound } from './round-core.ts';
 import type { FactValue } from './planner.ts';
 
 type Binding = { id: string; owner: string };
@@ -138,7 +139,10 @@ function scopedModel(snapshot: CooperationSnapshot, viewer: Viewer, now: number)
 export function projectCooperation(snapshot: CooperationSnapshot, viewer: Viewer, now: number) {
   const scoped = scopedModel(snapshot, viewer, now);
   if (scoped.status !== 'ready') return scoped;
-  const result = discoverCooperation(scoped.model, snapshot.reviewed);
+  const result = solveRound({
+    kind: 'multi-step', groupId: snapshot.group, roundId: snapshot.round, revision: snapshot.revision,
+    deadline: snapshot.closes, now, model: scoped.model, reviewed: snapshot.reviewed,
+  });
 
   if (result.status === 'invalid-input') return { status: 'unavailable' as const };
   const { status, withoutRepair, question } = result;

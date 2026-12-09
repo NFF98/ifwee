@@ -3,6 +3,8 @@ import type {Capability} from './graph-discovery';
 import type {GraphIntent,ProductionQuestion,proposeGraphCustomization} from '../../../packages/batch-factory/card-factory.ts';
 import type {readGraphProjection} from '../../../packages/social-function-runtime/graph.ts';
 import type {TypedCatalog,TypedSnapshot} from '../../../packages/social-function-runtime/typed-host.ts';
+import type {CooperationAction,ProposalCard,ProposalDraft} from '../../../packages/social-function-runtime/cooperation-host.ts';
+import type {RoundView} from '../../../packages/social-function-runtime/cooperation-round-host.ts';
 import {backend} from './backend';
 import {validateTemplate} from '../../../packages/social-function-runtime/runtime.ts';
 export type Catalog={templates:{id:string;spec:Template}[];instances:{id:string;title:string;revision:number;deadline:string;status:string}[]};
@@ -55,6 +57,18 @@ export const typedApi={
   request<{instanceId:string;revision:number}>({action:'typed_create',...body,confirmed:true}),
  command:(instanceId:string,command:Record<string,unknown>)=>
   request<{revision:number;replayed:boolean}>({action:'typed_command',instanceId,command}),
+};
+type ProposalReceipt={proposalId:string;revision:number;replayed:boolean};
+export const cooperationApi={
+ list:(groupId:string)=>request<ProposalCard[]>({action:'cooperation_list',groupId}),
+ propose:(draft:ProposalDraft)=>request<ProposalReceipt>({action:'cooperation_propose',...draft}),
+ respond:(groupId:string,proposalId:string,expectedRevision:number,operationId:string,action:CooperationAction)=>
+  request<ProposalReceipt>(action==='cancel'
+   ? {action:'cooperation_cancel',groupId,proposalId,expectedRevision,operationId}
+   : {action:'cooperation_respond',groupId,proposalId,expectedRevision,operationId,decision:action}),
+ round:(groupId:string,roundId:string)=>request<RoundView>({action:'cooperation_round_get',groupId,roundId}),
+ roundCommand:(groupId:string,roundId:string,action:string,body:Record<string,unknown>)=>
+  request<{revision:number;replayed:boolean}>({action:'cooperation_round_'+action,groupId,roundId,...body}),
 };
 export const runtimeApi={
  async catalog(groupId:string){const data=await request<Catalog>({action:'catalog',groupId});return {...data,templates:data.templates.flatMap(t=>{try{return[{...t,spec:validateTemplate(t.spec)}];}catch{return[];}})};},
