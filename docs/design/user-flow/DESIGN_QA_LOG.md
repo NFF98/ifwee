@@ -161,6 +161,11 @@
 - 評估：整體藍海5/10、目前MOAT 2/10、具證據後潛在MOAT 8/10、現階段USD1M募資準備度3/10（主觀分數非機率，沒有 VC 接觸/term sheet）。LINE 日本2026年3月底約1億MAU https://www.lycorp.co.jp/en/company/global/ 。Carta 2026 Q3 pre-seed 報告 https://carta.com/data/state-of-pre-seed-q3-2026/ 支持募資級別存在，非對本案承諾。投資建議為先驗證後募資，避免宣稱市場唯一或已驗證。
 - 差異化假說：從找交集提升到找出經驗證可使無解變可行的最小變更/可選交換，且不公開私人限制、不強迫讓步；可重用需求/反例/修復知識與低設定成本有機會形成護城河；數學算法、普通聊天及資料量本身非MOAT。初步測試建議100真實群組、4周、與LINE人工流程對照、衡量原本無解轉可行且真完成的比率、每人操作/時間、自然重用及邀請、真實付費；具體門檻為內部假設非投資規則。所有方向OPEN，未改正式SSOT、四圖或程式。
 
+## Q04-R7 — Conditional Promise × Gap Intelligence × Common Goal Achievement 投資評估
+- Founder 要求依此組合重新評估全部投資指標與 USD1M 融資級別。主觀策略評分（舊→新，非機率或實測）：剛需8→8、WOW8→9、藍海5→6、目前MOAT2→2、長期潛在MOAT8→9、LINE替代潛力6→7、Solo Founder MVP可行性8→7（新增差距修復及低負擔輸入驗證）、目前$1M募資準備度3→3。構想投資吸引力7/10，尚無新增真人/付費/VC證據。整體未驗證。
+- 融資級別：USD1M 為有競爭性的 pre-seed round，非已獲承諾的單一支票；Carta 2026 Q1 18% pre-seed rounds 在$1–2.5M區間 https://carta.com/learn/startups/fundraising/pre-seed-funding/ 。假設測試里程碑：可操作demo 4/10、10–20真實群組有可重現價值 5–6/10、100群組4週及原本無解轉真完成/留存/邀請/付費證據 7–8/10，均為內部評估非VC門檻或成功機率。沒有接觸VC或term sheet證據。
+- 藍海仍受 YESIF https://www.graystontechnologies.com/products/yesif 、Compromise https://www.compromise.app/ 、HeyGroop https://heygroop.com/how 等重疊限制。差異化假說：安全找出最小可行改變、重新組合資源、驗證反事實及真正完成，不能宣稱競品均無此能力。優先衡量與LINE對照的額外成功率、設置負擔及重複使用；不強迫共識、不公開私密限制。仍OPEN，僅更新本log，正式SSOT/四圖/程式不變。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
