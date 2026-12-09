@@ -166,6 +166,16 @@
 - 融資級別：USD1M 為有競爭性的 pre-seed round，非已獲承諾的單一支票；Carta 2026 Q1 18% pre-seed rounds 在$1–2.5M區間 https://carta.com/learn/startups/fundraising/pre-seed-funding/ 。假設測試里程碑：可操作demo 4/10、10–20真實群組有可重現價值 5–6/10、100群組4週及原本無解轉真完成/留存/邀請/付費證據 7–8/10，均為內部評估非VC門檻或成功機率。沒有接觸VC或term sheet證據。
 - 藍海仍受 YESIF https://www.graystontechnologies.com/products/yesif 、Compromise https://www.compromise.app/ 、HeyGroop https://heygroop.com/how 等重疊限制。差異化假說：安全找出最小可行改變、重新組合資源、驗證反事實及真正完成，不能宣稱競品均無此能力。優先衡量與LINE對照的額外成功率、設置負擔及重複使用；不強迫共識、不公開私密限制。仍OPEN，僅更新本log，正式SSOT/四圖/程式不變。
 
+## Q04-R8 — Gap Intelligence 實際數學探針（非正式工程、待審）
+- Founder 要求證明從理解條件到創造原本不存在的合作機會，且準確、低成本、跨場景重用。核對 PR33 CONDITION_ENGINE：2–12 人、有限子集、固定費用/人數/指定成員/角色，不能宣稱已支援跨資源重組或最小修復。原五大引擎及正式 SSOT 不改。
+- 本輪獨立 Python 沙盒實際執行（合成資料，同作者測試與 oracle，未整合 production）。Gap probe：固定需求轉為資源餘量向量 b，候選已允許評估的變更為 A 的列，二元選擇 x；所有維度 b+Ax>=0、前置依賴、互斥與授權硬閘；按選取數量分層枚舉，回傳所有最少變更可行集合。這個最少僅指候選數，不代表人類最公平或最少成本。最多12候選，超限回 unknown；完整有限域無解不得擴張為現實絕對無解。
+- 實測10/10預先指定案例：旅行兩車補4座位及4800日圓缺口；照護早晚交接避免同人衝突；搬家車與協助者依賴；讀書場地；設備借租；聚餐餐食及預算；未授權資源；已有可行方案；互斥無解；兩個同等最小解。600 seeded隨機案例與獨立實作的全布林真值枚舉 oracle 一致600/600（407可行，其中100原本可行、307原本無解後有解；193仍無解）。本次本機求解中位0.0114ms、p95 0.1924ms、12候選全4096子集無解例8.4016ms；無API。計算時間不含網路、裝置、資料庫與AI，合成修復率不代表市場。
+- 第二探針：已知有限候選方案，每項資源可用意願為未知/Yes/No；用子集狀態DP求最壞詢問數最小的決策樹。已確定一個可行方案或全部排除即停止。6個未知、120合成方案族、每族64完整意願世界，共7680/7680可行/無解判定與真值oracle一致；均勻枚舉平均2.2437問題 vs 全問6（少62.6%），最大最壞仍6；例平均2.25最壞3。僅證明二元意願且候選已知時的詢問選擇；不證明最佳方案、真實人類點擊或新候選生成。
+- 可重現證據 SHA256：ifwee_gap_probe.py f98ec555281017d95e86bfbb3034e02bf9c0c4181d6f5e3932c3c2c0f877c6f0；ifwee_gap_probe_results.json 3aa71db6354837af6bf8a5f2d4c486f8e63bc3ca717de0ba98ae61f97934fab8；ifwee_question_probe.py 2aa7858408c009ee4959abc26b3a0354c2f000927c42ac9d52a9842d28a54e6a；ifwee_question_probe_results.json 7af7f66afa6624bc0fcbec1a5110eaaf00ad85bc342647d947debf0b54997928。檔案本輪聊天沙盒提供，未提交 repo；hash非repo可重現路徑。
+- 研究參考 Human-centred feasibility restoration in practice https://link.springer.com/article/10.1007/s10601-023-09344-5 ；Counterfactual explanations for unsatisfiable producer/consumer problems https://cora.ucc.ie/items/c2eaaadb-5827-4235-b6d9-99a8b3f9152e 。非IFWEE發明數學，不宣稱完整移植或專利獨占。
+- 未證明的核心：自然語言正確轉換、從未見idea發現隱藏資源/替代方案、低負擔本人輸入、跨場景語意及授權驗證、私人條件推論風險、多人真實完成/留存/付費。建議將已批准 DiscoveryPattern 的資源替代/組合規則接現有五大引擎：先指出缺口，檢索候選資源類型，針對可能提供者私下詢問而非假定其具備或同意，已確認候選才數學求解；未知類型由本人同意後批次AI提出候選並獨立審查。最終需同版本人確認；不自動付費、預訂或外部操作。若無足夠資訊誠實標 unknown。
+- GO 數學方向研究；完整技術壁壘、藍海及USD1M募資未證明，不提高市場/募資分數。後續獨立盲測以不同作者凍結隱藏需求、可用資源和成功判準，對照LINE人工和普通投票/條件交集，衡量額外真正完成、每人操作、時間、付費。僅更新本log，正式SSOT/四圖/V6/B.1/五大引擎不變。狀態 OPEN。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
