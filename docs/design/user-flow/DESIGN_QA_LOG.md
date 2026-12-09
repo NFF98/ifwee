@@ -261,6 +261,10 @@
 - A01–A14同版；新增A14以實際手動協調對照、原方案不成立而新組合有效且真人完成、操作/詢問/時間/評價記錄作WOW候選驗收；沒有基準不宣稱改善。原數值門檻及具體政策仍待審，未取得真人WOW證據。
 - 七份文件讀回確認皆V1.4、無舊版或12人產品上限標記殘留；Sequence區塊配對檢查通過（非獨立Mermaid渲染）。未改正式SSOT、程式、原PR33/35/36、V6/B.1；未合併、部署、實機或真人驗收。
  
+## Q04-R24 — 舊條件求解與 PR35 數學核心整合（OPEN）
+- 核對固定PR35 c4b718d：packages/reference-primitives.mjs solveActivity 及 packages/social-function-runtime/runtime.ts solve 都枚舉參與者子集；前者是參考實作，後者為既有Runtime活動求解。正式 CONDITION_ENGINE.md 定義最大人數、費用分攤、指定成員/角色等條件。新 packages/cooperation-intelligence/domain.ts discoverCooperation 呼叫 planner.ts 數值目標回歸及 questions.ts minimax，能組合給定的transfer/convert/reserve、修復差距，但不是已證明完全取代舊活動條件及排序語意的超集。
+- 建議 CONSOLIDATE：統一產品求解入口、資料契約、權威Runtime、方案證據/確認/安全投影；PR35為多步合作核心，舊精確子集法先保留作簡單活動專用求解策略與回歸基準，不維護兩套產品流程。先對照費用守恆、最大人數、相依條件、排序、拒絕/未回覆、同版確認；等價驗證及遷移後才移除重複舊實作（若專用策略仍有效率優勢則留在同一核心）。不為統一而把簡單問題強制轉複雜搜尋，不刪未覆蓋的功能。納入單次MVP整合而非另開研究。尚未批准或實作，不改四圖/正式SSOT/程式。
+ 
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
