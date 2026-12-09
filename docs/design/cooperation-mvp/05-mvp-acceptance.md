@@ -1,14 +1,14 @@
 # 05 — 最小 MVP 工程及驗收契約
-[索引](README.md)｜V1.0 候選；Founder 審查後才凍結並交 Codex 一次整合。不重跑96分研究，不為七能力建七套 APP。
+[索引](README.md)｜V1.1 候選；Founder 審查後才凍結並交 Codex 一次整合。不重跑96分研究，不為七能力建七套 APP。
 
 ## 一套最小共用資料模型
-- GoalDraft: groupId, proposer, type/version, confirmedGoal, hardConstraints, deadline, revision, status。
+- GoalDraft: groupId, proposer, type/version, confirmedGoal, hardConstraints, deadline, revision, status。先有聊天內 proposal（creation policy/version/eligible members/explicit votes/expiry），僅成立時原子建立 active round；未成立不收集合作資料、不求解；完成/取消/到期轉歷史。聊天獨立。
 - MemberInput: actor（由服務端推導）, need, resource(type/unit/amount/reserve), timeWindows, willingness, allowedOperations, explicitShareScope, revision。未知、拒絕、未回覆各自區分。
 - CapabilitySpec: id/version, typed input, preconditions, effects, allowed mappings, consent requirements, candidate bounds, positive/negative tests。只宣告映射到既有安全原語；新增 primitive 要另審，不執行任意程式。
 - CandidateBuilder: 由已確認資料按版本化規則生成基本操作（不是完整方案）。檢查資源類型/單位/數量、相容性、時段、本人許可，產生 provenance。超限返回 UNKNOWN 而非截斷後宣稱最優／無解。
 - RoundSnapshot: trusted membership, authorized inputs, rule versions, finite model, fact states, deadline。
 - Proposal: digest + revision + witness steps + involved actors + assumptions + cost + validUntil；只有已知可行且選中才進同版確認。
-- Command: opId, expectedRevision, proposalDigest, action/payload；Auth actor server-side，CAS 與權威狀態。分開記錄分析同意、承諾、履行。
+- Command: opId, expectedRevision, proposalDigest, action/payload；Auth actor server-side，CAS 與權威狀態。分開記錄建立合作同意、資料分享／分析同意、承諾、履行。
 - TrackingPolicy: immutable creation rule & voter scope，明示 Yes；不影響必要承諾；追蹤模板為已批准版本。
 - UI Projection: 群組可見摘要、本人問題、可行/限域無解/未知、證據、待辦。不向其他成員輸出未共享資料。
 
@@ -30,19 +30,19 @@
 |---|---|
 | A01 帳號 | 新使用者註冊、Email驗證、登入、復原、登出；兩個獨立帳號，非預設登入；錯誤可返回。 |
 | A02 群組 | 建群、邀請、加入/拒絕/過期/撤銷、2–12人求解界、離群；外人無法讀取。 |
-| A03 共同目標 | 從首頁或群組提出目標；支援目標可確認；模糊時只問必要欄位，不支援可返回或自願送審。 |
+| A03 共同目標 | 平時正常聊天；本人從聊天提議，鎖定建立政策與期限，其他人明示表態；未達政策、拒絕導致不成立、取消、到期均不建立輪次。成立才進條件收集。模糊時最少修正，不支援可返回聊天或自願送審。 |
 | A04 個人條件 | 兩帳號各自輸入、拒絕、暫不回答、分享預覽；未共享值不影響其他人輸出；不允許群組 owner 代答。 |
 | A05 合作數學 | C01–C08全部通過；原PR35固定測試全部回歸；超限 unknown；已知可行與有條件可行明確區分。 |
 | A06 方案與履行 | 同版所有受影響人確認、拒絕／過期／變更失效；無假承諾；履行回報獨立；完成歷史。 |
-| A07 追蹤與聊天 | 文字訊息、重連不丟資料，追蹤是選配；建立政策及本人確認分開，已批准模板重用；沒有追蹤亦可完成合作。 |
+| A07 追蹤與聊天 | 無目標的正常一對一／群組聊天、重連；等待及合作中仍可聊天，結束後回原聊天。追蹤是選配；建立合作、追蹤建立政策、本人承諾分開；沒有追蹤亦可完成合作。 |
 | A08 安全 | 真實授權宿主／RLS／CAS／重放／並發／時限／私密投影測試；無即時 LLM、無外部支付、無隱私越權。 |
-| A09 UI | 保留既有批准配色與版面風格；S00–S27主流程、返回/取消/等待/錯誤均可用；Chromium E2E＋iPhone Safari/Android Chrome真機由Founder驗收。 |
+| A09 UI | 保留既有批准配色與版面風格；S00–S27（含S13A提議卡）主流程、返回/取消/等待/錯誤均可用；Chromium E2E＋iPhone Safari/Android Chrome真機由Founder驗收。 |
 | A10 證據 | capability → code → test → commit → CI → UAT，所有未驗證項目如實列出。以真實兩帳號端到端流程為 release gate；不能用研究96分替代。 |
 
 ## Codex 一次工程交付（不開多輪獨立研究）
 1. 建獨立 integration branch，核對 base、PR33/35 的依賴及差異；合併策略先用可追蹤的整合分支，不直接 merge main。PR36僅測試資產。檢查已有 Auth、DB、RLS、Realtime、UI，不重寫能用的部件。
 2. 凍結上述契約、C01–C08 及 A01–A10；以一份 typed capability registry/候選生成薄層接 PR35，不再優化無關研究分數。用有限模型，人工結構化輸入為核心；不先做通用 NLP。
 3. 對應現有 Runtime、Auth、權威DB/CAS、安全投影與同步，補缺的 endpoint/schema/migration（隔離環境驗證）。做一條垂直端到端流程，擴展至所有7能力共用畫面。
-4. 使用原 UI 視覺元件重組 S00–S27（可共用畫面/面板，不需28個獨立路由）；接帳號／群組／目標／結果／確認／履行／歷史；可選追蹤及聊天重用。
+4. 使用原 UI 視覺元件重組 S00–S27（含S13A提議卡）（可共用畫面/面板，不需28個獨立路由）；接帳號／群組／目標／結果／確認／履行／歷史；可選追蹤及聊天重用。
 5. 凍結回歸與新測試，跑本機/CI；維持原始安全閘；提交一份整合草稿 PR、驗收清單、可重現命令與 Founder 測試入口；不部署、不購買服務，真人及真機 UAT 由 Founder 執行後另批准。
 Token 節省：不做新研究長文、不新增七套引擎、不重做已通過的PR35算法、不開全新AI工廠、不做獨立Dashboard產品、不做公開市場、複雜好友搜尋、通話、支付、外部資料搜尋、原生雙端、通用語言解析或背景推送。遇到真實阻礙保留未完成項；不降標、不為追分重複生成報告。
