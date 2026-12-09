@@ -1,5 +1,9 @@
 # IFWEE AI 工廠 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> E05為P0；七LEGO與統一核心契約為批次規格輸入，獨立驗證與真人批准才可重用，零即時雲端AI。
+
 ## 兩條完全分開的流程
 即時：真人聊天 → 本地有限規則 → 建議既有功能 → 使用者點選 → 確定性執行。
 批次：本人主動提出功能需求 → 確認送出的內容 → 佇列 → 生成 JSON DSL 與 A2UI 規格及測試 → 驗證 → Founder/授權審查者批准 → 發布新版本。

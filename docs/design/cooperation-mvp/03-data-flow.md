@@ -1,5 +1,7 @@
 # 03 — Data Flow Diagram｜M00–M08
-[索引](README.md)｜V1.4 候選。Dxx 是邏輯資料集合；優先對應既有 Supabase Auth/PostgreSQL/RLS/Runtime，僅必要時遷移。不是已部署 schema。
+
+**最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
+[索引](README.md)｜V1.5 Alpha 工程規格。Dxx 是邏輯資料集合；優先對應既有 Supabase Auth/PostgreSQL/RLS/Runtime，僅必要時遷移。不是已部署 schema。
 ```mermaid
 flowchart TD
     U[本人 A／B]
@@ -23,7 +25,10 @@ flowchart TD
     UX[E04 Experience Compiler／CardPlan／A2UI]
     D12[(D12 本人批准偏好／scope／期限／撤銷)]
     Builder[M05 七LEGO候選生成]
-    Engine[M06 共用數學核心／Gap／全域驗證]
+    Engine[M06 Unified Mathematical Core／單一求解契約]
+    Simple[核心內策略：直接／舊條件相容]
+    Multi[核心內策略：PR35多步／Gap]
+    Verify[共用數學見證及全域驗證]
     Store[M06 權威 command handler／CAS]
     D8[(D08 方案、證據、問題、同版確認)]
     D9[(D09 履行事件／結果／審計)]
@@ -64,8 +69,12 @@ flowchart TD
     Match -->|選擇規格、能力及理由| Builder
     Library --> Builder
     Builder -->|有限模型、候選操作、版本| Engine
-    Engine -->|已驗證可行性、見證、差距、容量狀態| Store
-    Engine -->|未知項影響／阻塞條件| Ask
+    Engine -->|適用直接策略| Simple
+    Engine -->|適用多步策略| Multi
+    Simple --> Verify
+    Multi --> Verify
+    Verify -->|已驗證可行性、見證、差距、容量狀態| Store
+    Verify -->|未知項影響／阻塞條件| Ask
     Custom -->|typed slots及缺失欄位| Ask
     Ask -->|必要且合法的問題| Store
     U -->|本人回答／確認／履行 command| Store

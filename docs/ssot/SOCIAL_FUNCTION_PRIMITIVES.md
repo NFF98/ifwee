@@ -1,5 +1,9 @@
 # IFWEE 社交功能積木 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 七合作LEGO為高層可組合能力，既有typed原語是實作基礎；不是七套runtime或七個固定功能。新增能力需有版本、型別、授權、前置效果及證據。
+
 狀態：能力藍圖，尚未實作。原語是小型、可測試的程式能力，不是 AI 提示詞。使用者透過模板組合，AI 只可使用已發布且允許的能力。
 
 ## 1. 能力表

@@ -1,5 +1,7 @@
 # Screen Transition Diagram — M00–M08
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 此舊版流程保留追溯；當前產品及正式四張實作圖請見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。已批准視覺風格與相容安全規則保留。
+
 [返回索引](../README.md)｜V0.4 DRAFT｜2026-12-09
 
 畫面圖：只畫使用者可見的畫面及面板狀態。Batch AI 生成、驗證、人工審核為後台工作，呈現在同一申請狀態頁，不是獨立 AI 聊天頁。回到原聊天室的申請保留原授權上下文；圖不承諾背景推播。

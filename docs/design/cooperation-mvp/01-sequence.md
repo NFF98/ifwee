@@ -1,5 +1,7 @@
 # 01 — Sequence Diagram｜M00–M08
-[索引](README.md)｜V1.4 候選。A、B 為真實獨立帳號；Sxx 畫面 ID 見 04。權威運算及資料提交由可信宿主，非客戶端自行決定。
+
+**最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
+[索引](README.md)｜V1.5 Alpha 工程規格。A、B 為真實獨立帳號；Sxx 畫面 ID 見 04。權威運算及資料提交由可信宿主，非客戶端自行決定。
 ```mermaid
 sequenceDiagram
     actor A as 發起者 A
@@ -14,7 +16,7 @@ sequenceDiagram
     participant UX as E04 精美介面
     participant Library as E05 工廠／M07 LEGO Registry
     participant Build as M05 Candidate Builder
-    participant Engine as M06 共用數學核心
+    participant Engine as M06 Unified Mathematical Core
     participant Batch as 可選 Batch AI
     participant Validator as 獨立驗證器
     actor Reviewer as 真人審查者
@@ -72,7 +74,7 @@ sequenceDiagram
             Match->>Build: 適用規格及可組合能力
             Build->>Library: SHARE／SWAP／SPLIT／MERGE／SUBSTITUTE／RESCHEDULE／DELEGATE
             Build->>Engine: 型別模型及基本操作候選
-            Engine->>Engine: 按問題結構及實測容量求解；Gap及全域見證驗證
+            Engine->>Engine: 統一入口按結構選擇舊相容直接策略或PR35多步策略；Gap及全域見證驗證
             Engine->>Ask: 未知事實對結果的影響
             Ask->>Safe: 必要且可詢問的本人問題
             Engine->>Safe: 計畫證據／差距／可行或unknown

@@ -1,5 +1,7 @@
 # IFWEE Product Module Design V0.4 — Founder Review
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 此舊版流程保留追溯；當前產品及正式四張實作圖請見 [V1.5 Alpha 設計](../cooperation-mvp/README.md)。已批准視覺風格與相容安全規則保留。
+
 2026-12-09｜前版全部 NG，已撤回。V0.4 仍只保留四張全產品整合圖，明確區分本機規則、Batch AI、非 AI 驗證與真人審查。不以單一聊天轉卡片流程代替整個產品。視覺 UI 70% 不細修；Founder 判定功能可用性近 0，不以 B.1 工程通過替代。
 
 ## 產品命題

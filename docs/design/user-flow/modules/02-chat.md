@@ -1,5 +1,7 @@
 # M02 — Chat / People / Together
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 此舊版流程保留追溯；當前產品及正式四張實作圖請見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。已批准視覺風格與相容安全規則保留。
+
 [索引](../README.md)｜DRAFT｜參照 US-01–03、US-04–10
 
 ## 不做 LINE 複製品

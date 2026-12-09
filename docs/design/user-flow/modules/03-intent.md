@@ -1,5 +1,7 @@
 # M03 — AI Intent Understanding
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 此舊版流程保留追溯；當前產品及正式四張實作圖請見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。已批准視覺風格與相容安全規則保留。
+
 [索引](../README.md)｜DRAFT｜參照 US-03/08、AI_FACTORY
 
 使用者目標：用自己的話說想和誰做什麼，不先選固定功能或學技術名詞。設計分聊天室內手動入口與可忽略的本機建議。即時辨識使用本機有限規則、索引及既有規格匹配，不是即時雲端 AI。只有新規則經有權者確認去識別需求後才進 M05 Batch AI；AI 產出候選而非批准。未知需求不能假裝理解。

@@ -1,5 +1,7 @@
 # 02 — Business Flow Diagram｜M00–M08
-[索引](README.md)｜V1.4 候選
+
+**最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
+[索引](README.md)｜V1.5 Alpha 工程規格
 ```mermaid
 flowchart TD
     Start([開啟 IFWEE／邀請連結]) --> Auth[M01 註冊、登入、驗證、復原]
@@ -34,8 +36,12 @@ flowchart TD
     Safe --> Custom[E02 客製內容：本次條件、可重用偏好、已知原方案]
     Custom --> Candidate[E01 選擇能力／M05 基本候選生成]
     Candidate --> Library[M07 版本化能力庫<br/>SHARE / SWAP / SPLIT / MERGE<br/>SUBSTITUTE / RESCHEDULE / DELEGATE]
-    Library --> Math[M06 數學核心：依問題結構及容量求解／Gap修復]
-    Math --> Check[全域見證驗證及差距解釋]
+    Library --> Math[M06 Unified Mathematical Core：統一輸入／求解入口]
+    Math --> Strategy{核心內依問題結構選擇策略}
+    Strategy -->|直接條件／分攤| Simple[舊語意相容直接計算／精確搜尋]
+    Strategy -->|多步合作| Multi[PR35 多步規劃／Gap修復]
+    Simple --> Check[共用全域見證驗證及差距解釋]
+    Multi --> Check
     Check --> Status{本輪數學結果}
     Status -->|有條件可行且可詢問| Question[E03 最少確認：只問會影響結果且可詢問的本人]
     Question -->|Yes／No| Collect

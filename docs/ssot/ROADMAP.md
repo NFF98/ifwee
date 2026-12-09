@@ -1,5 +1,9 @@
 # IFWEE 七天路線圖 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 七天為目標非承諾，當前唯一工程任務見07-codex-alpha-implementation.md；不將舊研究任務視為前置門檻。
+
 七天目標：一個可由朋友真實共同操作的核心 PWA 原型，非正式商用 Messenger。只做兩種薄型模板（條件式活動＋運動競賽），驗證相同 Runtime 的可組合性，不開發十個獨立產品。以下為計畫，尚未開始 Coding。
 
 | 日程 | 工作及使用者故事 | 交付閘門 |

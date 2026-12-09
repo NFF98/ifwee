@@ -1,4 +1,8 @@
 # IFWEE Experience Compiler v0.3 — 產品核心設計（待審核）
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> E04依權威求解結果、已批准InteractionSpec及allowedActions動態渲染；不分兩套求解器UI。
 目標是像精心設計的手機原生功能一樣可理解、可操作、可預測的生成式互動，而非將 JSON 轉成表單。Apple HIG 是品質參考，不代表 Apple 認證或 PWA 具全部 iOS 原生能力。此為設計，非已實作；取代 v0.2 中過度簡化的「按資料類型選元件」作為目標架構，保留其安全圖式 Runtime 契約。禁止每個 use case 新增專用程式或把生成成功當品質成功。
 ## 1. Experience contract：使用者應感受到什麼
 人在聊天中提出一個共同目標，IFWEE 在聊天內形成可理解的共享微型應用；他人不需讀完整聊天、不需學會工具、不需自己找按鈕。打開時三個問題立即可回答：這是什麼？目前發生什麼？我現在能做什麼？完成動作之後看到權威結果，沒有可操作任務的人只看到結果；卡片跟著共享狀態演進，而非永遠顯示生成時的表單。設計不等於只顯示一個按鈕：主要行動必須突出，所有必要的其他行動必須可發現。

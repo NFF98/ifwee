@@ -1,5 +1,9 @@
 # IFWEE 部署規格 V0.3
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 交付隔離Alpha測試環境，驗證網址、真實Auth/DB/RLS、免費額度、資料隔離、可回復性；不觸及V6/B.1/main/正式環境、不購買服務。憑證或隔離不可得時列實際阻礙。
+
 ## 環境
 | 環境 | 用途 | 狀態 |
 |---|---|---|

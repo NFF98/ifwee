@@ -1,5 +1,7 @@
-# IFWEE — Chat-first × On-demand Cooperation MVP V1.4｜Founder review
-2026-12-09｜整體產品重設提案；平時以正常聊天為預設，有需要時才啟動合作智慧，不以工具生成為目的。保留已 APPROVED 的 UI 配色、字體、版面及元件風格；導航及功能流程重設。原 design/user-flow-v1、正式 SSOT、PR #33/#35/#36、V6/B.1 皆保留原樣。此分支為一次性整體審查版本，不是正式發布指令。
+# IFWEE — Chat-first × On-demand Cooperation MVP V1.5｜Founder APPROVED（待實作）
+
+**最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
+2026-12-09｜Founder 已批准產品方向與統一架構，啟動 Alpha 整體實作。正常聊天為預設；保留已批准 UI 配色、字體、版面及元件風格。此分支 SSOT 為 Alpha 實作基準，舊分支、PR33/35/36 歷史證據、main、V6/B.1 與正式部署保留。
 
 **產品定位：Messenger × On-demand。**
 
@@ -22,9 +24,9 @@ WOW 驗收：在真實生活情境中，使用者不必理解七個英文名詞�
 2. [Business Flow Diagram](02-business-flow.md)
 3. [Data Flow Diagram](03-data-flow.md)
 4. [Screen Transition / mobile wireflow](04-screen-transition.md)
-[範圍、契約、逐項驗收、Codex 實作順序](05-mvp-acceptance.md)
+[範圍、契約、逐項驗收](05-mvp-acceptance.md)｜[Codex 唯一 Alpha 實作任務](07-codex-alpha-implementation.md)
 
-**最新整體規劃：[V1.4 MVP Development Blueprint](06-mvp-development-blueprint.md)** — 與四圖及[驗收契約](05-mvp-acceptance.md)同版；五引擎中期目標、七大合作 LEGO、容量、WOW 驗收與一次工程整合。仍為設計候選，待整體審查後執行。
+**最新整體規劃：[V1.5 MVP Development Blueprint](06-mvp-development-blueprint.md)** — 與四圖及[驗收契約](05-mvp-acceptance.md)同版；五引擎中期目標、七大合作 LEGO、容量、WOW 驗收與一次工程整合。Founder 已鎖定產品及架構，進入單次 Alpha 工程實作；容量及真人產品驗收仍待實測。
 
 ## 共用模組 M00–M08（取代舊設計的產品職責）
 | 模組 | 新職責 | 工程處理 |
@@ -35,7 +37,7 @@ WOW 驗收：在真實生活情境中，使用者不必理解七個英文名詞�
 | M03 | 共同目標、必要條件、可提供資源、私人輸入與授權預覽 | 有限結構化表單、已審核目標模型；不把自由文字當事實 |
 | M04 | 邀請、本人回覆／分享同意、選擇性成果分享 | 重用權限；邀請與承諾分離 |
 | M05 | 七能力候選生成、差距補充、未知需求與批次改善 | 新薄層；重用 registry、既有批次審核 |
-| M06 | 數學求解、最少必要問題、方案比較、本人同版確認、履行與完成 | 重用 PR #35；接入權威 Runtime/DB |
+| M06 | 數學求解、最少必要問題、方案比較、本人同版確認、履行與完成 | 整合舊條件策略與 PR35，共用求解契約、權威 Runtime/DB |
 | M07 | 可版本化能力庫、已審核規則、選擇性追蹤 APP | 非七套 APP；重用五大引擎及 Factory |
 | M08 | 登入權限、RLS、資料投影、CAS、撤銷、離群、重連、錯誤及帳號安全 | 重用並驗證正式宿主；不得信任客戶端 actor |
 

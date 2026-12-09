@@ -1,4 +1,8 @@
 # 核心引擎工程鎖定 v0.8（Founder 授權進入工程實作）
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 五引擎與統一數學核心皆P0；以一次完整Alpha實作為優先，禁止另開研究或要求Founder逐模組測試。
 以 BUSINESS、REQUIREMENTS、AI_FACTORY 為產品基線；保留 v0.1 相容。停止自行訓練通用語言模型、停止為原型失敗句逐句寫語法。v0.6/0.7 是保留的 L1 實驗證據，不是 P0 依賴。AI 理解一次，數學驗證一次，經本人確認的規格在授權範圍重用；新規格/變更仍需驗證。既有功能不依賴 AI；L1 僅有限本地建議/檢索，L2 可選；L3 本人明確同意的 Batch AI（人工 ChatGPT MVP），去個資、預算、禁止即時雲端 AI 不變。
 ## 工程順序
 P0.1：版本化 AI 候選機器契約，typed Function DAG、slot/事件/安全投影與 InteractionSpec；真正共用純運算執行核心，先以共同進度、個人排名及兩者混合證明資料驅動組合。正式狀態持久化/授權 host 後續接入；無 v0.1 schema 或現有 DB 變更。

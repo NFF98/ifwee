@@ -1,5 +1,9 @@
 # IFWEE 開發代理入口
 
+## V1.5 Alpha — Founder 已批准，立即實作
+**最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。**
+先讀 [Alpha SSOT](docs/ssot/ALPHA_PRODUCT_BASELINE.md)、[統一核心](docs/ssot/UNIFIED_MATHEMATICAL_CORE.md)、[四圖與驗收](docs/design/cooperation-mvp/README.md)、[單次 Codex 任務](docs/design/cooperation-mvp/07-codex-alpha-implementation.md)。新版本產品/架構/範圍優先於下方歷史 Sprint；保留原安全、測試、機器契約一致性。不可停止在研究報告；交付可操作隔離 Alpha。Founder 只測產品，不測引擎。從已核對 PR33/35 基線整合，不直接改 main；任何舊功能移除前需等價回歸，實際外部阻礙才請 Founder 處理。
+
 1. 先讀 [商業計畫](docs/ssot/BUSINESS.md)、[需求](docs/ssot/REQUIREMENTS.md)、[開發規則](docs/ssot/HARNESS.md)、[驗收](docs/ssot/ACCEPTANCE.md) 及 [決策](docs/ssot/DECISIONS.md)。
 2. 開發社交功能前必讀 [Runtime](docs/ssot/SOCIAL_FUNCTION_RUNTIME.md) 與 [Primitives](docs/ssot/SOCIAL_FUNCTION_PRIMITIVES.md)。不把共識流程寫死成所有功能的必經流程；不得為每個使用場景另建 AI Agent。
 3. 依 [路線圖](docs/ssot/ROADMAP.md) 一次完成一個可驗收的使用者故事，再讀相關專屬規格。

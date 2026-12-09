@@ -1,5 +1,9 @@
 # IFWEE 多人條件引擎 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 舊條件求解不再是獨立產品引擎；直接計算／精確枚舉納入統一核心，保留最大人數、費用、相依條件、排序及同版確認語意，先等價回歸再移除重複程式。
+
 ## 目標
 不是預測誰會來，而是根據本人已提交的意願，找出條件同時成立的候選方案。計算結果不是承諾。
 

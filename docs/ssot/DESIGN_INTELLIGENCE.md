@@ -1,4 +1,6 @@
 # IFWEE Design Intelligence v0.4（P0 深化提案，待審核）
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 對應 EXPERIENCE_COMPILER 的 D–G；不可將決策邏輯交給模型自由畫 UI，不把測試資料或高分冒充已具備的能力。AI 可提議語意及規則；宿主依證據生成界面。以下為正式引擎候選演算法，非現有 APP 實作。
 ## 1. Information Intelligence：從任務反推資訊
 先建立使用者此刻必須知道的資訊，而非依原始欄位排序。以可信 runtime 的 current state、actor、allowedActions、task preconditions、effect、risk、resultRefs 建立 dependency graph：每個可執行 task 反向追蹤必要欄位、決策後果、結果及群體限制。分類 M（必須先知道，如本人將承擔費用/不可逆後果）、A（本人下一步）、G（共同目標或當前關鍵結果）、S（有助於決策的比較/解釋）、D（歷史與管理）。M/A 永遠可見；G 依主要目標挑選唯一焦點，複合目標可呈現第二摘要。S 依任務需要決定可見，不得因字數過長而藏起重要後果。D 可收合。數字須標單位/分母/時間語意，空值不當零，名次/進度由權威計算。沒有足夠證據的 importance 不當客觀事實；要求補充或採用安全文字。

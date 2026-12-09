@@ -1,4 +1,6 @@
 # IFWEE 決策演算法架構 v0.6 — 實驗證據與下一階段契約
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 2026-12-06；設計提案，不是正式產品已實作。Founder 要求證明低成本模型、社交需求、手機介面效果。v0.5 slot/來源/批准/權限仍適用；本文件補足候選保留、差異問答、反例及驗收。不得把論文名稱當成已移植其完整系統。
 ## 1. 技術決策
 A. 找對功能：低成本自然語言候選生成 → RRF（多路檢索）→ 型別/必要能力/禁止能力/單位/輸出匹配 → 保留可行候選集合。不能用搜尋排名直接決定規則。借鑑 MISP 的互動語意解析、PICARD 的受約束解碼；本輪實際為 TF-IDF 字元 n-gram + logistic regression + 手寫符號規則，未實作神經生成式 constrained decoding 或完整 RRF pipeline。必要語意不清時拒絕自動定案，不能把拒絕算成功。

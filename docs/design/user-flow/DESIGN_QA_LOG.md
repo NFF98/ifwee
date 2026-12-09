@@ -265,8 +265,14 @@
 - 核對固定PR35 c4b718d：packages/reference-primitives.mjs solveActivity 及 packages/social-function-runtime/runtime.ts solve 都枚舉參與者子集；前者是參考實作，後者為既有Runtime活動求解。正式 CONDITION_ENGINE.md 定義最大人數、費用分攤、指定成員/角色等條件。新 packages/cooperation-intelligence/domain.ts discoverCooperation 呼叫 planner.ts 數值目標回歸及 questions.ts minimax，能組合給定的transfer/convert/reserve、修復差距，但不是已證明完全取代舊活動條件及排序語意的超集。
 - 建議 CONSOLIDATE：統一產品求解入口、資料契約、權威Runtime、方案證據/確認/安全投影；PR35為多步合作核心，舊精確子集法先保留作簡單活動專用求解策略與回歸基準，不維護兩套產品流程。先對照費用守恆、最大人數、相依條件、排序、拒絕/未回覆、同版確認；等價驗證及遷移後才移除重複舊實作（若專用策略仍有效率優勢則留在同一核心）。不為統一而把簡單問題強制轉複雜搜尋，不刪未覆蓋的功能。納入單次MVP整合而非另開研究。尚未批准或實作，不改四圖/正式SSOT/程式。
  
+## Q04-R25 — Founder 批准 V1.5 完整 Alpha 實作（APPROVED）
+- 正式產品目標保持 Messenger × On-demand；Conditional Promise × Gap Intelligence × Common Goal Achievement。最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。
+- 批准 Q04-R24 統一數學核心。舊專用策略、PR35多步策略經同一入口及共用權威結果；舊相容回歸與安全不降級。七積木非七套APP，五引擎皆P0。
+- Founder 要求所有當前設計文件、SSOT及圖統一，直接交Codex完成可操作產品Alpha。只讓Founder測產品，不要求操作研究Lab、JSON或逐引擎測試。隔離Alpha交付與真人UAT分開，未測不能宣稱MVP PASS。
+- 新版SSOT與四圖、A01–A15、07 Codex實作任務鎖定；舊設計標歷史、舊實測保留；main/V6/B.1不動。設計批准不代表程式已完成或Codex已啟動。
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
 3. Founder 指示開始統一更新時，再同步 Sequence、Business Flow、Data Flow、Screen Transition（實際 UI wireflow）及相關模組文字；確認所有圖一致。
-4. 目前不得修改現有四張流程圖、V6/B.1 或演算法。
+4. 本記錄保留歷史；Q04-R25已批准新版四圖及Alpha工程實作。不得直接修改正式環境或已發布V6/B.1；新版實作在隔離整合分支。

@@ -1,5 +1,7 @@
 # M06 — Function Creation & Execution
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 當前流程見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。
+
 [索引](../README.md)｜DRAFT｜參照 US-04–10、SOCIAL_FUNCTION_RUNTIME
 
 使用者目標：真的能完成事情，而非只看到 JSON 或下載規格。進入此模組前應有清楚需求及已批准可執行規則。
