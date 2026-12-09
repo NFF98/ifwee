@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { projectCooperation } from '../../packages/cooperation-intelligence/privacy.ts';
+import { explainScopedCooperation, projectCooperation, respondToCooperationQuestion } from '../../packages/cooperation-intelligence/privacy.ts';
 
 const NOW = 1000;
 function fixture() {
@@ -82,4 +82,45 @@ test('其他群組或輪次的授權、撤回及成員世代更新皆不能恢�
   }
   const missingTarget = { ...snapshot, grants: snapshot.grants.filter(grant => grant.row !== 'account:target') };
   assert.deepEqual(projectCooperation(missingTarget, viewerAya, NOW), { status: 'awaiting-shared-evidence' });
+});
+
+test('只有持有者能回答同輪有效問題，依同意範圍隔離回覆，拒答及沉默仍未知', () => {
+  const snapshot = fixture();
+  const mine = viewer('aya', 'g', 'self');
+  const group = viewer('chi');
+  const answer = { round: 'r', revision: 1, fact: 'ready', answer: 'yes', share: false };
+  const initial = projectCooperation(snapshot, group, NOW);
+  const personal = respondToCooperationQuestion(snapshot, mine, answer, NOW);
+  assert.equal(personal.status, 'updated');
+  assert.equal(projectCooperation(personal.snapshot, mine, NOW).status, 'feasible');
+  assert.deepEqual(projectCooperation(personal.snapshot, group, NOW), initial);
+  const shared = respondToCooperationQuestion(snapshot, mine, { ...answer, share: true }, NOW);
+  assert.equal(projectCooperation(shared.snapshot, group, NOW).status, 'feasible');
+  const refusal = respondToCooperationQuestion(snapshot, mine, { ...answer, answer: 'refuse' }, NOW);
+  assert.equal(refusal.status, 'updated');
+  assert.equal(projectCooperation(refusal.snapshot, mine, NOW).status, 'conditional');
+  assert.equal(projectCooperation(refusal.snapshot, mine, NOW).question, undefined);
+  assert.deepEqual(projectCooperation(refusal.snapshot, group, NOW), initial);
+  assert.deepEqual(respondToCooperationQuestion(snapshot, viewer('bo', 'g', 'self'), answer, NOW), { status: 'unavailable' });
+  assert.deepEqual(respondToCooperationQuestion(snapshot, mine, answer, NOW + 20), { status: 'unavailable' });
+  assert.deepEqual(respondToCooperationQuestion(snapshot, mine, { ...answer, revision: 0 }, NOW), { status: 'unavailable' });
+  assert.deepEqual(respondToCooperationQuestion(snapshot, mine, { ...answer, actor: 'bo' }, NOW), { status: 'unavailable' });
+  assert.equal(projectCooperation(snapshot, mine, NOW).status, 'conditional');
+});
+
+test('群組可重播同價替代並追溯依賴，無法索取私密候選的缺口', () => {
+  const snapshot = fixture();
+  const alternate = { ...snapshot.model.offers[0], id: 'alternate', requires: [] };
+  snapshot.model.offers.push(alternate);
+  const original = snapshot.model.offers[0];
+  original.requires = [];
+  snapshot.grants.push({ ...snapshot.grants.find(grant => grant.row === 'offer:a'), row: 'offer:alternate' });
+  const view = viewer('aya');
+  const output = projectCooperation(snapshot, view, NOW);
+  assert.equal(output.plans.length, 2);
+  assert.deepEqual(output.plans.map(plan => [plan.steps[0], plan.repairCost, plan.participants, plan.required]), [
+    ['a', 0, ['aya'], []], ['alternate', 0, ['aya'], []],
+  ]);
+  assert.deepEqual(explainScopedCooperation(snapshot, view, ['a'], NOW).dependencies, [{ step: 'a', after: [] }]);
+  assert.deepEqual(explainScopedCooperation(snapshot, view, ['b'], NOW), { status: 'unavailable' });
 });

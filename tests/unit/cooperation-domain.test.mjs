@@ -107,3 +107,20 @@ test('陣列非索引欄位不得掩飾稀疏資料而破壞驗證', () => {
   accounts.extra = stock('raw', 'aya', 'wood', 'piece', 1);
   assert.deepEqual(discoverCooperation(problem(accounts, [['raw', 1]], []), []), { status: 'invalid-input' });
 });
+
+test('通用轉移累計同時扣帳，組合拆分後合併且每個提議只可使用一次', () => {
+  const accounts = [
+    stock('batch', 'aya', 'food', 'portion', 6), stock('side-a', 'bo', 'food', 'portion', 0),
+    stock('side-b', 'chi', 'food', 'portion', 0), stock('sink', 'aya', 'food', 'portion', 0),
+  ];
+  const offers = [
+    transfer('split', [['batch', 'side-a', 2], ['batch', 'side-b', 4]]),
+    transfer('combine', [['side-a', 'sink', 2], ['side-b', 'sink', 4]]),
+  ];
+  const model = problem(accounts, [['sink', 6]], offers);
+  assert.deepEqual(discoverCooperation(model, []).plans[0].steps, ['split', 'combine']);
+  const overspent = accounts.map(row => row.id === 'batch' ? { ...row, amount: 5 } : row);
+  assert.equal(discoverCooperation({ ...model, accounts: overspent }, []).status, 'bounded-infeasible');
+  const once = problem(accounts, [['sink', 6]], [transfer('three-only', [['batch', 'sink', 3]])]);
+  assert.equal(discoverCooperation(once, []).status, 'bounded-infeasible');
+});

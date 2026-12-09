@@ -12,6 +12,13 @@ test('候選只剩未允許提問的私人條件時等待，且不再追問無�
   assert.equal(useful.fact, 'extra');
 });
 
+test('十二個對稱替代及須同時成立的十二個條件都能給精確策略', () => {
+  const labels = Array.from({ length: 12 }, (_, i) => 'fact-' + String(i).padStart(2, '0'));
+  const states = Object.fromEntries(labels.map(id => [id, 'unknown']));
+  assert.deepEqual(selectQuestion(labels.map(id => [id]), states), { status: 'ask', fact: 'fact-00', worst: 12 });
+  assert.deepEqual(selectQuestion([labels], states), { status: 'ask', fact: 'fact-00', worst: 12 });
+});
+
 test('精確策略在 128 個不同問題及 4,096 個世界逐一符合獨立真值樹', () => {
   let seed = 0x799e18ef;
   const labels = ['a', 'b', 'c', 'd', 'e'];

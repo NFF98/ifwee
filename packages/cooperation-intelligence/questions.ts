@@ -47,6 +47,11 @@ export function selectQuestion(
     if (allNo === allYes) return { bit: 0, worst: 0, status: allNo };
 
     let remaining = terms.reduce((mask, term) => mask | term, 0) & askable;
+    // 單一合取全答「是」或單項析取全答「否」時，必須問完所有相關項。
+    if (terms.length === 1 || terms.every(term => (term & (term - 1)) === 0)) {
+      const worst = ids.filter((_, index) => remaining & (1 << index)).length;
+      return { bit: remaining & -remaining, worst, status: 'ask' };
+    }
     let best = { bit: 0, worst: Infinity, status: 'ask' as const };
     while (remaining) {
       work += terms.length + 1;

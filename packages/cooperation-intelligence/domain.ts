@@ -1,4 +1,4 @@
-import { solve } from './planner.ts';
+import { searchWorkLimit, solve } from './planner.ts';
 import type { Action, FactValue, Model, Plan } from './planner.ts';
 import { selectQuestion } from './questions.ts';
 
@@ -151,7 +151,7 @@ function readOffer(raw: unknown, accounts: Map<string, Account>, facts: Map<stri
   return offer;
 }
 
-function compile(raw: unknown, reviewed: unknown) {
+export function compileCooperationModel(raw: unknown, reviewed: unknown) {
   const input = record(raw, 'version members accounts goal offers facts assets depth');
   check(input.version === '1');
   const depth = integer(input.depth, 12);
@@ -248,18 +248,25 @@ function compile(raw: unknown, reviewed: unknown) {
     return { id: offer.id, needs, spend, produce, requires: offer.requires, repairCost: offer.cost };
   });
   const model: Model = { initial, goal, facts: Object.fromEntries([...facts].map(([key, fact]) => [key, fact.value])), actions, depth };
-  return { model, participants, facts };
+  const shortfalls = [...locations]
+    .filter(([, i]) => goal[i]! > initial[i]!)
+    .map(([id, i]) => ({ id, deficit: goal[i]! - initial[i]! }));
+  return { model, participants, facts, shortfalls };
+}
+
+function validatedModel(raw: unknown, reviewed: unknown) {
+  try {
+    return compileCooperationModel(raw, reviewed);
+  } catch (error) {
+    if (error === invalid) return null;
+    throw error;
+  }
 }
 
 // 此輸入層使用已驗證的群組快照與審核目錄；呼叫端仍需驗證身分和資料分享權限。
 export function discoverCooperation(raw: unknown, reviewed: unknown) {
-  let input: ReturnType<typeof compile>;
-  try {
-    input = compile(raw, reviewed);
-  } catch (error) {
-    if (error === invalid) return { status: 'invalid-input' as const };
-    throw error;
-  }
+  const input = validatedModel(raw, reviewed);
+  if (!input) return { status: 'invalid-input' as const };
   const { model, facts, participants } = input;
   const result = solve(model);
   const baseline = model.actions.some(action => action.repairCost > 0)
@@ -275,5 +282,62 @@ export function discoverCooperation(raw: unknown, reviewed: unknown) {
     ...result, plans: result.plans.map(describe),
     withoutRepair: baseline.status,
     question: question.status === 'ask' ? { ...question, owner: get(facts, question.fact).owner } : question,
+  };
+}
+
+function traceDependencies(model: Model, steps: readonly string[]) {
+  const actions = new Map(model.actions.map(action => [action.id, action]));
+  const lots: { step: string | null; amount: number }[][] = model.initial.map(amount => [{ step: null, amount }]);
+  return steps.map(step => {
+    const action = get(actions, step);
+    const after = new Set<string>();
+    lots.forEach((credits, i) => {
+      let consume = action.spend[i]!;
+      let required = Math.max(consume, action.needs[i]!);
+      for (const lot of credits) {
+        if (!required) break;
+        const applied = Math.min(required, lot.amount);
+        if (applied && lot.step !== null) after.add(lot.step);
+        required -= applied;
+        const debit = Math.min(consume, applied);
+        lot.amount -= debit;
+        consume -= debit;
+      }
+      check(required === 0 && consume === 0);
+      if (action.produce[i]! > 0) credits.push({ step, amount: action.produce[i]! });
+    });
+    return { step, after: [...after].sort() };
+  });
+}
+
+// 只解釋同一受限輸入內的見證，反事實維持相同事實及硬條件。
+export function explainCooperation(raw: unknown, reviewed: unknown, steps: readonly string[]) {
+  const input = validatedModel(raw, reviewed);
+  if (!input) return { status: 'invalid-input' as const };
+  const { model, shortfalls } = input;
+  const searched = solve(model);
+  const witness = searched.plans.find(plan =>
+    plan.steps.length === steps.length && plan.steps.every((step, i) => step === steps[i]));
+  if (!witness) return { status: 'unavailable' as const };
+  const assumed = new Set(witness.required);
+  const facts = Object.fromEntries<FactValue>(Object.entries(model.facts)
+    .map(([fact, value]) => [fact, value === 'yes' || assumed.has(fact) ? 'yes' : 'no']));
+  const repairs = model.actions.filter(action => action.repairCost > 0 && witness.steps.includes(action.id));
+  const budget = Math.floor(searchWorkLimit / (1 + repairs.length));
+  const compare = (actions: readonly Action[]) => {
+    const result = solve({ ...model, actions, facts }, budget);
+    const best = result.plans[0];
+    return best
+      ? { status: result.status, repairCost: best.repairCost, steps: best.steps }
+      : { status: result.status };
+  };
+  return {
+    status: 'explained' as const,
+    assumed: witness.required,
+    repairCost: witness.repairCost,
+    shortfalls,
+    dependencies: traceDependencies(model, witness.steps),
+    withoutRepair: compare(model.actions.filter(action => action.repairCost === 0)),
+    removals: repairs.map(action => ({ step: action.id, result: compare(model.actions.filter(candidate => candidate.id !== action.id)) })),
   };
 }
