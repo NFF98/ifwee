@@ -1,5 +1,7 @@
 # M04 — Share
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 此舊版流程保留追溯；當前產品及正式四張實作圖請見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。已批准視覺風格與相容安全規則保留。
+
 [索引](../README.md)｜DRAFT｜參照 US-01/07/09
 
 分享是擴散 IFWEE 價值的使用者功能，不只是轉傳訊息。必須分清楚分享的是什麼：

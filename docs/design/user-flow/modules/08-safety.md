@@ -1,5 +1,7 @@
 # M08 — Account / Safety / Recovery
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 當前流程見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。
+
 [索引](../README.md)｜DRAFT｜參照 REQUIREMENTS、HARNESS
 
 目的：使用者能管理自己的身份與授權，錯誤後能繼續，而不是卡在不明畫面。

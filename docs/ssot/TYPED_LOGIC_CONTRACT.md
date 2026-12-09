@@ -1,2 +1,4 @@
 # Typed logic candidate envelope 0.1
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 Engineering-only independent JSON Schema for the bounded algebra in TYPED_LOGIC_KERNEL.md. Shape validation is necessary but insufficient: evaluateLogic must separately reject invalid reference order, type mismatch, reversed intervals and arithmetic overflow. Inputs are trusted-host values, not client authority. This contract does not yet define unit/provenance typing, participant submissions, authorization, persistence or UI. Do not expose it to Batch AI publication or production endpoints. Independent Python schema tests and a discrete minute oracle are included; CI pending.

@@ -1,5 +1,9 @@
 # IFWEE 資料庫規格 V0.3
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 保留原DB/RLS安全及相容。D01–D12、統一求解結果、授權意願、承諾／履行與機器契約同步；不直接修改正式資料。
+
 狀態：可實作的設計，尚無 migration 或雲端資料庫。PostgreSQL/Supabase；uuid 使用資料庫或服務產生，時間 timestamptz UTC；revision/seq bigint 非負，對外限制 JS safe integer；所有金額為整數日圓，無浮點金錢。
 
 ## 資料表（PK / FK / 唯一性）

@@ -1,5 +1,7 @@
 # Sequence Diagram — M00–M08
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 此舊版流程保留追溯；當前產品及正式四張實作圖請見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。已批准視覺風格與相容安全規則保留。
+
 [返回索引](../README.md)｜V0.4 DRAFT｜2026-12-09
 
 時序圖：從新帳號到聊天、功能建立、分享及改善。Local 是本機規則／索引，不是即時雲端 AI；Batch AI 是獨立的生成工作者，Validator 為非 AI 驗證，Reviewer 為真人。待審與正常聊天可並行。

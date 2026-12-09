@@ -1,4 +1,6 @@
 # Experience Layout Contract v0.3（設計提案）
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 以 EXPERIENCE_COMPILER.md 為架構權威。本文件定義可編譯布局，不是領域模板。不宣稱 native iOS 認證。
 ## 1. 元件不是卡片：Component Registry
 每個元件註冊 id@version、接受 semantic/type/unit/nullable、最少/最多資料量、required props、allowed event/field bindings、minWidth/preferredWidth、height estimate、density variants、a11y role/label、空狀態、focus strategy、renderer 與測試。生成器只能使用已發布版本，元件與業務原語獨立。

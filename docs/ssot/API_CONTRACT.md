@@ -1,5 +1,9 @@
 # IFWEE API 契約 V0.3
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 舊API保持相容直至遷移，合作輪次、求解、承諾與履行走統一權威Runtime；實作同步schema/migration/測試。
+
 狀態：HTTP 邏輯契約，正式 handler 尚未建立。HTTPS JSON；Bearer 登入 token；actor 由服務驗證 token 推得，不接受 body 內的 userId 作身分。錯誤不得透露其他群組/私密條件。
 
 | 方法／路徑（規劃） | 輸入 | 成功 |

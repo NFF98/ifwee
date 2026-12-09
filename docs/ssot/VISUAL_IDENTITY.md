@@ -1,4 +1,8 @@
 # IFWEE Sunshine v1
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 已批准視覺設計保留；新版產品流程及E04動態介面以V1.5為準。
 Founder requests yellow-based UI referencing Setlog. Reference: https://apps.apple.com/jp/app/setlog/id6587576438 (friendly rounded surfaces, lightweight social feel; not a copy of its brand). IFWEE original palette: primary #FFD84D, ink #29251E, canvas #F9F7F1, soft #FFF2B8, paper #FFFDF5, outline #E8DFCB, focus #8A5D00. Use dark text on yellow; avoid white text on yellow. Warm light neutral surfaces and warm charcoal graph dark mode; preserve error semantics and existing accessibility gates. Applies to group, chat, navigation, function list, generated cards, confirmation forms and PWA chrome/icon/offline. Shared style only, no changes to navigation, authority, algorithm or data. Existing graph quality tests plus new brand palette browser test; CI and Founder UAT pending.
 
 ## Soft Aurora v2 — Founder approved visual direction

@@ -1,4 +1,6 @@
 # Experience Quality Gate v0.3（設計提案，尚未執行）
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 目的：把「好看」改成可驗證的生成品質，避免 30/30 拒絕/分類測試就稱 Apple 等級。自動評分是布局選擇工具，不是用戶滿意度；不能補償任何硬性失敗。門檻是工程提案，需 Founder 批准與實測校準。
 ## A. Hard gates：全部必須通過
 G1 Semantics：確認的需求、功能圖、事件與投影一致；每個數字/單位/狀態可追溯；不支援的能力明示。G2 Execution：每個可達互動狀態有合法操作或明確等待/終止；必要 task 有可達 UI，無與 schema/權限矛盾的操作；獨立期望值、兩人、並行、重放、截止、撤銷、非法輸入、跨群組、私密資料拒絕。G3 Accessibility：主標題/控制標籤、焦點順序、目標尺寸、對比、200%文字放大、鍵盤/讀屏，不能靠顏色；中文/日文截斷、RTL不宣稱支援直到實測。G4 Layout：320/360/390/430 CSS px、長標題/長值/最大集合、light/dark、空白/錯誤/完成；不水平溢出/重疊/不可達；必要資訊及主要動作不被裁切。G5 Stability：他人事件不重置本人草稿或搶焦點；同 revision 共享結果一致；pending/ACK/conflict/過期/撤銷行為正確。G6 Security/version：無任意 JS/CSS/網路/私有路徑，安全投影、型別/圖資源驗證、版本固定；無即時 AI 呼叫；失敗不影響聊天。

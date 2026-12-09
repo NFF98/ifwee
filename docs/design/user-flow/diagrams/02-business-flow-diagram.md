@@ -1,5 +1,7 @@
 # Business Flow Diagram — M00–M08
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 此舊版流程保留追溯；當前產品及正式四張實作圖請見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。已批准視覺風格與相容安全規則保留。
+
 [返回索引](../README.md)｜V0.4 DRAFT｜2026-12-09
 
 業務圖：藍色為真正的 Batch AI；本機辨識、索引匹配、確定性驗證及運算不是模型推論。新規則批准後才進入已批准功能庫；重用既有規則不需再次跑 Batch AI。

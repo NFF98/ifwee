@@ -1,5 +1,7 @@
 # M07 — Function Library / Discovery
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 當前流程見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。
+
 [索引](../README.md)｜DRAFT｜參照 US-03/07/09
 
 目的：提供 M03 自動匹配已批准規則的功能庫；也可從 Chat 手動搜尋。不是獨立首頁「找玩法」入口。M05 的 Batch AI 候選必須獨立驗證及真人批准才進入功能庫。

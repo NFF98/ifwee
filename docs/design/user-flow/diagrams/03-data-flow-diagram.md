@@ -1,5 +1,7 @@
 # Data Flow Diagram — M00–M08
 
+> **歷史設計，非 Alpha 實作入口。V1.5：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 此舊版流程保留追溯；當前產品及正式四張實作圖請見 [V1.5 Alpha 設計](../../cooperation-mvp/README.md)。已批准視覺風格與相容安全規則保留。
+
 [返回索引](../README.md)｜V0.4 DRAFT｜2026-12-09
 
 邏輯 DFD。圓柱為邏輯資料集合而非實體 DB schema；藍色為真正的 Batch AI。M03 的原始聊天上下文只在本機辨識；M05 的同意／去識別／權限閘門是進入 Batch AI 的唯一需求通道。M08 負責各處授權及復原，圖中虛線代表控制而非原始資料。

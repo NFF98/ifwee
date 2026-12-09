@@ -1,5 +1,9 @@
 # IFWEE 使用者需求 V0.2
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 新版產品需求以Alpha baseline與四圖M00–M08、E01–E05、C01–C08為準；舊A/B場景保留回歸，不再限制產品只做兩種模板。
+
 日期：2026-12-04｜產品範圍以本文件為準。每個故事對應 ACCEPTANCE。
 
 ## 使用者故事（七天核心原型）
