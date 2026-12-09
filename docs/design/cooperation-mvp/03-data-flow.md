@@ -1,5 +1,5 @@
 # 03 — Data Flow Diagram｜M00–M08
-[索引](README.md)｜V1.0 候選。Dxx 是邏輯資料集合；優先對應既有 Supabase Auth/PostgreSQL/RLS/Runtime，僅必要時遷移。不是已部署 schema。
+[索引](README.md)｜V1.1 候選。Dxx 是邏輯資料集合；優先對應既有 Supabase Auth/PostgreSQL/RLS/Runtime，僅必要時遷移。不是已部署 schema。
 ```mermaid
 flowchart TD
     U[本人 A／B]
@@ -8,9 +8,9 @@ flowchart TD
     G[M02 群組及訊息]
     D2[(D02 群組、成員世代、邀請)]
     D3[(D03 授權文字訊息)]
-    Home[M00 Home／待辦投影]
+    Home[M00 聊天首頁／選配待辦投影]
     Goal[M03 目標及本人輸入]
-    D4[(D04 共同目標、硬條件、輪次版本)]
+    D4[(D04 合作提議、建立政策、目標及輪次版本)]
     D5[(D05 本人私密條件及資源)]
     Consent[M04 分享／詢問授權閘]
     D6[(D06 同意範圍、摘要、期限、撤銷)]
@@ -32,14 +32,21 @@ flowchart TD
     U <-->|建立／加入／聊天| G
     G <--> D2
     G <--> D3
-    U <-->|目標摘要／本人條件| Goal
+    G -->|本人主動提議或採用本機建議| Goal
+    U <-->|目標摘要／提議表態／本人條件| Goal
+    Gate[M04 建立同意閘：鎖定政策及有效成員]
+    Goal -->|提議及本人表態| Gate
+    D2 --> Gate
+    Gate <-->|表態、政策、期限、原子啟動或結束| D4
+    Gate -->|未成立：聊天內提議狀態| G
+    Gate -->|成立：建立合作輪次| Consent
     Goal <--> D4
     Goal <--> D5
     U <-->|明示分享、詢問許可、撤銷| Consent
     Consent <-->|邀請及成員資格| D2
     Consent <--> D6
     D2 --> Projection
-    D4 --> Projection
+    D4 -->|僅已啟動合作輪次| Projection
     D5 -->|僅依授權讀取| Projection
     D6 --> Projection
     D7 --> Library
@@ -52,6 +59,7 @@ flowchart TD
     Store <-->|CAS／操作ID／方案摘要| D8
     Store <-->|履行事件、權威狀態| D9
     Store -->|重新驗權的安全結果| Projection
+    Store -->|合作引用／狀態／已結束歷史| G
     Projection -->|群組方案／本人問題| U
     Projection --> Home
     Home --> U
@@ -64,9 +72,10 @@ flowchart TD
     Batch <--> D11
     Batch -->|獨立驗證＋真人批准才發布| D7
     D11 -->|本人申請狀態| Home
-    D3 -.->|本機有限規則建議，可關閉| Goal
+    D3 -.->|本機有限規則建議，可忽略／關閉；不自動建目標| G
 ```
 ## 權威界線
+- 平時聊天只需 D01–D03 及一般授權，不啟動候選生成或求解。提議只存 D04 的版本、適用成員、期限、建立政策及明示表態；未達門檻不得建立輪次或收集合作私密條件。建立政策不替代 D06 分享授權或 D08 本人承諾。輪次結束後停止新求解及收集，保留合法歷史；聊天不受影響。
 - D05 原始私人資料只供本人或明示合法範圍；MVP 群組求解只取 D06 明確允許分享的摘要。不能因原始私密資料改變而影響未授權者可見結果、排序、問題或錯誤。不得將 D03 原始聊天送批次。
 - D08 plan digest 綁 group/round/goal/terms/revision/rule versions/participants/deadline；D09 operationId 與 actor + payload hash 防重放，權威 CAS 原子更新及重驗最新期限/授權，拒絕偽造客戶端身份；伺服器決定時間。重新連線取最新投影，不用前端結果當權威。
 - 方案可行、同版承諾、實際回報三種不同證據。Realtime 僅安全通知，不能廣播私人資料；無背景通知時在 App 內刷新待辦。
