@@ -38,6 +38,15 @@
 - 待決：是否由支持者全體確認共同規則、以何種門檻、最少問題策略、可選功能及衝突處理方式、未知需求解析由何種 AI 批次處理；Part 2 再定義正式數學規格、失敗邊界及測試。現有引擎能否滿足此群體 diet 需求未驗證，不宣稱支援。
 - 狀態：OPEN（Part 2 核心引擎設計議題，非 Part 1 畫面定稿）
 
+## Q03-R1 — 既有五大引擎能力核對（不重建）
+- 2026-12-09 核對 PR #33 候選 head fc007f058e8079c8a9050abfa2d03ea298234469（未合併 main）：ROBUST_ENGINE_REFINEMENT、ALGORITHM_IMPLEMENTATION_MATRIX、ROBUST_ALGORITHM_SPEC、ENGINEERING_EXECUTION、AI_FACTORY、ADAPTIVE_FUNCTION_ENGINE、TYPED_GROUP、ACCEPTANCE、Phase B.1 refinement 工程證據與 graph-refinement.ts。Q03 的五個新名稱不應取代既有五大引擎。
+- 找對功能：本機有限詞彙／主題召回、精確 metric/unit/必要及禁止輸出、可執行性閘門；尚無從多人模糊 idea 發掘各自需求的已證明能力。依目前 graph-refinement.ts 的 task、output 判定，單句 Let's do a group diet 不會觸發其 graph 功能需求判定；為靜態源碼判讀，未實際執行該案例。
+- 客製內容：已批准 slot、有限 DAG、合計/排名/進度客製、獨立有限候選與反例驗證；並非任意自然語言自動生成所有功能。最少確認：對有限候選及既有問題庫做 minimax（<=12 精確），不是從未知群體 idea 自動發明正確問題，實際輪數不等於代理成本。精美介面：既有 A2UI／compiler／renderer；需正確規格，不能替代需求確認。工廠基礎設施：候選審查、Registry、Runtime、權限及安全；真實 Batch AI 與產品 AC 仍未完成。
+- B.1 證據：108 同作者合成原句整體17→108，支援6/54→54/54，直接精確6/18→23/23，合法客製0/31→31/31，A2UI 編譯36/36→108/108（各版不同規格數與兩個寬度）。確認5條路徑為1/3/3/3/3輪，最壞代理成本4→3，不能宣稱實際輪數下降或未知需求泛化。詳 docs/evidence/phase-b/refinement.md。
+- 真正缺口：現有 M03 前端至 M05 Batch AI 之間的多人需求形成與輸入契約（暫稱 Group Intent Intake/Resolution），把過半同意的 idea、各人明確需求、共用必要/個人選配/禁止/未知及授權，轉成既有引擎可處理的已確認 intent、候選及案例。優先補接此缺口而非重建五大引擎；對未知 topic 可由有權者主動確認去識別需求後走既有 Batch AI 路徑，生成待確認需求及候選規格為待審提案，不得宣稱目前已支援。團體 diet 的功能內容、個人健康資料分享均不得自行猜測。保留舊 SSOT 的零即時雲端 AI、獨立驗證及真人批准。
+- 建議統一修訂時先補 Group Intent Intake contract：idea gate、成員資格與投票、可見性、需求問題/答案、分歧及批准的共同 criteria、至既有五大引擎的介面；對應 REQUIREMENTS、AI_FACTORY、ADAPTIVE_FUNCTION_ENGINE、ACCEPTANCE 及 DECISIONS。先用 Group Diet 及其他未見群體 idea 做獨立 UAT，區分意圖、規格、執行。尚未批准，不改正式 SSOT、不改四圖、不 coding。
+- 狀態：OPEN（既有能力核對完成；新增輸入契約及門檻待 Founder 決定）
+
 ## 更新規則
 1. 本檔為設計討論紀錄；不是正式 SSOT 或開發命令。
 2. 每題標記 OPEN / APPROVED / REJECTED，保留問題與最終決策。
