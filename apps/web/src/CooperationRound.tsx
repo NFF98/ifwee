@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {RoundView} from '../../../packages/social-function-runtime/cooperation-round-host.ts';
 import {cooperationApi,runtimeError,RuntimeError} from './runtime-api';
+import {CompositionInputFields} from './CooperationComposition';
 
 type InputMode = 'private'|'share'|'withdraw';
 type Operation = {action:string;body:Record<string,unknown>};
@@ -25,11 +26,15 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  const [pending,setPending]=useState<Operation>();
  const [busy,setBusy]=useState(false);
  const [editing,setEditing]=useState(false);
+ const [deferredQuestion,setDeferredQuestion]=useState<number>();
  const writing=useRef(false);
  useEffect(()=>{
   if(!online)return;
   let active=true;
+  let reading=false;
   async function read(){
+   if(reading)return;
+   reading=true;
    try{
     const snapshot=await cooperationApi.round(groupId,roundId);
     if(active){setView(snapshot);setReadError('');}
@@ -38,11 +43,15 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
      if(error instanceof RuntimeError&&['FORBIDDEN','EXPIRED','UNAUTHENTICATED'].includes(error.code))setView(undefined);
      setReadError(runtimeError(error));
     }
+   }finally{
+    reading=false;
    }
   }
   void read();
   const timer=window.setInterval(()=>void read(),15000);
-  return()=>{active=false;window.clearInterval(timer);};
+  const focus=()=>void read();
+  window.addEventListener('focus',focus);
+  return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',focus);};
  },[groupId,roundId,online,signal,refresh]);
 
  async function send(operation:Operation){
@@ -75,6 +84,8 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  return <section aria-label="合作詳情">
   <p role="status">{stageText[view.stage]}</p>
   <p>{view.goal.kind==='resource'?`共同需要 ${view.goal.amount} 份「${view.goal.name}」`:
+   view.goal.kind==='meeting'?`找出全員都能出席的 ${view.goal.duration} 分鐘`:
+   view.goal.kind==='composition'?`協調 ${view.goal.items.length} 項資源及 ${view.goal.tasks.length} 件工作`:
    `${view.goal.minParticipants}～${view.goal.maxParticipants} 位參與者，總費用 ${view.goal.totalCost}`}</p>
   {readError&&<p role="alert">{readError}</p>}
   {writeError&&<p role="alert">{writeError}</p>}
@@ -83,12 +94,26 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
    onClick={()=>setEditing(next=>!next)}>{editing?'收起我的條件':'填寫我的條件'}</button>}
   {!finished&&view.mine?.shared&&<button type="button" className="text-button" disabled={disabled}
    onClick={()=>makeInput('withdraw')}>撤回我的分享</button>}
-  {editing&&!committed&&!finished&&<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput}/>}
+  {editing&&!committed&&!finished&&(view.goal.kind==='composition'
+   ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} disabled={disabled} send={makeInput}
+     initial={view.mine?.value.kind==='composition'?view.mine.value:undefined}/>
+   :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput}/>)}
+  {view.myQuestion&&deferredQuestion!==view.revision&&<Question disabled={disabled} onLater={()=>setDeferredQuestion(view.revision)}
+   onAnswer={answer=>{
+    const own=view.myQuestion;
+    if(!own)return;
+    makeInput('share',answer?{kind:'resource',intent:'accept',amount:own.amount,reserve:own.reserve}
+     :{kind:'resource',intent:'decline',amount:0,reserve:0});
+   }}/>}
   {view.plan&&<div>
    <h4>{view.stage==='feasible'?'可行方案':'已選方案'}</h4>
-   <ul>{view.plan.assignments.map(({actor,amount})=><li key={actor}>
+   {view.plan.scheduled&&<p>{new Date(view.plan.scheduled.start*60000).toLocaleString('zh-TW')} ～ {new Date(view.plan.scheduled.end*60000).toLocaleTimeString('zh-TW')}</p>}
+   {view.plan.steps&&<ul>{view.plan.steps.map((step,i)=><li key={i}>{step.kind==='delegate'
+    ?`${people.get(step.actor)}處理「${step.task}」，${new Date(step.start*60000).toLocaleString('zh-TW')} 開始`
+    :`${people.get(step.from)}提供 ${step.amount} 份「${step.item}」給 ${people.get(step.to)}${step.kind==='substitute'?`，用來替代「${step.replacementFor}」`:''}`}</li>)}</ul>}
+   {view.plan.assignments.length>0&&<ul>{view.plan.assignments.map(({actor,amount})=><li key={actor}>
     {people.get(actor)??'成員'} · {view.goal.kind==='resource'?`提供 ${amount} 份`:`分攤 ${amount}`}
-   </li>)}</ul>
+   </li>)}</ul>}
    {view.stage!=='feasible'&&<p className="small">已確認 {view.confirmedCount}／{view.plan.participants.length} 人 · 履行回報 {view.fulfilledCount}／{view.plan.participants.length} 人</p>}
    {view.canSelect&&<button type="button" disabled={disabled} onClick={()=>planAction('select')}>選擇此方案</button>}
    {view.canConfirm&&<>
@@ -100,11 +125,21 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  </section>;
 }
 
+function Question({disabled,onLater,onAnswer}:{disabled:boolean;onLater:()=>void;onAnswer:(yes:boolean)=>void}){
+ return <section aria-label="需要你確認">
+  <h4>你現在願意提供這次分享的資源嗎？</h4>
+  <p className="small">這個答案會影響群組是否能湊足需求。回答會更新你分享的意願，選定方案後仍需由你本人確認。</p>
+  <button type="button" disabled={disabled} onClick={()=>onAnswer(true)}>願意提供</button>
+  <button type="button" className="text-button" disabled={disabled} onClick={()=>onAnswer(false)}>不提供</button>
+  <button type="button" className="text-button" onClick={onLater}>暫不回答</button>
+ </section>;
+}
+
 function InputForm({view,disabled,send}:{
  view:RoundView;disabled:boolean;send:(mode:InputMode,value?:Record<string,unknown>)=>void;
 }){
  const initial=view.mine?.value;
- const [intent,setIntent]=useState(initial?.intent??'accept');
+ const [intent,setIntent]=useState(initial?.kind!=='composition'?initial?.intent??'accept':'accept');
  const [amount,setAmount]=useState(String(initial?.kind==='resource'?initial.amount:1));
  const [reserve,setReserve]=useState(String(initial?.kind==='resource'?initial.reserve:0));
  const totalCost=view.goal.kind==='activity'?view.goal.totalCost:0;
@@ -112,10 +147,22 @@ function InputForm({view,disabled,send}:{
  const [minPeople,setMinPeople]=useState(String(initial?.kind==='activity'?initial.minParticipants??2:2));
  const [required,setRequired]=useState(initial?.kind==='activity'?initial.requiredMemberId??'':'');
  const [sharing,setSharing]=useState(false);
+ const [ask,setAsk]=useState(initial?.kind==='resource'&&initial.allowQuestion===true);
+ const fieldDate=(minute:number)=>{
+  const value=new Date(minute*60000);
+  return new Date(value.getTime()-value.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ };
+ const [start,setStart]=useState(initial?.kind==='meeting'&&initial.intent==='accept'?fieldDate(initial.start):
+  view.goal.kind==='meeting'?fieldDate(view.goal.start):'');
+ const [end,setEnd]=useState(initial?.kind==='meeting'&&initial.intent==='accept'?fieldDate(initial.end):
+  view.goal.kind==='meeting'?fieldDate(view.goal.end):'');
  function submit(event:FormEvent){
   event.preventDefault();
   const value=view.goal.kind==='resource'
-   ? {kind:'resource',intent,amount:intent==='decline'?0:Number(amount),reserve:intent==='decline'?0:Number(reserve)}
+   ? {kind:'resource',intent,amount:intent==='decline'?0:Number(amount),reserve:intent==='decline'?0:Number(reserve),
+    ...(intent==='conditional'?{allowQuestion:ask}:{})}
+   :view.goal.kind==='meeting'
+    ?{kind:'meeting',intent,...(intent==='accept'?{start:Date.parse(start)/60000,end:Date.parse(end)/60000}:{})}
    : intent==='conditional'
     ? {kind:'activity',intent,maxCost:Number(maxCost),minParticipants:Number(minPeople),requiredMemberId:required||null}
     : {kind:'activity',intent};
@@ -123,12 +170,17 @@ function InputForm({view,disabled,send}:{
  }
  return <form onSubmit={submit}>
   <label>我的意願<select value={intent} onChange={e=>setIntent(e.target.value as typeof intent)}>
-   <option value="accept">我願意</option><option value="conditional">{view.goal.kind==='activity'?'符合我的條件才參與':'還需要確認'}</option>
+   <option value="accept">我願意</option>
+   {view.goal.kind!=='meeting'&&<option value="conditional">{view.goal.kind==='activity'?'符合我的條件才參與':'還需要確認'}</option>}
    <option value="decline">我不參與</option>
   </select></label>
   {view.goal.kind==='resource'&&intent!=='decline'&&<>
    <label>我有多少份？<input required type="number" min={1} max={1000000} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
    <label>我要為自己保留多少份？<input required type="number" min={0} max={Number(amount)} value={reserve} onChange={e=>setReserve(e.target.value)}/></label>
+  </>}
+  {view.goal.kind==='meeting'&&intent==='accept'&&<>
+   <label>我最早何時有空？<input required type="datetime-local" value={start} onChange={e=>setStart(e.target.value)}/></label>
+   <label>我最晚能到什麼時候？<input required type="datetime-local" min={start} value={end} onChange={e=>setEnd(e.target.value)}/></label>
   </>}
   {view.goal.kind==='activity'&&intent==='conditional'&&<>
    <label>我最多願意分攤多少？<input required type="number" min={0} max={1000000000} value={maxCost} onChange={e=>setMaxCost(e.target.value)}/></label>
@@ -140,6 +192,9 @@ function InputForm({view,disabled,send}:{
    </select></label>
   </>}
   <label><input className="intent-toggle" type="checkbox" checked={sharing} onChange={e=>setSharing(e.target.checked)}/> 分享這次填寫的條件，供群組產生方案</label>
+  {sharing&&view.goal.kind==='resource'&&intent==='conditional'&&<label>
+   <input className="intent-toggle" type="checkbox" checked={ask} onChange={e=>setAsk(e.target.checked)}/> 只有當答案影響方案時問我
+  </label>}
   <p className="small">{sharing?'方案可顯示你的分攤或提供量。你仍可自行決定是否承諾。':
    view.mine?.shared?'本次修改只存給你。要停止使用已分享的版本，請撤回分享。':'只保存給你自己，群組方案不會使用。'}</p>
   <button disabled={disabled}>{sharing?'確認分享':'僅保存給自己'}</button>

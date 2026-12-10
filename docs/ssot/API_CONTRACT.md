@@ -51,4 +51,4 @@ Phase B.1 採用既有 `graph_start(groupId,sessionId,intent)`。瀏覽器只送
 
 共用 `ifwee-runtime` 身分邊界。提議請求使用 [合作提議命令 Schema](../../schemas/cooperation-proposal-command.schema.json)。`cooperation_propose` 鎖定目標、建立政策及截止，`cooperation_list` 只回群組安全摘要與本人的允許操作，`cooperation_respond` 接受本人同意或拒絕，`cooperation_cancel` 接受有權限者取消。建立同意及撤回與方案承諾分開。
 
-合作成立後，`cooperation_round_get` 以群組及輪次識別碼讀取本人的條件、合法方案及履行進度。`cooperation_round_input` 支援 `private`、`share`、`withdraw`，核對本人的私密資料版本，只有共享與撤回更新群組版本。`cooperation_round_select`、`cooperation_round_confirm`、`cooperation_round_refuse`、`cooperation_round_fulfill` 要求目前方案摘要及群組版本。操作識別碼重送時核對本人與請求指紋。所有命令由宿主驗證使用者身分，不接受客戶端傳入操作者。
+合作成立後，使用 [輪次命令 Schema](../../schemas/cooperation-round-command.schema.json)。`cooperation_round_get` 以群組及輪次識別碼讀取本人的條件、合法方案及履行進度。`cooperation_round_input` 支援 `private`、`share`、`withdraw`，核對本人的私密資料版本，只有共享與撤回更新群組版本。`cooperation_round_select`、`cooperation_round_confirm`、`cooperation_round_refuse`、`cooperation_round_fulfill` 要求目前方案摘要及群組版本。操作識別碼重送時核對本人與請求指紋。所有命令由宿主驗證使用者身分，不接受客戶端傳入操作者。數量依資源守恆，時段用 UTC 整數分鐘。宿主另核對欄位間相依、同意及截止。

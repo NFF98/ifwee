@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFWEE Alpha 合作輪次命令",
+  "type": "object",
+  "required": ["action", "groupId", "roundId"],
+  "properties": {
+    "action": {
+      "enum": ["cooperation_round_get", "cooperation_round_input", "cooperation_round_select",
+        "cooperation_round_confirm", "cooperation_round_refuse", "cooperation_round_fulfill"]
+    },
+    "groupId": {"$ref": "#/$defs/id"},
+    "roundId": {"$ref": "#/$defs/id"},
+    "operationId": {"$ref": "#/$defs/id"},
+    "expectedRevision": {"$ref": "#/$defs/revision"},
+    "privateRevision": {"$ref": "#/$defs/revision"},
+    "mode": {"enum": ["private", "share", "withdraw"]},
+    "value": {"$ref": "#/$defs/input"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {"properties": {"action": {"const": "cooperation_round_get"}}, "maxProperties": 3},
+    {
+      "properties": {"action": {"const": "cooperation_round_input"}},
+      "required": ["operationId", "expectedRevision", "privateRevision", "mode"],
+      "if": {"properties": {"mode": {"const": "withdraw"}}},
+      "then": {"maxProperties": 7},
+      "else": {"required": ["value"], "maxProperties": 8}
+    },
+    {
+      "properties": {"action": {"enum": ["cooperation_round_select", "cooperation_round_confirm",
+        "cooperation_round_refuse", "cooperation_round_fulfill"]}},
+      "required": ["operationId", "expectedRevision", "digest"],
+      "maxProperties": 6
+    }
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"},
+    "revision": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+    "quantity": {"type": "integer", "minimum": 0, "maximum": 100},
+    "itemIndex": {"type": "integer", "minimum": 0, "maximum": 5},
+    "minutes": {"type": "integer", "minimum": 0, "maximum": 100000000},
+    "input": {
+      "type": "object",
+      "oneOf": [
+        {
+          "required": ["kind", "intent"],
+          "properties": {
+            "kind": {"const": "activity"}, "intent": {"enum": ["accept", "decline"]}
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": ["kind", "intent", "maxCost", "minParticipants", "requiredMemberId"],
+          "properties": {
+            "kind": {"const": "activity"}, "intent": {"const": "conditional"},
+            "maxCost": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+            "minParticipants": {"type": "integer", "minimum": 2, "maximum": 200},
+            "requiredMemberId": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]}
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": ["kind", "intent", "amount", "reserve"],
+          "properties": {
+            "kind": {"const": "resource"}, "intent": {"enum": ["accept", "decline", "conditional"]},
+            "amount": {"type": "integer", "minimum": 0, "maximum": 1000000},
+            "reserve": {"type": "integer", "minimum": 0, "maximum": 1000000},
+            "allowQuestion": {"type": "boolean"}
+          },
+          "allOf": [
+            {
+              "if": {"properties": {"intent": {"const": "conditional"}}},
+              "then": {"required": ["allowQuestion"]}, "else": {"not": {"required": ["allowQuestion"]}}
+            },
+            {
+              "if": {"properties": {"intent": {"const": "decline"}}},
+              "then": {"properties": {"amount": {"const": 0}, "reserve": {"const": 0}}},
+              "else": {"properties": {"amount": {"minimum": 1}}}
+            }
+          ],
+          "additionalProperties": false
+        },
+        {
+          "required": ["kind", "intent"],
+          "properties": {
+            "kind": {"const": "meeting"}, "intent": {"enum": ["accept", "decline"]},
+            "start": {"$ref": "#/$defs/minutes"}, "end": {"$ref": "#/$defs/minutes"}
+          },
+          "if": {"properties": {"intent": {"const": "accept"}}},
+          "then": {"required": ["start", "end"]}, "else": {"maxProperties": 2},
+          "additionalProperties": false
+        },
+        {
+          "required": ["kind", "supplies", "needs", "time"],
+          "properties": {
+            "kind": {"const": "composition"},
+            "supplies": {"type": "array", "maxItems": 6, "items": {"$ref": "#/$defs/supply"}},
+            "needs": {"type": "array", "maxItems": 6, "items": {"$ref": "#/$defs/need"}},
+            "time": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/availability"}]}
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "supply": {
+      "type": "object", "required": ["item", "count", "reserve", "divisible", "acceptEquivalent"],
+      "properties": {
+        "item": {"$ref": "#/$defs/itemIndex"},
+        "count": {"$ref": "#/$defs/quantity", "minimum": 1},
+        "reserve": {"$ref": "#/$defs/quantity"},
+        "divisible": {"type": "boolean"}, "acceptEquivalent": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "need": {
+      "type": "object", "required": ["item", "count", "acceptReplacement"],
+      "properties": {
+        "item": {"$ref": "#/$defs/itemIndex"},
+        "count": {"$ref": "#/$defs/quantity", "minimum": 1},
+        "acceptReplacement": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "availability": {
+      "type": "object", "required": ["start", "end", "skills"],
+      "properties": {
+        "start": {"$ref": "#/$defs/minutes"}, "end": {"$ref": "#/$defs/minutes"},
+        "skills": {"type": "array", "uniqueItems": true, "maxItems": 4,
+          "items": {"type": "integer", "minimum": 0, "maximum": 3}}
+      },
+      "additionalProperties": false
+    }
+  }
+}

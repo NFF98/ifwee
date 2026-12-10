@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +28,20 @@ class CooperationContract(unittest.TestCase):
         self.assertEqual(len(self.models), 12)
         for model in self.models:
             self.validator.validate(model)
+
+    def test_alpha_roster_extension_preserves_frozen_maths(self):
+        base_uri = "https://ifwee.invalid/schemas/cooperation-domain.schema.json"
+        registry = Registry().with_resource(base_uri, Resource.from_contents(self.validator.schema))
+        schema = json.loads((ROOT / "schemas/alpha-cooperation-domain.schema.json").read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema, registry=registry)
+        for model in self.models:
+            larger = {**model, "members": model["members"] + [
+                f"alpha-{i}" for i in range(200 - len(model["members"]))
+            ]}
+            validator.validate(larger)
+            self.assertFalse(self.validator.is_valid(larger))
+            self.assertFalse(validator.is_valid({**larger, "members": larger["members"] + ["overflow"]}))
 
     def test_closed_contract_rejects_unknown_and_oversized_inputs(self):
         base = self.models[0]

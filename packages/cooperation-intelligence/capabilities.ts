@@ -34,6 +34,7 @@ export type ReviewRecipe = {
 export type ResourceSupply = ResourceKind & {
  id:string;owner:string;amount:number;reserve:number;divisible:boolean;willingness:'yes'|'no'|'unknown';
  repairCost:number;
+ allowQuestion?:boolean;
 };
 export type ResourceNeed = ResourceKind & {id:string;owner:string;amount:number};
 export type Availability = {
@@ -50,6 +51,8 @@ export type CandidateRequest = {
  reservations: readonly ReservationNeed[];
  recipes: readonly ReviewRecipe[];
  depth:number;
+ canSubstitute?:(supply:ResourceSupply)=>boolean;
+ acceptsSubstitute?:(need:ResourceNeed)=>boolean;
 };
 type Ready = {
  status:'ready'; model:Model;
@@ -81,7 +84,7 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
  const spend=()=>{if(++work>maxCandidateWork)throw exhausted;};
  try{
   const {members,supplies,needs,reservations,availability,depth}=request;
-  if(members.length>12||supplies.length+needs.length+reservations.length>64||availability.length>16||
+  if(members.length>200||supplies.length+needs.length+reservations.length>64||availability.length>16||
      request.recipes.length>32||depth>12)return {status:'unknown',work};
   if(members.length<2||new Set(members).size!==members.length||!checkedWhole(depth,1,12))throw invalid;
   const roster=new Set(members);
@@ -102,7 +105,8 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
       !checkedWhole(row.reserve,0,row.amount)||!checkedWhole(row.repairCost,0,1_000_000_000))throw invalid;
    const held={id:row.id,owner:row.owner,type:row.type,unit:row.unit,amount:row.amount,reserve:row.reserve};
    accounts.push(held);
-   if(row.willingness==='unknown')facts.push({id:'supply-'+row.id,owner:row.owner,value:'unknown'});
+   if(row.willingness==='unknown')facts.push({id:'supply-'+row.id,owner:row.owner,
+    value:row.allowQuestion===false?'withheld':'unknown'});
   }
   for(const row of needs){
    if(row.type==='reservation'||!roster.has(row.owner)||!checkedWhole(row.amount,1,1_000_000_000))throw invalid;
@@ -143,12 +147,16 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
    if(recipe.inputs.length!==1||recipe.outputs.length!==1)throw invalid;
    const before=recipe.inputs[0]!,after=recipe.outputs[0]!;
    for(const supply of eligible){
-    if(!sameResource(before,supply)||before.amount>supply.amount-supply.reserve)continue;
+    if(!sameResource(before,supply)||before.amount>supply.amount-supply.reserve||request.canSubstitute?.(supply)===false)continue;
     for(const need of needs){
      spend();
-     if(!sameResource(after,need)||after.amount>need.amount)continue;
-     emitted({kind:'convert',recipe:recipe.id,inputs:[supply.id],outputs:[need.id],needs:[],
-      requires:supply.willingness==='unknown'?['supply-'+supply.id]:[],repairCost:supply.repairCost},['SUBSTITUTE']);
+     if(!sameResource(after,need)||after.amount>need.amount||request.acceptsSubstitute?.(need)===false)continue;
+     const copies=Math.min(Math.floor((supply.amount-supply.reserve)/before.amount),Math.floor(need.amount/after.amount));
+     for(let copy=0;copy<copies;copy++){
+      spend();
+      emitted({kind:'convert',recipe:recipe.id,inputs:[supply.id],outputs:[need.id],needs:[],
+       requires:supply.willingness==='unknown'?['supply-'+supply.id]:[],repairCost:supply.repairCost},['SUBSTITUTE']);
+     }
     }
    }
   }
@@ -188,7 +196,7 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
   }
   if(facts.length>12)throw exhausted;
   const model={version:'1' as const,depth,goal,accounts,assets,facts,offers};
-  if(!validatedModel({...model,members},reviewed))return {status:'invalid-input',work};
+  if(!validatedModel({...model,members},reviewed,200))return {status:'invalid-input',work};
   return {status:'ready',model,candidates,reviewed,work};
  }catch(error){
   if(error===exhausted)return {status:'unknown',work};

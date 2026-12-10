@@ -6,6 +6,12 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
  const bob = '00000000-0000-4000-8000-000000000023';
  let proposal: {id:string;title:string;summary:string;deadline:number} | undefined;
  let accepted = false;
+ let revision=1;
+ const mine=new Map();
+ const participants=new Set<string>();
+ const confirmed=new Set<string>();
+ const fulfilled=new Set<string>();
+ let selected=false;
  const messages: Array<{id:string;author_id:string;seq:number;body:string;created_at:string}> = [];
  const origin = 'http://127.0.0.1:4176';
  const headers = {
@@ -50,11 +56,38 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
      return api({proposalId:proposal.id,revision:1,replayed:false});
     }
     if(body.action==='cooperation_list')return api(proposal?[{
-     ...proposal,policy:{kind:'proposer_plus_one'},policyVersion:1,status:accepted?'active':'pending',
-     revision:accepted?1:0,roundId:accepted?'round-fixture':null,myVote:actor===alice||accepted?'accept':null,
+     ...proposal,policy:{kind:'proposer_plus_one'},policyVersion:1,status:fulfilled.size===2?'completed':accepted?'active':'pending',
+     revision:accepted?revision:0,roundId:accepted?'round-fixture':null,myVote:actor===alice||accepted?'accept':null,
      eligibleCount:2,requiredCount:2,acceptCount:accepted?2:1,
      allowedActions:actor===alice?['cancel']:accepted?[]:['accept','decline'],
     }]:[]);
+    if(body.action==='cooperation_round_get'&&proposal){
+     const stage=fulfilled.size===2?'completed':confirmed.size===2?'committed':selected?'confirming':participants.size===2?'feasible':'collecting';
+     return api({goal:{kind:'resource',name:'座位',amount:6},title:proposal.title,revision,deadline:proposal.deadline,stage,
+      members:[{id:alice,name:'甲'},{id:bob,name:'乙'}],mine:mine.get(actor)??null,
+      plan:participants.size===2?{digest:'a'.repeat(64),participants:[alice,bob],assignments:[{actor:alice,amount:3},{actor:bob,amount:3}]}:null,
+      confirmedCount:confirmed.size,fulfilledCount:fulfilled.size,myQuestion:null,
+      canSelect:stage==='feasible',canConfirm:stage==='confirming'&&!confirmed.has(actor),canFulfill:stage==='committed'&&!fulfilled.has(actor),
+     });
+    }
+    if(body.action==='cooperation_round_input'){
+     const prior=mine.get(actor);
+     mine.set(actor,{value:body.value,shared:body.mode==='share',privateRevision:(prior?.privateRevision??0)+1});
+     if(body.mode==='share'){participants.add(actor);revision++;}
+     return api({revision,replayed:false});
+    }
+    if(body.action==='cooperation_round_select'){
+     selected=true;
+     return api({revision:++revision,replayed:false});
+    }
+    if(body.action==='cooperation_round_confirm'){
+     confirmed.add(actor);
+     return api({revision:++revision,replayed:false});
+    }
+    if(body.action==='cooperation_round_fulfill'){
+     fulfilled.add(actor);
+     return api({revision:++revision,replayed:false});
+    }
     if(body.action==='catalog')return api({instances:[],templates:[]});
     if(body.action==='graph_catalog')return api({instances:[],capabilities:[],canSubmit:false});
     if(body.action==='typed_catalog')return api({instances:[],templates:[],members:[],canCreate:false});
@@ -75,7 +108,8 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
   await a.getByRole('textbox',{name:'訊息',exact:true}).fill('週末要一起出門嗎？');
   await a.getByRole('button',{name:'送出',exact:true}).click();
   await expect(a.getByText('週末要一起出門嗎？')).toBeVisible();
-  await a.getByRole('button',{name:/提議合作/}).click();
+  await a.getByRole('button',{name:'從這則訊息提議合作',exact:true}).click();
+  await expect(a.getByLabel('要達到的目標與必要條件')).toHaveValue('週末要一起出門嗎？');
   await a.getByLabel('想一起完成什麼？').fill('安排週末接送');
   await a.getByLabel('要達到的目標與必要條件').fill('至少六個座位。');
   await a.getByLabel('資源名稱').fill('座位');
@@ -98,6 +132,26 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
   await a.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(a.getByText(/合作已開始/)).toBeVisible();
   await expect(a.getByText('我先確認一下時間。')).toBeVisible();
+  for(const page of [a,b]){
+   await page.getByRole('button',{name:'打開合作'}).click();
+   await page.getByRole('button',{name:'填寫我的條件'}).click();
+   await page.getByLabel('我有多少份？').fill('3');
+   await page.getByRole('checkbox',{name:'分享這次填寫的條件，供群組產生方案'}).check();
+   await page.getByRole('button',{name:'確認分享'}).click();
+  }
+  await b.getByRole('button',{name:'選擇此方案'}).click();
+  await b.getByRole('button',{name:'本人確認此方案'}).click();
+  await a.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await a.getByRole('button',{name:'本人確認此方案'}).click();
+  await a.getByRole('button',{name:'回報我已履行'}).click();
+  await b.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await b.getByRole('button',{name:'回報我已履行'}).click();
+  const history=b.getByRole('button',{name:/合作紀錄/});
+  await expect(history).toBeVisible();
+  await history.click();
+  await expect(b.getByText('合作已完成')).toBeVisible();
+  await b.getByRole('button',{name:'查看完成紀錄'}).click();
+  await expect(b.getByText('所有受影響的成員均已回報履行。')).toBeVisible();
   for(const page of [a,b])expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  } finally {
   await Promise.all([aContext.close(),bContext.close()]);

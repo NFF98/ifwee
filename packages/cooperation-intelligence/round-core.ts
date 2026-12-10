@@ -34,8 +34,18 @@ type MultiStepRound = {
  deadline: number;
  model: unknown;
  reviewed: unknown;
+ memberLimit?:12|200;
 };
 type MultiStepOutcome = ReturnType<typeof discoverCompiledCooperation> | {status: 'invalid-input'};
+type MeetingRound = Omit<MultiStepRound,'kind'|'model'|'reviewed'|'memberLimit'> & {
+ kind:'meeting';
+ people:readonly string[];
+ window:readonly [number,number];
+ duration:number;
+ windows:Readonly<Record<string,readonly [number,number] | null>>;
+};
+type MeetingOutcome = {status:'invalid-input'|'conditional'|'bounded-infeasible'|'unknown'}
+ | {status:'feasible';start:number;end:number;participants:string[]};
 
 function share(total: number, index: number, count: number): number {
  return Math.floor(total / count) + Number(index < total % count);
@@ -124,7 +134,8 @@ function verifyMultiStep(input: ReturnType<typeof compileCooperationModel>, plan
 
 export function solveRound(round: ActivityRound): ActivityOutcome;
 export function solveRound(round: MultiStepRound): MultiStepOutcome;
-export function solveRound(round: ActivityRound | MultiStepRound): ActivityOutcome | MultiStepOutcome {
+export function solveRound(round: MeetingRound): MeetingOutcome;
+export function solveRound(round: ActivityRound | MultiStepRound | MeetingRound): ActivityOutcome | MultiStepOutcome | MeetingOutcome {
  if (!round.groupId || !round.roundId || !Number.isSafeInteger(round.revision) || round.revision < 0 ||
      !Number.isSafeInteger(round.now) || !Number.isSafeInteger(round.deadline) || round.now >= round.deadline) {
   return round.kind === 'activity'
@@ -132,7 +143,21 @@ export function solveRound(round: ActivityRound | MultiStepRound): ActivityOutco
    : {status: 'invalid-input'};
  }
  if (round.kind === 'activity') return solveActivity(round);
- const input = validatedModel(round.model, round.reviewed);
+ if (round.kind === 'meeting') {
+  const {people,windows,window,duration}=round;
+  if(people.length>200)return {status:'unknown'};
+  if(people.length<2||new Set(people).size!==people.length||!Number.isSafeInteger(duration)||duration<1||
+     !window.every(Number.isSafeInteger)||window[0]>=window[1])return {status:'invalid-input'};
+  const submitted=people.map(person=>windows[person]);
+  if(submitted.some(slot=>slot===null))return {status:'bounded-infeasible'};
+  if(submitted.some(slot=>slot===undefined))return {status:'conditional'};
+  const start=Math.max(window[0],Math.ceil(round.now/60000),...submitted.map(slot=>slot![0]));
+  const end=start+duration;
+  const verified=end<=Math.min(window[1],Math.floor(round.deadline/60000)) &&
+   submitted.every(slot=>slot!.every(Number.isSafeInteger)&&slot![0]<=start&&end<=slot![1]);
+  return verified?{status:'feasible',start,end,participants:[...people].sort()}:{status:'bounded-infeasible'};
+ }
+ const input = validatedModel(round.model, round.reviewed, round.memberLimit);
  if (!input) return {status: 'invalid-input'};
  const result = discoverCompiledCooperation(input);
  if (!result.plans.every(plan => verifyMultiStep(input, plan))) return {status: 'invalid-input'};

@@ -66,6 +66,53 @@
             "maxParticipants": {"type": "integer", "minimum": 2, "maximum": 200}
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "start", "end", "duration"],
+          "properties": {
+            "kind": {"const": "meeting"},
+            "start": {"type": "integer", "minimum": 0, "maximum": 100000000},
+            "end": {"type": "integer", "minimum": 1, "maximum": 100000000},
+            "duration": {"type": "integer", "minimum": 1, "maximum": 10080}
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "items", "tasks"],
+          "properties": {
+            "kind": {"const": "composition"},
+            "items": {
+              "type": "array", "maxItems": 6,
+              "items": {
+                "type": "object",
+                "required": ["label", "count", "equivalentTo"],
+                "properties": {
+                  "label": {"type": "string", "minLength": 1, "maxLength": 50},
+                  "count": {"type": "integer", "minimum": 0, "maximum": 100},
+                  "equivalentTo": {"type": ["integer", "null"], "minimum": 0, "maximum": 5}
+                },
+                "additionalProperties": false
+              }
+            },
+            "tasks": {
+              "type": "array", "maxItems": 4,
+              "items": {
+                "type": "object",
+                "required": ["label", "start", "end", "duration"],
+                "properties": {
+                  "label": {"type": "string", "minLength": 1, "maxLength": 50},
+                  "start": {"type": "integer", "minimum": 0, "maximum": 100000000},
+                  "end": {"type": "integer", "minimum": 1, "maximum": 100000000},
+                  "duration": {"type": "integer", "minimum": 1, "maximum": 10080}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "anyOf": [{"properties": {"items": {"minItems": 1}}}, {"properties": {"tasks": {"minItems": 1}}}],
+          "additionalProperties": false
         }
       ]
     },

@@ -1,3 +1,6 @@
+import {id,integer,invalid,keys} from './cooperation-command.ts';
+import {parseCompositionGoal,type CompositionGoal} from './cooperation-composition.ts';
+
 type ObjectValue = Record<string, unknown>;
 
 export type CreationPolicy =
@@ -7,7 +10,9 @@ export type CreationPolicy =
 export type CooperationAction = 'accept' | 'decline' | 'cancel';
 export type ProposalStatus = 'pending' | 'active' | 'cancelled' | 'declined' | 'expired' | 'roster_changed' | 'completed';
 export type CooperationGoal = {kind:'activity';totalCost:number;minParticipants:number;maxParticipants:number}
- | {kind:'resource';name:string;amount:number};
+ | {kind:'resource';name:string;amount:number}
+ | {kind:'meeting';start:number;end:number;duration:number}
+ | CompositionGoal;
 export type ProposalCard = {
  id: string;
  title: string;
@@ -37,26 +42,6 @@ export type ProposalDraft = {
 
 type Receipt = {proposalId: string; revision: number; replayed: boolean};
 type RPC = (name: string, args: ObjectValue) => Promise<unknown>;
-
-export function invalid(): never {
- throw new Error('INVALID_INPUT');
-}
-
-export function keys(o: unknown, fields: string[]): ObjectValue {
- if (!o || typeof o !== 'object' || Array.isArray(o) ||
-     Object.keys(o).length !== fields.length || fields.some(key => !Object.hasOwn(o, key))) return invalid();
- return o as ObjectValue;
-}
-
-export function id(value: unknown): string {
- if (typeof value !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) return invalid();
- return value.toLowerCase();
-}
-
-export function integer(value: unknown, min: number, max: number): number {
- if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) return invalid();
- return value;
-}
 
 function text(value: unknown, max: number): string {
  if (typeof value !== 'string' || value.includes('\0') || [...value].length > max) return invalid();
@@ -96,6 +81,13 @@ function goal(value: unknown): CooperationGoal {
   const fields=keys(value,['kind','name','amount']);
   return {kind:'resource',name:text(fields.name,50),amount:integer(fields.amount,1,1_000_000)};
  }
+ if(value.kind==='meeting'){
+  const fields=keys(value,['kind','start','end','duration']);
+  const start=integer(fields.start,0,100_000_000);
+  const end=integer(fields.end,start+1,Math.min(100_000_000,start+10080));
+  return {kind:'meeting',start,end,duration:integer(fields.duration,1,end-start)};
+ }
+ if(value.kind==='composition')return parseCompositionGoal(value);
  return invalid();
 }
 

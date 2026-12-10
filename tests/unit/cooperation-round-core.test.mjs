@@ -67,3 +67,19 @@ test('簡單分攤支援至 200 人，拒絕將預算中斷當成無解',()=>{
  assert.deepEqual(solveRound({...constrained,workLimit:20}),{status:'unknown',solution:null,complete:false,work:20});
  assert.equal(solveRound({...constrained,now:scope.deadline}).status,'invalid-input');
 });
+
+test('共同時段守住全員條件，200 人仍能求交集',()=>{
+ for(const n of [12,20,30,50,100,200]){
+  const people=Array.from({length:n},(_,i)=>'member-'+i);
+  const windows=Object.fromEntries(people.map((id,i)=>[id,[920+i%5,985-i%7]]));
+  const round={kind:'meeting',...scope,now:900*60000,deadline:1000*60000,people,windows,window:[915,990],duration:30};
+  const actual=solveRound(round);
+  assert.equal(actual.status,'feasible');
+  assert.equal(actual.participants.length,n);
+  assert.equal(actual.start,924);
+  assert.equal(actual.end,954);
+  assert.deepEqual(solveRound({...round,windows:{...windows,[people[0]]:null}}),{status:'bounded-infeasible'});
+  assert.deepEqual(solveRound({...round,windows:{...windows,[people[0]]:[900,924]}}),{status:'bounded-infeasible'});
+  assert.deepEqual(solveRound({...round,windows:{...windows,[people[0]]:undefined}}),{status:'conditional'});
+ }
+});

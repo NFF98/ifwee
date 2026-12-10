@@ -22,6 +22,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  const [source,setSource]=useState<{id:string;draft:ChatDraft|null}|null>(null);
  const [graphSource,setGraphSource]=useState<{id:string;text:string}|null>(null);
  const [functionSignal,setFunctionSignal]=useState(0);
+ const [proposalSource,setProposalSource]=useState<{id:string;summary:string}|null>(null);
  const [page,setPage]=useState<FunctionPage>('chat');
  const [archived,setArchived]=useState<string[]>(()=>readArchive(userId,groupId));
  const [archiveError,setArchiveError]=useState('');
@@ -95,19 +96,22 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   if(online)void transmit(p);
  }
  const suggestion=enabled?messages.slice(-5).reverse().map(m=>({id:m.id,draft:deriveChatDraft(m.body)})).find(m=>m.draft&&m.id!==dismissed):undefined;
- function openSource(m:Message){setSource({id:m.id,draft:deriveChatDraft(m.body,true)});setGraphSource({id:m.id,text:m.body});navigate('new');}
+ function proposeFromMessage(m:Message){
+  setProposalSource({id:crypto.randomUUID(),summary:m.body.slice(0,500)});
+ }
  return <><nav className="workspace-nav" aria-label="群組頁面"><button aria-current={page==='chat'?'page':undefined} onClick={()=>navigate('chat')}>聊天</button><button aria-current={['functions','archive','legacy','graph','typed'].includes(page)?'page':undefined} onClick={()=>navigate('functions')}>共享功能</button><button aria-current={page==='new'?'page':undefined} onClick={()=>{setSource(null);setGraphSource(null);navigate('new');}}>＋ 新功能</button></nav><section className="panel chat" hidden={page!=='chat'}>
   <div className="section-head"><h2>聊天</h2><small role="status">{!online?'離線':connected?'即時已連線':'同步中／定期補回'}</small></div>
   {!ready&&<p className="small">尚未讀取訊息。</p>}
   {error&&<p role="alert" className="warning">{error} <button className="text-button" onClick={()=>syncRef.current()}>重試讀取</button></p>}
   <ol className="message-list" aria-label="聊天訊息" aria-live="polite">
-   {messages.map(m=><li className={m.author_id===userId?'mine':'other'} key={m.id}><small>{m.author_id===userId?'你':'成員 '+m.author_id.slice(0,6)} · {new Date(m.created_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}</small><p>{m.body}</p><button type="button" className="text-button" onClick={()=>openSource(m)}>從這則訊息建立功能</button></li>)}
+   {messages.map(m=><li className={m.author_id===userId?'mine':'other'} key={m.id}><small>{m.author_id===userId?'你':'成員 '+m.author_id.slice(0,6)} · {new Date(m.created_at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}</small><p>{m.body}</p><button type="button" className="text-button" onClick={()=>proposeFromMessage(m)}>從這則訊息提議合作</button></li>)}
   </ol>
   {pending&&<div className="warning"><p>{pending.body}</p><small>{sending?'傳送中，尚未收到 ACK':sendError?'尚未確認送達：'+sendError:'待送／尚未收到 ACK'}</small><button disabled={!online||sending} onClick={()=>void transmit(pending)}>以相同識別碼重試</button></div>}
   <form className="inline" onSubmit={submit}><label className="sr-only" htmlFor="message-body">訊息</label><input id="message-body" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={4000} placeholder="輸入訊息"/><button disabled={!!pending||sending||!draft.trim()}>送出</button></form>
   <p className="small">成功存入伺服器不代表已讀。未送訊息暫存在本次登入的記憶體，重新整理或登出會清除。</p>
-  <CooperationProposals groupId={groupId} online={online} signal={functionSignal}/>
-  {suggestion?.draft&&<div className="notice"><p>從聊天發現：{suggestion.draft.title}</p><button onClick={()=>{const m=messages.find(m=>m.id===suggestion.id);if(m)openSource(m);}}>預覽聊天衍生功能</button><button className="text-button" onClick={()=>setDismissed(suggestion.id)}>忽略</button></div>}
+  <CooperationProposals groupId={groupId} online={online} signal={functionSignal} source={proposalSource}
+   onSourceUsed={()=>setProposalSource(null)} onUnsupported={()=>{setSource(null);setGraphSource(null);navigate('new');}}/>
+  {suggestion?.draft&&<div className="notice"><p>可以提議：{suggestion.draft.title}</p><button onClick={()=>{const m=messages.find(m=>m.id===suggestion.id);if(m)proposeFromMessage(m);}}>預覽合作提議</button><button className="text-button" onClick={()=>setDismissed(suggestion.id)}>忽略</button></div>}
   <div className="section-head"><small>功能由聊天需求衍生</small><label><input className="intent-toggle" type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)}/> 本地建議</label></div>
  </section><section className="panel function-page" hidden={page==='chat'} aria-label="功能頁面">
  {page==='functions'&&<><div className="section-head"><h2>共享功能</h2><button className="text-button" onClick={()=>navigate('archive')}>已封存（{archived.length}）</button></div><p className="small">選擇一個功能，開啟獨立操作頁面。</p><button className="secondary" onClick={()=>{setSource(null);setGraphSource(null);navigate('new');}}>＋ 新增功能</button></>}

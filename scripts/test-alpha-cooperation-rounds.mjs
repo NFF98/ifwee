@@ -1,6 +1,6 @@
 // 真正的權威 HTTP handler 與 PostgreSQL，Auth 身分由隔離測試提供。
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {handleRuntimeRequest} from '../packages/social-function-runtime/server.ts';
 
@@ -10,6 +10,18 @@ const a=i(1),b=i(2),outsider=i(3),groupId=randomUUID();
 const argsJson=value=>`convert_from(decode('${Buffer.from(JSON.stringify(value)).toString('base64')}','base64'),'UTF8')::jsonb`;
 const localModule=process.env.IFWEE_ALPHA_TEST_PG_MODULE;
 
+function psql(query){
+ return new Promise((resolve,reject)=>{
+  const proc=spawn('docker',['exec','-i',container,'psql','-X','-Atq','-v','ON_ERROR_STOP=1','-U','postgres','-d','ifwee_test']);
+  let output='',stderr='';
+  proc.stdout.setEncoding('utf8').on('data',data=>{output+=data;});
+  proc.stderr.setEncoding('utf8').on('data',data=>{stderr+=data;});
+  proc.on('error',reject);
+  proc.on('close',code=>code===0?resolve(output.trim()):reject(Object.assign(Error('PostgreSQL test command failed'),{stderr})));
+  proc.stdin.on('error',reject);
+  proc.stdin.end(query);
+ });
+}
 async function sql(query){
  try{
   if(localModule){
@@ -23,8 +35,7 @@ async function sql(query){
    }finally{await client.end();}
   }
   if(!container)throw Error('PostgreSQL container ID required');
-  const result=execFileSync('docker',['exec','-i',container,'psql','-X','-Atq','-v','ON_ERROR_STOP=1','-U','postgres','-d','ifwee_test'],
-   {input:query,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
+  const result=await psql(query);
   return result?JSON.parse(result):null;
  }catch(error){
   if(error.code==='42501')throw Error('FORBIDDEN');
@@ -59,7 +70,7 @@ try{
  const start=async(goal)=>{
   const proposalId=randomUUID();
   const draft={action:'cooperation_propose',proposalId,title:'週末合作',summary:'核對共同目標',
-   deadline:Date.now()+3600000,policy:{kind:'proposer_plus_one'},goal};
+   deadline:Date.now()+3*3600000,policy:{kind:'proposer_plus_one'},goal};
   await call('a',draft);
   assert.equal((await list('b')).find(p=>p.id===proposalId).roundId,null);
   await call('b',{action:'cooperation_respond',proposalId,operationId:randomUUID(),expectedRevision:0,decision:'accept'});
@@ -85,6 +96,14 @@ try{
  assert.deepEqual(await resource.get('b'),first);
  await resource.input('a','share',resourceInput,await resource.get('a'));
  assert.equal((await resource.get('b')).stage,'collecting');
+ await resource.input('b','share',{...resourceInput,intent:'conditional',amount:3,reserve:0,allowQuestion:false},await resource.get('b'));
+ assert.equal((await resource.get('a')).stage,'conditional');
+ assert.equal((await resource.get('b')).myQuestion,null);
+ await resource.input('b','share',{...resourceInput,intent:'conditional',amount:3,reserve:0,allowQuestion:true},await resource.get('b'));
+ assert.equal((await resource.get('a')).myQuestion,null);
+ assert.deepEqual((await resource.get('b')).myQuestion,{amount:3,reserve:0});
+ await resource.input('b','private',{...resourceInput,amount:90,reserve:0},await resource.get('b'));
+ assert.deepEqual((await resource.get('b')).myQuestion,{amount:3,reserve:0});
  await resource.input('b','share',{...resourceInput,amount:3,reserve:0},await resource.get('b'));
  const feasible=await resource.get('a');
  assert.equal(feasible.stage,'feasible');
@@ -126,6 +145,67 @@ try{
  await activity.decision('b','fulfill',await activity.get('b'));
  assert.equal((await activity.get('a')).stage,'completed');
  console.log('PASS Alpha activity round: same endpoint and persistence, exact integer shares and required participant');
+
+ const minute=Math.ceil(Date.now()/60000);
+ const meeting=await setup({kind:'meeting',start:minute+15,end:minute+120,duration:30});
+ await meeting.input('a','share',{kind:'meeting',intent:'accept',start:minute+30,end:minute+100},await meeting.get('a'));
+ assert.equal((await meeting.get('a')).stage,'collecting');
+ await meeting.input('b','share',{kind:'meeting',intent:'accept',start:minute+45,end:minute+90},await meeting.get('b'));
+ const schedule=await meeting.get('a');
+ assert.equal(schedule.stage,'feasible');
+ assert.deepEqual(schedule.plan.scheduled,{start:minute+45,end:minute+75});
+ assert.deepEqual(schedule.plan.participants,[a,b]);
+ await meeting.decision('b','select',schedule);
+ await meeting.decision('a','confirm',await meeting.get('a'));
+ await meeting.decision('b','confirm',await meeting.get('b'));
+ const committed=await meeting.get('b');
+ assert.equal(committed.canFulfill,false);
+ await meeting.command('a','fulfill',{operationId:randomUUID(),expectedRevision:committed.revision,digest:committed.plan.digest},403);
+ console.log('PASS Alpha meeting round: common time, all participants and transaction rejects premature completion');
+
+ const bundle=await setup({kind:'composition',items:[
+  {label:'座位',count:2,equivalentTo:null},{label:'備用相機',count:0,equivalentTo:2},{label:'指定相機',count:1,equivalentTo:null},
+ ],tasks:[{label:'先做場地準備',start:minute+15,end:minute+20,duration:5}]});
+ await bundle.input('a','share',{kind:'composition',supplies:[
+  {item:0,count:2,reserve:0,divisible:true,acceptEquivalent:false},
+ ],needs:[],time:{start:minute+15,end:minute+20,skills:[0]}},await bundle.get('a'));
+ assert.equal((await bundle.get('a')).stage,'collecting');
+ const spare={item:1,count:1,reserve:0,divisible:true,acceptEquivalent:false};
+ await bundle.input('b','share',{kind:'composition',supplies:[spare],needs:[],time:null},await bundle.get('b'));
+ assert.equal((await bundle.get('a')).stage,'bounded-infeasible');
+ await bundle.input('b','share',{kind:'composition',supplies:[{...spare,acceptEquivalent:true}],needs:[],time:null},await bundle.get('b'));
+ const mixed=await bundle.get('a');
+ assert.equal(mixed.stage,'feasible');
+ assert.deepEqual(new Set(mixed.plan.steps.map(step=>step.kind)),new Set(['transfer','substitute','delegate']));
+ assert.ok(mixed.plan.steps.some(step=>step.kind==='substitute'&&step.replacementFor==='指定相機'));
+ await bundle.decision('b','select',mixed);
+ await bundle.decision('a','confirm',await bundle.get('a'));
+ await bundle.decision('b','confirm',await bundle.get('b'));
+ assert.equal((await bundle.get('b')).stage,'committed');
+ console.log('PASS Alpha composition round: three capabilities, explicit authorization, typed witness and same-version confirmations');
+
+ await sql(`insert into public.group_members(group_id,user_id,role) values ('${groupId}','${outsider}','member');`);
+ const exchange=await setup({kind:'composition',items:['相機','外套','平板'].map(label=>({label,count:0,equivalentTo:null})),tasks:[]});
+ for(const [index,actor] of ['a','b','outsider'].entries()){
+  await exchange.input(actor,'share',{kind:'composition',supplies:[
+   {item:index,count:1,reserve:0,divisible:false,acceptEquivalent:false},
+  ],needs:[{item:(index+2)%3,count:1,acceptReplacement:false}],time:null},await exchange.get(actor));
+ }
+ const exchangeView=await exchange.get('a');
+ assert.equal(exchangeView.stage,'feasible');
+ assert.deepEqual(exchangeView.plan.participants,[a,b,outsider]);
+ assert.equal(exchangeView.plan.steps.length,3);
+ await exchange.decision('a','select',exchangeView);
+ const concurrent=await exchange.get('a');
+ const competing=await Promise.allSettled(['a','b'].map(actor=>exchange.decision(actor,'confirm',concurrent)));
+ assert.equal(competing.filter(result=>result.status==='fulfilled').length,1);
+ assert.match(String(competing.find(result=>result.status==='rejected')?.reason),/REVISION_CONFLICT/);
+ const retry=competing[0].status==='fulfilled'?'b':'a';
+ await exchange.decision(retry,'confirm',await exchange.get(retry));
+ assert.equal((await exchange.get('b')).stage,'confirming');
+ await exchange.decision('outsider','confirm',await exchange.get('outsider'));
+ assert.equal((await exchange.get('a')).stage,'committed');
+ console.log('PASS Alpha exchange: three-party cycle synthesized from inputs and committed only after every affected actor confirms');
 }finally{
  await sql(`delete from public.groups where id='${groupId}';`);
 }

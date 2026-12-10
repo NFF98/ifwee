@@ -151,11 +151,11 @@ function readOffer(raw: unknown, accounts: Map<string, Account>, facts: Map<stri
   return offer;
 }
 
-export function compileCooperationModel(raw: unknown, reviewed: unknown) {
+export function compileCooperationModel(raw: unknown, reviewed: unknown, memberLimit:12|200=12) {
   const input = record(raw, 'version members accounts goal offers facts assets depth');
   check(input.version === '1');
   const depth = integer(input.depth, 12);
-  const members = new Set(ids(input.members, 12, 2));
+  const members = new Set(ids(input.members, memberLimit, 2));
   const owner = (rawOwner: unknown) => {
     const member = id(rawOwner);
     check(members.has(member));
@@ -254,9 +254,9 @@ export function compileCooperationModel(raw: unknown, reviewed: unknown) {
   return { model, participants, facts, shortfalls };
 }
 
-function validatedModel(raw: unknown, reviewed: unknown) {
+function validatedModel(raw: unknown, reviewed: unknown, memberLimit:12|200=12) {
   try {
-    return compileCooperationModel(raw, reviewed);
+    return compileCooperationModel(raw, reviewed, memberLimit);
   } catch (error) {
     if (error === invalid) return null;
     throw error;

@@ -41,6 +41,8 @@ declare
  mode text := p_args->>'mode';
  fingerprint bytea;
  people uuid[];
+ first_start bigint;
+ last_end bigint;
  is_public boolean := true;
  next_revision integer;
 begin
@@ -123,13 +125,25 @@ begin
      or not (p_actor=any(people) or p_actor=round.proposer_id) or not (people <@ round.eligible) then
    raise exception 'FORBIDDEN' using errcode='42501';
   end if;
+  if patch ? 'scheduled' and (patch#>>'{scheduled,start}')::bigint*60000<now_ms then
+   raise exception 'REVISION_CONFLICT' using errcode='40001';
+  end if;
+  if exists(select from jsonb_array_elements(coalesce(patch->'steps','[]'::jsonb)) step
+    where step->>'kind'='delegate' and (step->>'start')::bigint*60000<now_ms) then
+   raise exception 'REVISION_CONFLICT' using errcode='40001';
+  end if;
   round.plan := patch;
  else
   if round.plan is null or round.plan->>'digest' is distinct from p_args->>'digest' or not (p_actor=any(people)) then
    raise exception 'FORBIDDEN' using errcode='42501';
   end if;
+  select min((step->>'start')::bigint),max((step->>'end')::bigint) into first_start,last_end
+   from jsonb_array_elements(coalesce(round.plan->'steps','[]'::jsonb)) step where step->>'kind'='delegate';
   if p_action='fulfill' then
    if cardinality(round.confirmed)<>cardinality(people) or p_actor=any(round.fulfilled) then
+    raise exception 'FORBIDDEN' using errcode='42501';
+   end if;
+   if greatest((round.plan#>>'{scheduled,end}')::bigint,last_end)*60000>now_ms then
     raise exception 'FORBIDDEN' using errcode='42501';
    end if;
    round.fulfilled:=array_append(round.fulfilled,p_actor);
@@ -141,6 +155,9 @@ begin
    update ifwee_private.cooperation_round_inputs set shared_input=null,private_revision=private_revision+1
     where round_id=rid and actor_id=p_actor;
   else
+   if least((round.plan#>>'{scheduled,start}')::bigint,first_start)*60000<now_ms then
+    raise exception 'EXPIRED';
+   end if;
    round.confirmed:=array_append(round.confirmed,p_actor);
   end if;
  end if;

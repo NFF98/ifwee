@@ -2,6 +2,7 @@ import {useEffect, useRef, useState, type FormEvent} from 'react';
 import type {CooperationAction, CooperationGoal, CreationPolicy, ProposalCard, ProposalDraft, ProposalStatus} from '../../../packages/social-function-runtime/cooperation-host.ts';
 import {cooperationApi, RuntimeError, runtimeError} from './runtime-api';
 import {CooperationRound} from './CooperationRound';
+import {CompositionGoalFields,compositionFromDraft,emptyComposition} from './CooperationComposition';
 
 const labels: Record<CreationPolicy['kind'], string> = {
  proposer_plus_one: '發起人與另一位成員同意',
@@ -34,8 +35,9 @@ function policyDescription(policy: CreationPolicy): string {
  return labels[policy.kind];
 }
 
-export function CooperationProposals({groupId, online, signal}: {
+export function CooperationProposals({groupId, online, signal,source,onSourceUsed,onUnsupported}: {
  groupId: string; online: boolean; signal: number;
+ source:{id:string;summary:string}|null;onSourceUsed:()=>void;onUnsupported:()=>void;
 }) {
  const [cards, setCards] = useState<ProposalCard[]>([]);
  const [editor, setEditor] = useState<'closed' | 'edit' | 'preview'>('closed');
@@ -49,6 +51,10 @@ export function CooperationProposals({groupId, online, signal}: {
  const [target,setTarget] = useState('2');
  const [maxPeople,setMaxPeople] = useState('200');
  const [cost,setCost] = useState('0');
+ const [start,setStart] = useState('');
+ const [end,setEnd] = useState('');
+ const [duration,setDuration] = useState('60');
+ const [composition,setComposition]=useState(emptyComposition);
  const [selectedRound,setSelectedRound] = useState<string>();
  const [preview, setPreview] = useState<ProposalDraft>();
  const [showHistory, setShowHistory] = useState(false);
@@ -59,6 +65,11 @@ export function CooperationProposals({groupId, online, signal}: {
  const [refresh, setRefresh] = useState(0);
  const [dismissed, setDismissed] = useState<string[]>([]);
  const writing = useRef(false);
+ useEffect(()=>{
+  if(!source||pending)return;
+  setSummary(source.summary);setEditor('edit');setWriteError('');
+  onSourceUsed();
+ },[source,pending,onSourceUsed]);
 
  useEffect(() => {
   if (!online) return;
@@ -97,16 +108,25 @@ export function CooperationProposals({groupId, online, signal}: {
   const policy: CreationPolicy = kind === 'owner_plus' || kind === 'proportion'
    ? {kind, value: Number(value)}
    : {kind};
-  const goal: CooperationGoal = goalKind==='resource'
-   ? {kind:'resource',name:resourceName.trim(),amount:Number(target)}
-   : {kind:'activity',totalCost:Number(cost),minParticipants:Number(target),maxParticipants:Number(maxPeople)};
-  if(goal.kind==='resource'&&!goal.name||goal.kind==='activity'&&goal.minParticipants>goal.maxParticipants){
-   setWriteError('請確認資源名稱或參與人數。');return;
+  const goal: CooperationGoal = goalKind==='resource'?{kind:'resource',name:resourceName.trim(),amount:Number(target)}
+   :goalKind==='meeting'?{kind:'meeting',start:Date.parse(start)/60000,end:Date.parse(end)/60000,duration:Number(duration)}
+   :goalKind==='composition'?compositionFromDraft(composition)
+   :{kind:'activity',totalCost:Number(cost),minParticipants:Number(target),maxParticipants:Number(maxPeople)};
+  const deadline=Date.now()+Number(hours)*3600000;
+  if(goal.kind==='resource'&&!goal.name||goal.kind==='activity'&&goal.minParticipants>goal.maxParticipants||
+     goal.kind==='meeting'&&(!Number.isFinite(goal.start)||!Number.isFinite(goal.end)||goal.end-goal.start<goal.duration||
+      goal.end*60000>=deadline||goal.start*60000<=Date.now())){
+   setWriteError('請確認資源名稱、參與人數或可安排的時段。');return;
+  }
+  if(goal.kind==='composition'&&(!goal.items.length&&!goal.tasks.length||
+    goal.tasks.some(task=>!Number.isFinite(task.start)||!Number.isFinite(task.end)||task.end-task.start<task.duration||
+     task.end*60000>=deadline||task.start*60000<=Date.now()))){
+   setWriteError('請至少加入一項資源或工作，並確認工作時段在合作截止前。');return;
   }
   setWriteError('');
   setPreview({
    groupId, proposalId: crypto.randomUUID(), title: title.trim(), summary: summary.trim(),
-   deadline: Date.now() + Number(hours) * 3600000, policy, goal,
+   deadline, policy, goal,
   });
   setEditor('preview');
  }
@@ -123,6 +143,7 @@ export function CooperationProposals({groupId, online, signal}: {
     setEditor('closed');
     setTitle('');
     setSummary('');
+    setComposition(emptyComposition);
     setPreview(undefined);
    } else {
     await cooperationApi.respond(groupId, operation.proposalId, operation.revision, operation.id, operation.action);
@@ -157,17 +178,29 @@ export function CooperationProposals({groupId, online, signal}: {
    <p className="small">目標和條件會顯示在群組聊天，請先保留個人資料。</p>
    <label htmlFor="cooperation-goal-kind">要協調哪一件事？</label>
    <select id="cooperation-goal-kind" value={goalKind} onChange={e=>{
-    setGoalKind(e.target.value==='activity'?'activity':'resource');setTarget('2');
-   }}><option value="resource">湊足共同需要的資源</option><option value="activity">確認參與人數與分攤費用</option></select>
+    setGoalKind(e.target.value as CooperationGoal['kind']);setTarget('2');
+   }}><option value="resource">湊足共同需要的資源</option><option value="activity">確認參與人數與分攤費用</option>
+    <option value="meeting">找出全員都有空的時間</option>
+    <option value="composition">分配多項資源及工作</option>
+   </select>
    {goalKind==='resource'?<>
     <label htmlFor="cooperation-resource">資源名稱</label>
     <input id="cooperation-resource" required maxLength={50} value={resourceName} onChange={e=>setResourceName(e.target.value)} placeholder="例如：座位"/>
-   </>:<>
+   </>:goalKind==='activity'?<>
     <label htmlFor="cooperation-cost">全部費用（整數）</label>
     <input id="cooperation-cost" required type="number" min={0} max={1000000000} value={cost} onChange={e=>setCost(e.target.value)}/>
+   </>:goalKind==='composition'?<CompositionGoalFields draft={composition} change={setComposition}/>:<>
+    <label htmlFor="cooperation-meeting-start">最早可開始</label>
+    <input id="cooperation-meeting-start" type="datetime-local" required value={start} onChange={e=>setStart(e.target.value)}/>
+    <label htmlFor="cooperation-meeting-end">最晚需結束</label>
+    <input id="cooperation-meeting-end" type="datetime-local" required min={start} value={end} onChange={e=>setEnd(e.target.value)}/>
+    <label htmlFor="cooperation-meeting-duration">需要多久（分鐘）</label>
+    <input id="cooperation-meeting-duration" type="number" required min={1} max={10080} value={duration} onChange={e=>setDuration(e.target.value)}/>
    </>}
-   <label htmlFor="cooperation-target">{goalKind==='resource'?'需要的總量':'最少參與人數'}</label>
-   <input id="cooperation-target" required type="number" min={goalKind==='resource'?1:2} max={goalKind==='resource'?1000000:200} value={target} onChange={e=>setTarget(e.target.value)}/>
+   {(goalKind==='activity'||goalKind==='resource')&&<>
+    <label htmlFor="cooperation-target">{goalKind==='resource'?'需要的總量':'最少參與人數'}</label>
+    <input id="cooperation-target" required type="number" min={goalKind==='resource'?1:2} max={goalKind==='resource'?1000000:200} value={target} onChange={e=>setTarget(e.target.value)}/>
+   </>}
    {goalKind==='activity'&&<>
     <label htmlFor="cooperation-max-people">最多參與人數</label>
     <input id="cooperation-max-people" required type="number" min={2} max={200} value={maxPeople} onChange={e=>setMaxPeople(e.target.value)}/>
@@ -190,12 +223,20 @@ export function CooperationProposals({groupId, online, signal}: {
    </select>
    <button disabled={retryDisabled}>預覽提議</button>
    <button type="button" className="text-button" onClick={() => setEditor('closed')}>返回聊天</button>
+   <button type="button" className="text-button" onClick={onUnsupported}>找不到合適的做法？提出新需求</button>
   </form>}
   {editor === 'preview' && preview && <section className="notice">
    <h3>{preview.title}</h3>
    <p>{preview.summary}</p>
    <p>{preview.goal.kind==='resource'?`需要 ${preview.goal.amount} 份「${preview.goal.name}」`:
+    preview.goal.kind==='meeting'?`全員一起安排 ${preview.goal.duration} 分鐘，${new Date(preview.goal.start*60000).toLocaleString('zh-TW')} 起至 ${new Date(preview.goal.end*60000).toLocaleString('zh-TW')} 止。`:
+    preview.goal.kind==='composition'?`要協調 ${preview.goal.items.length} 項資源及 ${preview.goal.tasks.length} 件工作。`:
     `${preview.goal.minParticipants}～${preview.goal.maxParticipants} 位參與者，總費用 ${preview.goal.totalCost}`}</p>
+   {preview.goal.kind==='composition'&&<ul>
+    {preview.goal.items.map((item,i)=><li key={'resource-'+i}>{item.label}{item.count>0?` · 群組需要 ${item.count} 份`:''}
+     {item.equivalentTo!==null?` · 可等量替代 ${preview.goal.kind==='composition'?preview.goal.items[item.equivalentTo]?.label:''}`:''}</li>)}
+    {preview.goal.tasks.map((task,i)=><li key={'task-'+i}>{task.label} · {task.duration} 分鐘，{new Date(task.start*60000).toLocaleString('zh-TW')} 至 {new Date(task.end*60000).toLocaleString('zh-TW')}</li>)}
+   </ul>}
    <p>{policyDescription(preview.policy)}後開始。截止於 {new Date(preview.deadline).toLocaleString('zh-TW')}。</p>
    <p className="small">送出即表示你本人同意開始合作。</p>
    <button type="button" onClick={() => void send({draft: preview})} disabled={retryDisabled}>送出提議</button>

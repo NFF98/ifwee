@@ -48,3 +48,8 @@ main 97cdf984c74043b680b15149b09283c0bd9b1d25 (#20) PR CI 47779539163 PASS: 16�
 - 首次驗收未辨識 Realtime 二進位廣播格式，修正驗收腳本的解碼後確認收到封包。下一次在雙方加入後立即操作，資料庫只寫入一筆。之後逐步等待兩端同步到當前版本，兩筆均寫入且共同結果一致。
 - 公開 Edge 依閱讀頁數需求生成只含排名的候選 `b52b81bc53adf71462b5694605bb43e0fd97c71382f442da90324affe7674539`。下載檔通過獨立 Draft 2020-12 與 Runtime 審查，回報 `needs_review`。真實 HTTP 中匿名回 401、未審核候選建立回 400、直接當 Registry 規則重用回 410。候選仍待審查發布。
 - 實體 iPhone／Android、真正 Batch AI 與產品 AC 尚待獨立驗收。正式環境未部署本次候選。
+## V1.5 Alpha 隔離部署
+
+使用獨立的 Supabase 專案及 HTTPS 前端。部署帳號須能管理 Alpha 專案的 migrations、Edge Functions、Realtime 與 Auth 設定。Alpha 發行建置由 `node scripts/build-alpha-release.mjs` 執行，讀取 `ALPHA_SUPABASE_PROJECT_REF`、`ALPHA_SUPABASE_URL`、`ALPHA_SUPABASE_PUBLISHABLE_KEY`，選填 `ALPHA_PUBLIC_BASE`。建置會拒絕 V6 與 B.1 的專案識別碼，來源需要已提交。Pages 成品位於 `apps/web/dist-alpha/`，公開 `deployment.json` 包含版本、來源提交、專案識別碼與路徑。
+
+隔離專案使用既有 IFWEE Messenger、Runtime、Factory 與 Typed Runtime 遷移，再依時間順序套用 Alpha 合作提議與輪次遷移。部署同一提交的 `ifwee-runtime`，設定私密群組廣播、精確的 Auth 回跳網址、Email 驗證與復原寄送。上線後以兩個獨立的新帳號驗證邀請、聊天室、本人資料、同版承諾、履行與歷史，再交付 Founder。
