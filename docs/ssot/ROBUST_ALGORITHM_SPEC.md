@@ -1,5 +1,11 @@
 # Phase B 通用演算法規格
 
+## Alpha 1.2 數學強化（P0）
+[Active Cooperation Discovery §5](ACTIVE_COOPERATION_DISCOVERY.md) 補充有限 W(K)、Q(K)、反事實修復、minimax regret、contingent planning、問答成本、拒答/等待/超限及停止條件。PR35 問題選擇器僅有限已知問題；不可直接外推至零資料探索或非單調任意條件。無校準先驗不宣稱 expected VOI；exact small oracle 與 bounded 大域比較，清楚揭露最壞拒答導致停問的限制及同分策略。先凍結 A16–A20 測試域、成本與基準，再工程實作，不以論文名或合成測試冒充產品。
+
+---
+
+
 適用 US-08、US-09 與 AC-18、20–23。實作及測試須使用已核准規格與可信輸入，共用現有權限、版本、重放、同意與發布入口。
 
 ## Step 0 重現

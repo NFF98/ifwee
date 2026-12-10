@@ -1,4 +1,10 @@
 # IFWEE — Unified Mathematical Core V1.5（Founder APPROVED）
+
+## Alpha 1.2 決策契約（P0）
+依 [Active Cooperation Discovery §5](ACTIVE_COOPERATION_DISCOVERY.md)，在單一權威核心內增補有限可能世界、反事實候選、可詢問 actor/predicate、AND-OR／minimax 決策、預算與停止策略。已知可行見證與假設 repair 分離；無資訊對稱不可猜排名；無回覆保持 unknown。輸入除既有合法快照增加已批准 discovery/semantic/interaction 版本、可詢權限、回答/拒絕/稍後狀態與詢問成本/期限；輸出共同結果契約增加 certified bounds、候選 question/action、decision reason、search completeness。權威驗證後才呈現，未批准語意不得進求解。保留 PR35 有限已知候選 minimax 及全部舊相容回歸，獨立 Oracle 檢查小域策略；A17/A20 待驗。
+
+---
+
 **最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 2026-12-09｜[產品基線](ALPHA_PRODUCT_BASELINE.md)｜[A15 驗收](../design/cooperation-mvp/05-mvp-acceptance.md)。這是工程目標，尚未完成整合。
 
 ## 現況與統一理由

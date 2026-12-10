@@ -1,5 +1,11 @@
 # Adaptive Function & Intelligent Confirmation v0.5 — P0 設計提案
 
+## Alpha 1.2 E01/E02/E03（P0）
+[Active Cooperation Discovery §§2–5](ACTIVE_COOPERATION_DISCOVERY.md) 是新版語意與探索權威。IDEA 經 verified compositional semantic compiler 匹配已批准規格；Conditional Promise 以本人原句或系統候選＋可編輯開放輸入為主，保留需求／供給／雙向及未知。Hybrid Adaptive Input 按已知狀態選擇自由表達、摘要確認、反事實選項或不問。從 Gap 反向生成假設 repair 與合法詢問，不要求全員先填 slots；無先驗時 opt-in open discovery／公平輪替，不能猜誰擁有資源。E03 依有限 robust policy 動態詢問及停止，而不是多加表單。型別化驗證不能替代獨立人類語意盲測。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 狀態：Founder 同意深化共用規則＋客製內容方向；本次設計、獨立決策探針，不是正式功能。現有 APP 仍兩類固定 program。Apple 級設計需同時滿足「看起來好、做得對、少問又不亂猜」。目標不是記住所有聊天，而是把已確認的知識變成可重用、可追溯、可撤銷的規格。
 ## 1. 四層契約：全球共用，不全球共享資料

@@ -1,4 +1,10 @@
 # IFWEE — V1.5 Alpha Product Baseline（Founder APPROVED）
+
+## 2026-12-10｜Alpha 1.2 設計更新（Founder 確認產品方向）
+**[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md)** 為本輪新增權威規格。Conditional Promise 是主要輸入（需求及供給可雙向）；Gap Intelligence 是核心分析；Active Discovery 是動態補充輸入（問誰、什麼、何時、停止）；Common Goal Achievement 是最終輸出。Hybrid Adaptive Input（開放式＋系統計算選項）、Verified Compositional Semantic Compiler、Registry Discovery Rules、有限 robust decision policy、個人安全投影均為 P0。Alpha 1.2 為測試迭代，架構仍 V1.5，不增加引擎或 LEGO。此更新優先於下方舊的範圍／流程描述；保留安全、相容及歷史證據。新增 A16–A20 未驗收，不能引用 PR35 分數宣稱完成。
+
+---
+
 2026-12-09｜Q04-R25。當前產品／架構／交付範圍的 SSOT，適用下一個隔離 Alpha 整合分支；不是程式完成證明。
 
 **Messenger × On-demand**

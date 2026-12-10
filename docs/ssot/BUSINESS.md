@@ -1,5 +1,12 @@
 # IFWEE 商業計畫 V0.2
 
+## 2026-12-10 產品價值鎖定
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+**Conditional Promise 主輸入 × Gap Intelligence 核心分析（Active Discovery 動態補輸入）→ Common Goal Achievement 最終輸出。** 使用者不需要自行找出誰能幫忙、填完整問卷或知道全部資源；IFWEE 依有限數學策略探索條件式合作，尊重隱私及本人承諾，實際完成才為 WOW。Approved Function Registry 的可重用語意／探索知識與數學驗證是潛在 MOAT，未以真人驗證前不宣稱已達成。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > Alpha產品目標不再是工具生成／兩個場景；核心是正常聊天按需合作及達成共同目標，原市場成本假設保留歷史。

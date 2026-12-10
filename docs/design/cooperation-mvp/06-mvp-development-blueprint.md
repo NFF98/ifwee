@@ -1,5 +1,11 @@
 # IFWEE — MVP Development Blueprint V1.5
 
+**Alpha 1.2（2026-12-10）**｜[Active Cooperation Discovery SSOT](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md) 為新增權威設計；5 Engines + 7 LEGO + 1 Unified Core 不變。Conditional Promise 主輸入 → Gap Intelligence → Active Discovery 動態補輸入 → Common Goal Achievement 最終輸出。零即時 AI；所有新能力仍待實作及 A16–A20 驗收。
+## Alpha 1.2 P0 工作包（取代下方舊排程／範圍衝突）
+從 PR39 已整合成果及本設計版本續接，禁止重建。D1 核對基線／未推送變更與回歸；D2 E01 verified semantic compiler、E05 approved typed registry/discovery；D3 統一核心已知／假設模型、反事實及最少詢問 oracle；D4 E02/E03/E04 Hybrid Input、私密下一步與 opt-in 零資訊，在正式聊天做完整 vertical slice；D5 泛化七原語及跨場景、A11 容量、安全；D6 真 AI 批次、獨立驗證、真人批准、跨群重用、全套 CI／隔離部署；D7 Founder 真機生活案例，A01–A20 逐項證據。
+所有五引擎仍 P0；新增能力是既有引擎職責深化。不是只接線，不增加第六引擎、第二求解器或新付費 API。先凍結數學模型/獨立驗收再實作，保留原專用策略。任何未完成工程與真人驗收分開；不保證七天。
+
+
 **最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
 2026-12-09｜Founder 已批准產品與最終架構、授權進入Alpha整體實作；非開發完成報告。
 [設計索引](README.md)｜[Sequence](01-sequence.md)｜[Business Flow](02-business-flow.md)｜[Data Flow](03-data-flow.md)｜[Screen Transition](04-screen-transition.md)｜[同版驗收契約](05-mvp-acceptance.md)

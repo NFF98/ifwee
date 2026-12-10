@@ -1,5 +1,8 @@
 # 03 — Data Flow Diagram｜M00–M08
 
+**Alpha 1.2（2026-12-10）**｜[Active Cooperation Discovery SSOT](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md) 為新增權威設計；5 Engines + 7 LEGO + 1 Unified Core 不變。Conditional Promise 主輸入 → Gap Intelligence → Active Discovery 動態補輸入 → Common Goal Achievement 最終輸出。零即時 AI；所有新能力仍待實作及 A16–A20 驗收。 D07 的 logical DB 契約及新欄位詳見核心 SSOT §4；非已部署資料表。D05 未共享原值不得影響其他人的詢問排序、理由、通知或可見輸出；D08 假設不能當已確認事實。
+
+
 **最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
 [索引](README.md)｜V1.5 Alpha 工程規格。Dxx 是邏輯資料集合；優先對應既有 Supabase Auth/PostgreSQL/RLS/Runtime，僅必要時遷移。不是已部署 schema。
 ```mermaid
@@ -13,15 +16,15 @@ flowchart TD
     Home[M00 聊天首頁／選配待辦投影]
     Goal[M03 目標及本人條件式意願]
     D4[(D04 合作提議、建立政策、目標及輪次版本)]
-    D5[(D05 本人私密條件及資源)]
+    D5[(D05 本人私密 Promise、供需、來源、未知／拒絕／稍後)]
     Consent[M04 分享／詢問授權閘]
     D6[(D06 同意範圍、摘要、期限、撤銷)]
     Projection[M08 可信安全投影]
     Library[E05/M07 已批准LEGO／規格版本]
-    D7[(D07 不可變規則及版本)]
-    Match[E01 找對功能／規格匹配]
-    Custom[E02 客製內容／typed slots]
-    Ask[E03 最少確認／必要問題]
+    D7[(D07 Semantic／Function／Discovery／Interaction 規格、版本與發布證據)]
+    Match[E01 Verified Semantic Compiler／規格匹配]
+    Custom[E02 雙向 Promise／Hybrid Adaptive Input]
+    Ask[E03 robust policy：誰／什麼／何時／停止]
     UX[E04 Experience Compiler／CardPlan／A2UI]
     D12[(D12 本人批准偏好／scope／期限／撤銷)]
     Builder[M05 七LEGO候選生成]
@@ -30,7 +33,7 @@ flowchart TD
     Multi[核心內策略：PR35多步／Gap]
     Verify[共用數學見證及全域驗證]
     Store[M06 權威 command handler／CAS]
-    D8[(D08 方案、證據、問題、同版確認)]
+    D8[(D08 見證、假設界、個人詢問／預算／版本、同版確認)]
     D9[(D09 履行事件／結果／審計)]
     Track[M07 既有 Factory／Runtime]
     D10[(D10 追蹤建立政策／表決／實例)]
@@ -61,22 +64,24 @@ flowchart TD
     D5 -->|僅依授權讀取| Projection
     D6 --> Projection
     D7 --> Library
-    Library -->|版本化LEGO／FunctionSpec／InteractionSpec| Match
+    Library -->|版本化 LEGO／Semantic Rules／FunctionSpec| Match
+    Library -->|已批准 DiscoveryRules、答域、成本及停止規則| Ask
     D12 -->|僅授權且有效偏好| Projection
     U -->|本人選擇保存／修正／撤銷| D12
     Projection -->|僅合法共享摘要／未知標記| Custom
     Custom -->|本次客製模型及基準（若有）| Match
     Match -->|選擇規格、能力及理由| Builder
     Library --> Builder
-    Builder -->|有限模型、候選操作、版本| Engine
+    Builder -->|有限模型、已知候選、假設 repair 及版本| Engine
     Engine -->|適用直接策略| Simple
     Engine -->|適用多步策略| Multi
     Simple --> Verify
     Multi --> Verify
     Verify -->|已驗證可行性、見證、差距、容量狀態| Store
-    Verify -->|未知項影響／阻塞條件| Ask
-    Custom -->|typed slots及缺失欄位| Ask
-    Ask -->|必要且合法的問題| Store
+    Verify -->|已知見證、假設上下界／阻塞條件、反事實分支| Ask
+    Ask -->|合法詢問策略評估／新假設| Engine
+    Custom -->|已知／未知雙向條件及互動選項| Ask
+    Ask -->|私密問題／opt-in 探索／wait／stop，綁 actor、scope、revision| Store
     U -->|本人回答／確認／履行 command| Store
     Projection -->|actor／scope／期限／版本| Store
     Store <-->|CAS／操作ID／方案摘要| D8
@@ -95,7 +100,7 @@ flowchart TD
     Track -->|權威事件／安全投影| Store
     Goal -->|僅本人同意的新需求摘要| Batch
     Batch <--> D11
-    Batch -->|候選規格及測試| Validator
+    Batch -->|Semantic／Function／Discovery／Interaction 候選及反例| Validator
     Validator -->|審查報告／失敗狀態| D11
     Validator -->|獨立驗證＋真人批准才發布| D7
     D11 -->|本人申請狀態| Home

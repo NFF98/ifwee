@@ -1,5 +1,8 @@
 # 01 — Sequence Diagram｜M00–M08
 
+**Alpha 1.2（2026-12-10）**｜[Active Cooperation Discovery SSOT](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md) 為新增權威設計；5 Engines + 7 LEGO + 1 Unified Core 不變。Conditional Promise 主輸入 → Gap Intelligence → Active Discovery 動態補輸入 → Common Goal Achievement 最終輸出。零即時 AI；所有新能力仍待實作及 A16–A20 驗收。 E01 的 IDEA/意願輸入須經有限語意編譯、本人可讀核對、功能及安全驗證；未支援才選擇性批次。
+
+
 **最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
 [索引](README.md)｜V1.5 Alpha 工程規格。A、B 為真實獨立帳號；Sxx 畫面 ID 見 04。權威運算及資料提交由可信宿主，非客戶端自行決定。
 ```mermaid
@@ -56,12 +59,12 @@ sequenceDiagram
         Safe->>Safe: 原子建立版本化合作輪次
         Safe-->>Group: S14 發布參與入口
         Custom->>Safe: 查本人授權且未過期的偏好（無則空）
-        Custom->>Ask: 本次必要欄位／不可自動確認項目
-        Ask->>UX: 本人最少輸入任務
+        Custom->>Ask: Hybrid Adaptive Input：開放表達／已知摘要／計算候選／不問
+        Ask->>UX: 本人可選的 Conditional Promise 輸入，不需全員填完
         UX-->>A: S15/S16 客製條件與分享預覽
         UX-->>B: S15/S16 各自授權任務
         par A 本人資料
-            A->>Goal: S15 本人需求、資源、條件式意願（若X才願意）
+            A->>Goal: S15 自由文字或可編輯計算選項：若X成立願意Y（需求／供給／雙向）
             A->>Share: S16 預覽並確認共享摘要
         and B 本人資料
             B->>Goal: S15 參與／拒絕／暫不回答
@@ -73,17 +76,23 @@ sequenceDiagram
             Custom->>Match: 客製需求／資源／硬限制
             Match->>Build: 適用規格及可組合能力
             Build->>Library: SHARE／SWAP／SPLIT／MERGE／SUBSTITUTE／RESCHEDULE／DELEGATE
-            Build->>Engine: 型別模型及基本操作候選
+            Build->>Engine: 型別模型、已確認候選及 Registry DiscoveryRule 假設修復
             Engine->>Engine: 統一入口按結構選擇舊相容直接策略或PR35多步策略；Gap及全域見證驗證
-            Engine->>Ask: 未知事實對結果的影響
-            Ask->>Safe: 必要且可詢問的本人問題
-            Engine->>Safe: 計畫證據／差距／可行或unknown
+            Engine->>Ask: 已驗證成果界／假設上界、反事實分支及可詢問候選
+            Ask->>Ask: 有限 robust policy：誰／什麼／何時／停止；零資訊公平或 opt-in
+            Ask->>Safe: 綁 actor／scope／revision 的必要操作或等待／停止
+            Engine->>Safe: 已知見證／假設差距／限域無解或unknown
             Safe->>UX: 授權結果及 allowedActions
             UX-->>A: S17–S19 原問題、最多3個有意義方案、本人下一步
             UX-->>B: 個人化安全投影
-            opt 有必要且允許詢問的未知
-                B->>Goal: S18 Yes / No / 暫不回答
-                Goal->>Safe: 本人回答；不等於承諾
+            alt 零資訊且仍值得探索
+                UX-->>Group: S18A 自願領取探索卡，無個人答案公開
+            else 有必要且允許的私人探索
+                UX-->>B: S18 僅本人可見、理由、條件選項或自由表達
+                B->>Goal: 接受／拒絕／其他條件／稍後
+                Goal->>Safe: 本人核對及授權摘要；不等於承諾
+            else 不需再問／預算耗盡／拒絕
+                Safe-->>UX: 停止、等待或可行方案，不重複打擾
             end
         end
         alt 可行且發起者選擇方案
@@ -121,7 +130,7 @@ sequenceDiagram
         opt 本人明確同意
             A->>Build: 去識別需求及送出範圍
             Build->>Batch: 已同意去識別需求及公開LEGO契約
-            Batch->>Validator: 候選規格及測試
+            Batch->>Validator: Semantic Rules／FunctionSpec／DiscoveryRules／InteractionSpec 及反例
             Validator->>Reviewer: 獨立驗證通過才送審
             alt 驗證通過且真人批准
                 Reviewer->>Library: 不可變版本發布及授權
