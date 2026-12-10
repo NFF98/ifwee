@@ -1,5 +1,11 @@
 # IFWEE 功能庫 V0.2
 
+## Alpha 1.2 Approved Function Registry（P0）
+依 [Active Cooperation Discovery §4](ACTIVE_COOPERATION_DISCOVERY.md)，Registry 為共享不可變規格與知識庫，而非七套 APP：Semantic Rules、Function Versions、Discovery Rules、Interaction Specs、Verification Evidence、Approval/Publication/Revocation。DiscoveryRule 必須含 gap trigger、有限 domain、repair action、eligible actor、合法問句/答案映射、privacy scope、stop policy、成本及正反例。原私人模板／跨群授權保留；全域重用的是規格，不是個人資料。新版本需獨立驗證與真人批准；舊實例版本鎖定／撤銷／回滾。目標 logical DB schema 見 §4，實作對照既有 schema，不假設已完成。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 ## 功能不是聊天紀錄

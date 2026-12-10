@@ -1,5 +1,12 @@
 # IFWEE 共用生成引擎 v0.2 — 目標架構
 
+## Alpha 1.2 Dynamic Interaction（P0）
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+Intent → confirmed typed Promise → approved FunctionSpec + DiscoveryRule → E03 decision → InteractionSpec/CardPlan → E04 UI。自由輸入＋計算選項依資訊狀態編譯，未知時不假裝語意正確；角色非固定。每人只見授權下一步、可修改／拒答／稍後；不得逐卡硬寫。已確認與假設候選分離。批次 AI 可生成新語意及探索/互動規格，獨立驗證真人批准後才可重用，不生成任意程式或權限。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > 七LEGO與E05共用規格、驗證、執行；統一數學核心驗證目標及合作方案，禁止七套固定場景。

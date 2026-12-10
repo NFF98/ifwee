@@ -1,5 +1,12 @@
 # IFWEE 系統設計 V0.2
 
+## Alpha 1.2 系統架構
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+聊天→本人提議及建立政策→E01 verified semantic compiler／approved registry→E02 雙向 Conditional Promise／Hybrid Adaptive Input→七 LEGO 已知候選＋假設 repair→統一核心 Gap/反事實→E03 robust inquiry（誰、什麼、何時、停止）→E04 actor-scoped 介面→本人同版承諾、履行。E05 批次 AI 工廠只發布語意、功能、探索、互動知識；所有正式 runtime 為 deterministic Non-AI，聊天與工廠、求解資源隔離。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > 目標架構：聊天→本人提議及建立同意→E01/E02、七LEGO候選→單一M06求解契約（內部直接/舊條件及PR35多步策略）→E03必要詢問、E04安全動態介面→承諾與履行→回聊天；E05工廠跨群重用。下方舊架構描述為基線。

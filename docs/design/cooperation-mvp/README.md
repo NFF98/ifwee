@@ -1,5 +1,10 @@
 # IFWEE — Chat-first × On-demand Cooperation MVP V1.5｜Founder APPROVED（待實作）
 
+**Alpha 1.2（2026-12-10）**｜[Active Cooperation Discovery SSOT](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md) 為新增權威設計；5 Engines + 7 LEGO + 1 Unified Core 不變。Conditional Promise 主輸入 → Gap Intelligence → Active Discovery 動態補輸入 → Common Goal Achievement 最終輸出。零即時 AI；所有新能力仍待實作及 A16–A20 驗收。
+## Alpha 1.2 設計索引（最新）
+[完整核心規格](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md)｜[四圖](#四張整合圖)｜[A01–A20](05-mvp-acceptance.md)｜[新工程任務](07-codex-alpha-implementation.md)。M03：本人 Conditional Promise 的 verified semantic compiler／Hybrid Adaptive Input；M05：Approved Registry DiscoveryRules 與已知/假設候選；M06：統一求解＋反事實＋最少主動詢問；M07：批次 AI 生成及批准重用；M08：actor-scoped 私密問題、獨立授權及停止。正常聊天始終獨立。M00–M08 既有模組保留。
+
+
 **最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
 2026-12-09｜Founder 已批准產品方向與統一架構，啟動 Alpha 整體實作。正常聊天為預設；保留已批准 UI 配色、字體、版面及元件風格。此分支 SSOT 為 Alpha 實作基準，舊分支、PR33/35/36 歷史證據、main、V6/B.1 與正式部署保留。
 
