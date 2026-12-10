@@ -1,5 +1,12 @@
 # IFWEE 決策演算法架構 v0.6 — 實驗證據與下一階段契約
 
+## Alpha 1.2 主動合作決策（P0）
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+E01 compositional semantic parsing/typed predicate＋人類核對及盲測，E02 雙向 Promise/Hybrid Input，E03 將原有有限候選差異見證擴展為 W(K) 反事實狀態、合法 Q(K)、成本與有限 minimax regret/contingent planning；既有單步 split 不等於全域最優。完全對稱零資料不推測個人，採 opt-in 或公平有限詢問；拒答、延後與期限分支明確，無機率不宣稱 expected VOI，達目標或預算停止。依 §5 獨立 oracle 與 A16–A20 工程驗收。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 2026-12-06；設計提案，不是正式產品已實作。Founder 要求證明低成本模型、社交需求、手機介面效果。v0.5 slot/來源/批准/權限仍適用；本文件補足候選保留、差異問答、反例及驗收。不得把論文名稱當成已移植其完整系統。

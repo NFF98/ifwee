@@ -1,5 +1,12 @@
 # IFWEE 資料庫規格 V0.3
 
+## Alpha 1.2 邏輯資料契約（未遷移）
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+§4 定義 semantic_rules、function_versions、discovery_rules、verification_evidence、approvals、publication_channels 與 group_instances 的目標邏輯欄位；先映射現有不可變 Registry 與批准版本，勿重建。個人 Promise、共享摘要、詢問授權、問題 actor/scope/answer domain/revision/deadline、拒答/延後、預算、停止原因與假設界需權威保存。D05 私人資料不進未授權群組計算；D08 私人問題及答案以 RLS/host actor 投影隔離，不能透過排序、通知或錯誤洩漏。假設不能當已確認資源。實例鎖定語意／功能／探索版本；CAS 撤回使相關未提交承諾失效；舊歷史不改。A20 必須真實 DB/RLS/雙帳號驗證。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > 保留原DB/RLS安全及相容。D01–D12、統一求解結果、授權意願、承諾／履行與機器契約同步；不直接修改正式資料。

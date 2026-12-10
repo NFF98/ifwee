@@ -1,5 +1,12 @@
 # IFWEE Experience Compiler v0.3 — 產品核心設計（待審核）
 
+## Alpha 1.2 互動編譯契約（P0）
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+編譯來源增加 E03 的 typed inquiry decision（recipient、purpose、answer schema、allowedActions、visibility、revision、stop），及 E02 的 Hybrid Adaptive Input。輸出只用批准元件／合法投影：原句與摘要核對、自由文字、計算候選／其他條件、私密問題、自願探索卡、等待／停止。前端不得自行猜測或選擇詢問者；不能藉呈現洩漏未共享資料。維持 V6 tokens，A18 真人驗收而非代理分數。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > E04依權威求解結果、已批准InteractionSpec及allowedActions動態渲染；不分兩套求解器UI。

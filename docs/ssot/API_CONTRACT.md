@@ -1,5 +1,12 @@
 # IFWEE API 契約 V0.3
 
+## Alpha 1.2 API 增補（目標，先對照現有機器契約）
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+統一權威入口返回 authorized goal/round/revision、confirmed witness vs hypothetical bounds、可操作決策 propose/question/open-discovery/wait/stop、狀態及 search completeness；私人 question 綁可信 recipient、scope、predicate、answer schema、deadline、revision，僅本人可讀／提交。Hybrid input 原句與 typed preview 經本人核對，分享後才進共用求解；No／Later／Other／Revoke 語意各自區分；CAS/operationId/replay 及同版確認保留。客戶端不指定權威 actor、私密資料、可行性或 Registry 發布。API 路徑優先重用，版本化遷移、機器 schema、錯誤及契約測試同步。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > 舊API保持相容直至遷移，合作輪次、求解、承諾與履行走統一權威Runtime；實作同步schema/migration/測試。
