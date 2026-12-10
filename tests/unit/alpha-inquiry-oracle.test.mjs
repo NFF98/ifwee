@@ -58,9 +58,15 @@ test('waiting requires a reachable strict decision improvement within budget', (
   const base={...input,questions:staggered,clauses:[['0','1','2']]};
   assert.equal(decideInquiry({...base,budget:2}).reason,'no-gain');
   const useful = decideInquiry({...base,budget:3});
-  assert.equal(useful.kind,'wait');
-  assert.equal(useful.until,4);
+  assert.equal(useful.kind,'ask');
+  assert.equal(useful.question.id,'0');
+  const waitsForFirst=decideInquiry({...base,questions:[question('0',1,1),...staggered.slice(1)]});
+  assert.equal(waitsForFirst.kind,'wait');
+  assert.equal(waitsForFirst.until,1);
   assert.equal(decideInquiry({...base,budget:3,deadline:4}).reason,'no-gain');
   const costly=decideInquiry({...input,questions:[question('0',100,2)],clauses:[['0']]});
   assert.equal(costly.reason,'no-gain');
+  const disjoint=[{...question('0',1,0),availableUntil:2},question('1',1,2)];
+  assert.equal(decideInquiry({...input,questions:disjoint,clauses:[['0','1']]}).question.id,'0');
+  assert.equal(decideInquiry({...input,now:2,questions:disjoint,clauses:[['0'],['1']]}).reason,'no-gain');
 });

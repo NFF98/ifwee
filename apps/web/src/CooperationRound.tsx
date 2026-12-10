@@ -200,6 +200,8 @@ function InputForm({view,disabled,send,suggestedAmount}:{
  };
  const [questionStart,setQuestionStart]=useState(initial?.kind==='resource'&&initial.questionNotBefore!==undefined
   ?fieldDate(initial.questionNotBefore/60000):'');
+ const [questionEnd,setQuestionEnd]=useState(initial?.kind==='resource'&&initial.questionNotAfter!==undefined
+  ?fieldDate(initial.questionNotAfter/60000):'');
  const [start,setStart]=useState(initial?.kind==='meeting'&&initial.intent==='accept'?fieldDate(initial.start):
   view.goal.kind==='meeting'?fieldDate(view.goal.start):'');
  const [end,setEnd]=useState(initial?.kind==='meeting'&&initial.intent==='accept'?fieldDate(initial.end):
@@ -209,7 +211,10 @@ function InputForm({view,disabled,send,suggestedAmount}:{
   if(needsReview)return;
   const value=view.goal.kind==='resource'
    ? {kind:'resource',intent,amount:intent==='decline'?0:Number(amount),reserve:intent==='decline'?0:Number(reserve),
-    ...(intent==='conditional'?{allowQuestion:ask,...(ask&&questionStart?{questionNotBefore:Date.parse(questionStart)}:{})}:{})}
+    ...(intent==='conditional'?{allowQuestion:ask,
+     ...(ask&&questionStart?{questionNotBefore:Date.parse(questionStart)}:{}),
+     ...(ask&&questionEnd?{questionNotAfter:Date.parse(questionEnd)}:{}),
+    }:{})}
    :view.goal.kind==='meeting'
     ?{kind:'meeting',intent,...(intent==='accept'?{
      start:previewWindow&&start===fieldDate(previewWindow.start)?previewWindow.start:Date.parse(start)/60000,
@@ -258,6 +263,10 @@ function InputForm({view,disabled,send,suggestedAmount}:{
   {view.goal.kind==='resource'&&intent==='conditional'&&ask&&<label>從何時起可以問我？（選填）
    <input type="datetime-local" max={fieldDate(view.deadline/60000)} value={questionStart}
     onChange={e=>setQuestionStart(e.target.value)}/>
+  </label>}
+  {view.goal.kind==='resource'&&intent==='conditional'&&ask&&<label>最晚何時可以問我？（選填）
+   <input type="datetime-local" min={questionStart?fieldDate(Date.parse(questionStart)/60000+1):undefined}
+    max={fieldDate(view.deadline/60000)} value={questionEnd} onChange={e=>setQuestionEnd(e.target.value)}/>
   </label>}
   <p className="small">{sharing?'方案可顯示你的分攤或提供量。你仍可自行決定是否承諾。':
    view.mine?.shared?'本次修改只存給你。要停止使用已分享的版本，請撤回分享。':'只保存給你自己，群組方案不會使用。'}</p>

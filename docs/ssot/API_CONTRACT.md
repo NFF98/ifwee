@@ -60,7 +60,7 @@ Phase B.1 採用既有 `graph_start(groupId,sessionId,intent)`。瀏覽器只送
 
 ### Alpha 1.2 輪次增量
 
-- `cooperation_round_get` 可向合資格的成員回傳自願補充資源或工作選項 `discovery`。本人已共享的需求及時段仍有效，候選選項需本人另行輸入及分享。`promiseKnowledge` 只在本輪鎖定並批准的組合規格可用時回傳有限的語意及互動資料。定向問題限已同意被問的本人，可在提交條件時指定 `questionNotBefore`（Unix 毫秒）。
+- `cooperation_round_get` 可向合資格的成員回傳自願補充資源或工作選項 `discovery`。本人已共享的需求及時段仍有效，候選選項需本人另行輸入及分享。`promiseKnowledge` 只在本輪鎖定並批准的組合規格可用時回傳有限的語意及互動資料。定向問題限已同意被問的本人，可在提交條件時指定 `questionNotBefore` 及 `questionNotAfter`（Unix 毫秒，前含後不含）。
 - `cooperation_round_answer` 依本人已分享的資源量與保留量生成命令，核對公開版本及私密版本。回答同意只更新用來找方案的意願，正式承諾仍須本人確認同一版方案。`cooperation_round_defer` 以私密操作暫停本版本的詢問資格，授權探索可以嘗試其他成員，但回應不回傳延後名單、理由或私人條件。
 - 合作組合的 `condition` 綁定語意版本與有限分支，`implication` 保留語意方向。`participation` 表示本人有條件參與，每個分支都須綁定本輪已宣告的 `free-pickup`，並由其他成員在同一方案中交付。免費接送不可設為等量替代的來源或目標。語意預覽原句留在瀏覽器，已送出到聊天的文字仍依聊天契約處理。[輪次命令 Schema](../../schemas/cooperation-round-command.schema.json)
 

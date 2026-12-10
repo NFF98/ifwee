@@ -2,6 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseCompositionInput,solveComposition} from '../../packages/social-function-runtime/cooperation-composition.ts';
 
+test('共同目標已有見證時，仍可納入自己明示有條件參加的成員', () => {
+  const goal={kind:'composition',items:[
+    {label:'用品',count:1,equivalentTo:null},{label:'車站接送',count:0,equivalentTo:null,service:'free-pickup'},
+  ],tasks:[]};
+  const supply=item=>({item,count:1,reserve:0,divisible:false,acceptEquivalent:false});
+  const responses=[
+    ['a',{kind:'composition',supplies:[],needs:[],time:null,
+      condition:{version:'ifwee-promise-zh-Hant-1',implication:'willing-if',participation:true,alternatives:[[{item:1,count:1}]]}}],
+    ['b',{kind:'composition',supplies:[supply(0),supply(1)],needs:[],time:null}],
+  ];
+  const members=['owner','a','b'];
+  const context={groupId:'group',roundId:'round',revision:1,now:0,deadline:1_000_000};
+  const result=solveComposition(goal,responses,'owner',members,context);
+  assert.equal(result.status,'feasible');
+  assert.ok(result.plan.steps.some(step=>step.from==='b'&&step.to==='a'&&step.item==='車站接送'));
+  responses[1][1].supplies=[supply(0)];
+  const fallback=solveComposition(goal,responses,'owner',members,context);
+  assert.equal(fallback.status,'feasible');
+  assert.ok(!fallback.plan.participants.includes('a'));
+});
 const goal={kind:'composition',items:[{label:'工具',count:1,equivalentTo:null},
  {label:'材料',count:0,equivalentTo:null},{label:'備品',count:0,equivalentTo:null}],tasks:[]};
 const supply=(item)=>({item,count:1,reserve:0,divisible:false,acceptEquivalent:false});

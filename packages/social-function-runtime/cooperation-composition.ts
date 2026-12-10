@@ -125,8 +125,8 @@ export function solveComposition(goal:CompositionGoal,inputs: [string,Compositio
  const branches=optional.reduce((count,[,input])=>count*(1+input.condition!.alternatives.length),1);
  // 每位提供者可被略過，或選一條經本人提供的條件分支。
  const base=solveCompositionBranch(goal,shared,owner,members,scope);
- if(base.status==='feasible')return base;
- if(branches>16)return {status:'unknown'};
+ if(base.status==='feasible'&&!optional.some(([,input])=>input.condition?.participation))return base;
+ if(branches>16)return base.status==='feasible'?base:{status:'unknown'};
  let unknown=base.status==='unknown';
  let combinations:[string,CompositionInput][][]=[[]];
  for(const [actor,input] of optional){
@@ -138,11 +138,23 @@ export function solveComposition(goal:CompositionGoal,inputs: [string,Compositio
   });
   combinations=combinations.flatMap(earlier=>[earlier,...options.map(option=>[...earlier,option])]);
  }
+ let best:Extract<CompositionOutcome,{status:'feasible'}>|undefined=base.status==='feasible'?base:undefined;
+ let participationCount=0;
  for(const used of combinations.slice(1)){
+  const welcomed=used.filter(([,input])=>input.condition?.participation).length;
+  if(base.status==='feasible'&&welcomed<=participationCount)continue;
   const result=solveCompositionBranch(goal,[...shared,...used],owner,members,scope);
-  if(result.status==='feasible')return result;
+  if(result.status==='feasible'){
+   if(base.status!=='feasible')return result;
+   if(result.plan.repairCost<=base.plan.repairCost&&
+    base.plan.participants.every(actor=>result.plan.participants.includes(actor))){
+    best=result;
+    participationCount=welcomed;
+   }
+  }
   if(result.status==='unknown')unknown=true;
  }
+ if(best)return best;
  return {status:unknown?'unknown':base.status==='conditional'?'conditional':'bounded-infeasible'};
 }
 

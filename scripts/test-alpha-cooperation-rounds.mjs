@@ -146,6 +146,9 @@ try{
  await resource.input('b','share',{...resourceInput,intent:'conditional',amount:3,reserve:0,allowQuestion:true,
   questionNotBefore:Date.now()+60000},await resource.get('b'));
  assert.equal((await resource.get('b')).myQuestion,null);
+ await resource.input('b','share',{...resourceInput,intent:'conditional',amount:3,reserve:0,allowQuestion:true,
+  questionNotAfter:Date.now()-60000},await resource.get('b'));
+ assert.equal((await resource.get('b')).myQuestion,null);
  await resource.input('b','share',{...resourceInput,intent:'conditional',amount:3,reserve:0,allowQuestion:true},await resource.get('b'));
  assert.equal((await resource.get('a')).myQuestion,null);
  assert.deepEqual((await resource.get('b')).myQuestion,{amount:3,reserve:0});

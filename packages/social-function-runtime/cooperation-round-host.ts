@@ -8,7 +8,8 @@ import {parseCompositionInput,solveComposition,validateCompositionBindings,type 
 
 export type RoundInput =
  | ({kind:'activity'} & ActivityCondition)
- | {kind:'resource';intent:'accept'|'decline'|'conditional';amount:number;reserve:number;allowQuestion?:boolean;questionNotBefore?:number;deferredRevision?:number}
+ | {kind:'resource';intent:'accept'|'decline'|'conditional';amount:number;reserve:number;allowQuestion?:boolean;
+    questionNotBefore?:number;questionNotAfter?:number;deferredRevision?:number}
  | {kind:'meeting';intent:'accept';start:number;end:number}
  | {kind:'meeting';intent:'decline'}
  | CompositionInput;
@@ -74,13 +75,17 @@ function typedInput(raw:unknown):RoundInput {
  }
  if(kind==='resource'){
   const hasSchedule=intent==='conditional'&&Object.hasOwn(raw,'questionNotBefore');
-  const fields=keys(raw,intent==='conditional'?['kind','intent','amount','reserve','allowQuestion',...(hasSchedule?['questionNotBefore']:[])]:['kind','intent','amount','reserve']);
+  const hasEnd=intent==='conditional'&&Object.hasOwn(raw,'questionNotAfter');
+  const fields=keys(raw,intent==='conditional'?['kind','intent','amount','reserve','allowQuestion',
+   ...(hasSchedule?['questionNotBefore']:[]),...(hasEnd?['questionNotAfter']:[])]:['kind','intent','amount','reserve']);
   const amount=integer(fields.amount,intent==='decline'?0:1,intent==='decline'?0:1_000_000);
   const reserve=integer(fields.reserve,0,amount);
   if(intent==='conditional'){
-   if(typeof fields.allowQuestion!=='boolean'||(hasSchedule&&!fields.allowQuestion))return invalid();
+   if(typeof fields.allowQuestion!=='boolean'||((hasSchedule||hasEnd)&&!fields.allowQuestion))return invalid();
+   const start=hasSchedule?integer(fields.questionNotBefore,1,8640000000000000):undefined;
+   const end=hasEnd?integer(fields.questionNotAfter,(start??0)+1,8640000000000000):undefined;
    return {kind,intent,amount,reserve,allowQuestion:fields.allowQuestion,
-    ...(hasSchedule?{questionNotBefore:integer(fields.questionNotBefore,1,8640000000000000)}:{})};
+    ...(start!==undefined?{questionNotBefore:start}:{}),...(end!==undefined?{questionNotAfter:end}:{})};
   }
   return {kind,intent,amount,reserve};
  }
@@ -156,7 +161,13 @@ async function preview(state:StoredRound,scope:{groupId:string;roundId:string}):
   if(result.status!=='feasible'){
    const policy=availableDiscovery(state);
    const deferred = new Set(state.deferredActors);
-   const askable=built.model.facts.filter(fact=>fact.value==='unknown'&&!deferred.has(fact.owner));
+   const cutoff=state.deadline-(policy?.minRemainingMinutes??0)*60000;
+   const askable=built.model.facts.filter(fact=>{
+    if(fact.value!=='unknown'||deferred.has(fact.owner))return false;
+    const input=state.shared[fact.owner];
+    if(input?.kind!=='resource')return false;
+    return Math.max(state.now,input.questionNotBefore??state.now)<Math.min(cutoff,input.questionNotAfter??cutoff);
+   });
    const authorized=new Set(askable.map(fact=>fact.id));
    const rotation=Number.parseInt(scope.roundId.slice(-8),16)%members.length;
    const rank=new Map(members.map((actor,index)=>[actor,(index-rotation+members.length)%members.length]));
@@ -165,9 +176,10 @@ async function preview(state:StoredRound,scope:{groupId:string;roundId:string}):
     questions:askable.map(fact=>{
      const input=state.shared[fact.owner];
      return {id:fact.id,actor:fact.owner,cost:policy.questionCost,tieOrder:rank.get(fact.owner),
-      availableAt:input?.kind==='resource'?input.questionNotBefore??state.now:state.now};
+      availableAt:input?.kind==='resource'?input.questionNotBefore??state.now:state.now,
+      availableUntil:input?.kind==='resource'?input.questionNotAfter:undefined};
     }),
-    now:state.now,deadline:state.deadline-policy.minRemainingMinutes*60000,
+    now:state.now,deadline:cutoff,
     budget:Math.min(askable.length,Math.max(0,policy.maxQuestions-(state.inquiryAnswers??0))),selectedWitness:false,
    }):null;
    return {stage:result.status==='bounded-infeasible'&&pending?'collecting':
