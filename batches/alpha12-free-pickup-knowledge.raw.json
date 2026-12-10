@@ -1,0 +1,16 @@
+{
+  "goalKind": "composition",
+  "version": 1,
+  "spec": {
+    "semanticVersion": "ifwee-promise-zh-Hant-1",
+    "maxQuestions": 4,
+    "questionCost": 1,
+    "openOptions": 2,
+    "minRemainingMinutes": 5,
+    "bundle": {
+      "semantic": {"freePickupAliases": ["有同伴免費載我一程", "我有免費共乘座位"]},
+      "function": {"discoveryTargets": "resources-and-tasks"},
+      "interaction": {"entry": "statement-first"}
+    }
+  }
+}

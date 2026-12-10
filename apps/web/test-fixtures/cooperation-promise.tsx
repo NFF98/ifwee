@@ -8,6 +8,7 @@ const goal:CompositionGoal={kind:'composition',items:[
  {label:'投影幕',count:1,equivalentTo:null},
  {label:'轉接頭',count:0,equivalentTo:null},
  {label:'備用線',count:0,equivalentTo:null},
+ {label:'車站接送',count:0,equivalentTo:null,service:'free-pickup'},
 ],tasks:[]};
 function Fixture(){
  const [receipt,setReceipt]=useState('');

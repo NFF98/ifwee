@@ -53,3 +53,11 @@ main 97cdf984c74043b680b15149b09283c0bd9b1d25 (#20) PR CI 47779539163 PASS: 16�
 使用獨立的 Supabase 專案及 HTTPS 前端。部署帳號須能管理 Alpha 專案的 migrations、Edge Functions、Realtime 與 Auth 設定。Alpha 發行建置由 `node scripts/build-alpha-release.mjs` 執行，讀取 `ALPHA_SUPABASE_PROJECT_REF`、`ALPHA_SUPABASE_URL`、`ALPHA_SUPABASE_PUBLISHABLE_KEY`，選填 `ALPHA_PUBLIC_BASE`。建置會拒絕 V6 與 B.1 的專案識別碼，來源需要已提交。Pages 成品位於 `apps/web/dist-alpha/`，公開 `deployment.json` 包含版本、來源提交、專案識別碼與路徑。
 
 隔離專案使用既有 IFWEE Messenger、Runtime、Factory 與 Typed Runtime 遷移，再依時間順序套用 Alpha 合作提議與輪次遷移。部署同一提交的 `ifwee-runtime`，設定私密群組廣播、精確的 Auth 回跳網址、Email 驗證與復原寄送。上線後以兩個獨立的新帳號驗證邀請、聊天室、本人資料、同版承諾、履行與歷史，再交付 Founder。
+
+## Alpha 1.2 發行與手機驗收
+
+1. 從 `implementation/alpha-1.2` 取 CI 通過的提交。記錄 SHA、Alpha 專案識別碼及獨立 HTTPS 網址。以三個 Alpha 環境變數執行發行建置，依站點路徑設定 `ALPHA_PUBLIC_BASE`。公開的 `deployment.json` 應標記 `alpha-1.2` 與相同 SHA。
+2. 在專用專案先確認 `realtime.messages` 已初始化，再依序套用 Messenger foundation、messages、Runtime persistence、Batch Registry、chat-derived。歷史 `20261206003920` 是 `public.rls_auto_enable()` 的撤權補丁；全新專案先檢查函數是否存在，再按結果記錄。接續執行 `supabase/sql/graph-factory-persistence.sql`、`supabase/sql/graph-batch-queue.sql`、`20261207144928` Typed Runtime 及 Alpha 的 `20261209134722`、`20261209220456`、`20261210050404`、`20261210061008`。兩個 graph SQL 亦納入部署紀錄。
+3. 部署同一 SHA 的 `ifwee-runtime` 到隔離專案。驗證 JWT、精確的 Auth 回跳網址、Email 註冊與復原及私密群組 Realtime。保留既有 Registry 版本。候選規格經真人審核後才以來源、內容及驗證雜湊批准供新輪次使用。
+4. 用兩個新的隔離帳號驗證註冊、邀請、雙向聊天、條件私存與分享、同版確認、履行、歷史與重連。以群組外帳號核對資料保護，並核對服務網址與 `deployment.json`。工程流程通過後提供 Founder 網址。
+5. Founder 在 iPhone 或 Android 邀請一位朋友，選擇一個需要共用資源或接送的真實目標。先聊天，再同意開始合作。兩人分別填寫本人條件，核對後分享，看到方案時各自確認。同一方案實際完成後回報履行、查看歷史並回到聊天。記錄原作法、時間、達成結果及遇到的問題。

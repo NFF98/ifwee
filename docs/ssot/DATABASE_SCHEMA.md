@@ -68,3 +68,7 @@ IFWEE 專用 staging 已套用 20261206003515、20261206003920、20261206004616 
 ## 型別化 Runtime 持久化
 
 `typed_versions` 鎖定已審規格雜湊、介面標籤、已審輸出清單及隱私審查報告雜湊。`typed_grants` 只授權規格版本，跨群重用由各群組各自建立實例。`typed_instances` 保存群組、填寫分配、成員世代、截止、版本、本人輸入及本次同意。`typed_operations` 以實例及操作 ID 去重，只保存提交者、命令雜湊和版本。RPC 沿用群組鎖，每次寫入重查成員世代及同版 CAS；群組結果只在已授權快照編譯。四張表位於私有 schema，啟用 RLS 並撤銷 API 角色的直接存取。詳 [型別化群組 Runtime](TYPED_GROUP.md)。
+
+## Alpha 1.2 探索知識版本與私人延後
+
+`cooperation_discovery_versions.spec` 的組合規格可附 `bundle`，內容由 SQL 驗證，納入原有 `content_hash`、核准、固定版本與撤銷流程。私有操作表沿用既有重送雜湊。服務專用 RPC 只查當前群組版本的延後操作，提供 Edge 篩選當次可詢問者。瀏覽器取得自己的問題及本人的條件。既有輪次資料及批准記錄保留原格式。

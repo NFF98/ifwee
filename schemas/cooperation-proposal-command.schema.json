@@ -91,8 +91,11 @@
                 "properties": {
                   "label": {"type": "string", "minLength": 1, "maxLength": 50},
                   "count": {"type": "integer", "minimum": 0, "maximum": 100},
-                  "equivalentTo": {"type": ["integer", "null"], "minimum": 0, "maximum": 5}
+                  "equivalentTo": {"type": ["integer", "null"], "minimum": 0, "maximum": 5},
+                  "service": {"const": "free-pickup"}
                 },
+                "if": {"required": ["service"]},
+                "then": {"properties": {"equivalentTo": {"type": "null"}}},
                 "additionalProperties": false
               }
             },

@@ -1,4 +1,4 @@
-export type Inquiry = { id: string; actor: string; cost: number; availableAt: number };
+export type Inquiry = { id: string; actor: string; cost: number; availableAt: number; tieOrder?: number };
 export type InquiryInput = {
   clauses: readonly (readonly string[])[];
   questions: readonly Inquiry[];
@@ -25,10 +25,10 @@ export function decideInquiry(input: InquiryInput): InquiryDecision {
   if (budget === 0) return { kind: 'stop', reason: 'budget', work };
   if (!Number.isSafeInteger(budget) || budget < 0 || budget > 12 ||
       input.questions.length > 12 || input.clauses.length > 64) return { kind: 'unknown', work };
-  const sorted = [...input.questions].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const sorted = [...input.questions].sort((a, b) => (a.tieOrder ?? 0) - (b.tieOrder ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const bits = new Map(sorted.map((q, index) => [q.id, 1 << index]));
   if (bits.size !== sorted.length || sorted.some(q => !Number.isSafeInteger(q.cost) || q.cost < 1 || q.cost > loss ||
-      !Number.isSafeInteger(q.availableAt))) return { kind: 'unknown', work };
+      !Number.isSafeInteger(q.availableAt) || (q.tieOrder !== undefined && !Number.isSafeInteger(q.tieOrder)))) return { kind: 'unknown', work };
   const clauses = input.clauses.map(clause => clause.reduce((mask, id) => mask | (bits.get(id) ?? 0), 0));
   if (input.clauses.some(clause => !clause.length || clause.some(id => !bits.has(id)))) return { kind: 'unknown', work };
   if (!clauses.length) return { kind: 'stop', reason: 'ruled-out', work };

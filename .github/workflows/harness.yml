@@ -2,7 +2,7 @@ name: IFWEE Harness
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, implementation/alpha-1.2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +24,12 @@ jobs:
       - name: Alpha core capacity and witness checks
         run: node --experimental-strip-types scripts/benchmark-alpha-capacity.mjs
       - name: Alpha inquiry baseline comparison
-        run: node --experimental-strip-types scripts/benchmark-alpha-inquiry.mjs
+        run: node --experimental-strip-types scripts/benchmark-alpha-inquiry.mjs > alpha-inquiry-evidence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha-inquiry-evidence
+          path: alpha-inquiry-evidence.json
+          retention-days: 30
       - name: Phase B targeted source mutation checks
         run: node scripts/audit-phase-b-mutations.mjs
       - name: Phase B.1 frozen requirements and refinement gates
@@ -132,6 +137,7 @@ jobs:
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < tests/integration/alpha-cooperation-proposals.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/migrations/20261209220456_alpha_cooperation_rounds.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/migrations/20261210050404_alpha12_discovery_registry.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/migrations/20261210061008_alpha12_approved_knowledge.sql
           node --experimental-strip-types scripts/test-alpha-cooperation-rounds.mjs ${{ job.services.postgres.id }}
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < tests/integration/alpha-cooperation-capacity.sql
 

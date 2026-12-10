@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {RoundView} from '../../../packages/social-function-runtime/cooperation-round-host.ts';
 import {cooperationApi,runtimeError,RuntimeError} from './runtime-api';
 import {CompositionInputFields} from './CooperationComposition';
+import {compilePromise} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
 
 type InputMode = 'private'|'share'|'withdraw';
 type Operation = {action:string;body:Record<string,unknown>};
@@ -26,7 +27,7 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  const [pending,setPending]=useState<Operation>();
  const [busy,setBusy]=useState(false);
  const [editing,setEditing]=useState(false);
- const [suggestion,setSuggestion]=useState<{item:number;count:number}>();
+ const [suggestion,setSuggestion]=useState<{item:number;count:number}|{task:number}>();
  const [dismissedDiscovery,setDismissedDiscovery]=useState(false);
  const writing=useRef(false);
  useEffect(()=>{
@@ -105,14 +106,21 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
      setSuggestion(option);setEditing(true);
     }}>看看能否提供 {option.count} 份「{label}」</button>;
    })}
+   {view.discovery.kind==='composition'&&view.goal.kind==='composition'&&view.discovery.tasks?.map(task=>{
+    const label=view.goal.kind==='composition'?view.goal.tasks[task]?.label:'';
+    return <button key={task} type="button" className="text-button" disabled={disabled} onClick={()=>{
+     setSuggestion({task});setEditing(true);
+    }}>看看能否處理「{label}」</button>;
+   })}
    <button type="button" className="text-button" onClick={()=>setDismissedDiscovery(true)}>暫不協助</button>
   </section>}
   {!finished&&view.mine?.shared&&<button type="button" className="text-button" disabled={disabled}
    onClick={()=>makeInput('withdraw')}>撤回我的分享</button>}
   {editing&&!committed&&!finished&&(view.goal.kind==='composition'
    ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} disabled={disabled} send={makeInput}
-     initial={view.mine?.value.kind==='composition'?view.mine.value:undefined} suggestion={suggestion}/>
-   :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput} suggestedAmount={suggestion?.count}/>)}
+     initial={view.mine?.value.kind==='composition'?view.mine.value:undefined} suggestion={suggestion} knowledge={view.promiseKnowledge}/>
+   :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput}
+    suggestedAmount={suggestion&&'count' in suggestion?suggestion.count:undefined}/>)}
   {view.myQuestion&&<Question disabled={disabled} onLater={()=>void send({action:'defer',body:{
    operationId:crypto.randomUUID(),expectedRevision:view.revision,privateRevision:view.mine?.privateRevision??0}})}
    onOther={()=>{setSuggestion(undefined);setEditing(true);}}
@@ -146,6 +154,7 @@ function Question({disabled,onLater,onAnswer,onOther}:{disabled:boolean;onLater:
   <button type="button" className="text-button" disabled={disabled} onClick={()=>onAnswer(false)}>不提供</button>
   <button type="button" className="text-button" disabled={disabled} onClick={onOther}>其他條件</button>
   <button type="button" className="text-button" disabled={disabled} onClick={onLater}>暫不回答</button>
+  <p className="small">暫不回答會讓系統在這一版尋找其他可行選項。群組不會收到你的理由。</p>
  </section>;
 }
 
@@ -162,27 +171,64 @@ function InputForm({view,disabled,send,suggestedAmount}:{
  const [required,setRequired]=useState(initial?.kind==='activity'?initial.requiredMemberId??'':'');
  const [sharing,setSharing]=useState(false);
  const [ask,setAsk]=useState(initial?.kind==='resource'&&initial.allowQuestion===true);
+ const [statement,setStatement]=useState('');
+ const [reviewed,setReviewed]=useState('');
+ const [message,setMessage]=useState('');
+ const [previewWindow,setPreviewWindow]=useState<{start:number;end:number}>();
+ const needsReview=Boolean(statement.trim()&&statement!==reviewed);
+ function previewParticipation(){
+  const parsed=compilePromise(statement,[]);
+  if(parsed.status==='understood'&&parsed.spec.actions.length===1&&parsed.spec.actions[0]?.kind==='participate'){
+   const when=parsed.spec.when;
+   if(view.goal.kind==='activity'&&when?.kind==='cost-at-most'){
+    setIntent('conditional');setMaxCost(String(when.amount));setReviewed(statement);
+    setMessage('已填入本人分攤上限。請核對下方的費用及其他條件。');
+    return;
+   }
+   if(view.goal.kind==='meeting'&&when?.kind==='available-between'){
+    setIntent('accept');setStart(fieldDate(when.start));setEnd(fieldDate(when.end));setReviewed(statement);
+    setPreviewWindow(when);
+    setMessage('已將時間轉為這部裝置的時區。請核對下方時段。');
+    return;
+   }
+  }
+  setMessage('這個合作目前無法辨識這組條件。請修改原句，或清空後使用欄位。');
+ }
  const fieldDate=(minute:number)=>{
   const value=new Date(minute*60000);
   return new Date(value.getTime()-value.getTimezoneOffset()*60000).toISOString().slice(0,16);
  };
+ const [questionStart,setQuestionStart]=useState(initial?.kind==='resource'&&initial.questionNotBefore!==undefined
+  ?fieldDate(initial.questionNotBefore/60000):'');
  const [start,setStart]=useState(initial?.kind==='meeting'&&initial.intent==='accept'?fieldDate(initial.start):
   view.goal.kind==='meeting'?fieldDate(view.goal.start):'');
  const [end,setEnd]=useState(initial?.kind==='meeting'&&initial.intent==='accept'?fieldDate(initial.end):
   view.goal.kind==='meeting'?fieldDate(view.goal.end):'');
  function submit(event:FormEvent){
   event.preventDefault();
+  if(needsReview)return;
   const value=view.goal.kind==='resource'
    ? {kind:'resource',intent,amount:intent==='decline'?0:Number(amount),reserve:intent==='decline'?0:Number(reserve),
-    ...(intent==='conditional'?{allowQuestion:ask}:{})}
+    ...(intent==='conditional'?{allowQuestion:ask,...(ask&&questionStart?{questionNotBefore:Date.parse(questionStart)}:{})}:{})}
    :view.goal.kind==='meeting'
-    ?{kind:'meeting',intent,...(intent==='accept'?{start:Date.parse(start)/60000,end:Date.parse(end)/60000}:{})}
+    ?{kind:'meeting',intent,...(intent==='accept'?{
+     start:previewWindow&&start===fieldDate(previewWindow.start)?previewWindow.start:Date.parse(start)/60000,
+     end:previewWindow&&end===fieldDate(previewWindow.end)?previewWindow.end:Date.parse(end)/60000,
+    }:{})}
    : intent==='conditional'
     ? {kind:'activity',intent,maxCost:Number(maxCost),minParticipants:Number(minPeople),requiredMemberId:required||null}
     : {kind:'activity',intent};
   send(sharing?'share':'private',value);
  }
  return <form onSubmit={submit}>
+  {(view.goal.kind==='activity'||view.goal.kind==='meeting')&&<>
+   <label>什麼情況下你願意參加？<textarea maxLength={400} value={statement}
+    placeholder={view.goal.kind==='activity'?'例如：若我的分攤不超過300元，我就參加':undefined} onChange={event=>{
+    setStatement(event.target.value);setMessage('');
+   }}/></label>
+   <button type="button" className="text-button" disabled={disabled||!statement.trim()} onClick={previewParticipation}>預覽我說的條件</button>
+   <p role="status" className="small">{message}</p>
+  </>}
   <label>我的意願<select value={intent} onChange={e=>setIntent(e.target.value as typeof intent)}>
    <option value="accept">我願意</option>
    {view.goal.kind!=='meeting'&&<option value="conditional">{view.goal.kind==='activity'?'符合我的條件才參與':'還需要確認'}</option>}
@@ -209,8 +255,12 @@ function InputForm({view,disabled,send,suggestedAmount}:{
   {sharing&&view.goal.kind==='resource'&&intent==='conditional'&&<label>
    <input className="intent-toggle" type="checkbox" checked={ask} onChange={e=>setAsk(e.target.checked)}/> 只有當答案影響方案時問我
   </label>}
+  {view.goal.kind==='resource'&&intent==='conditional'&&ask&&<label>從何時起可以問我？（選填）
+   <input type="datetime-local" max={fieldDate(view.deadline/60000)} value={questionStart}
+    onChange={e=>setQuestionStart(e.target.value)}/>
+  </label>}
   <p className="small">{sharing?'方案可顯示你的分攤或提供量。你仍可自行決定是否承諾。':
    view.mine?.shared?'本次修改只存給你。要停止使用已分享的版本，請撤回分享。':'只保存給你自己，群組方案不會使用。'}</p>
-  <button disabled={disabled}>{sharing?'確認分享':'僅保存給自己'}</button>
+  <button disabled={disabled||needsReview}>{sharing?'確認分享':'僅保存給自己'}</button>
  </form>;
 }

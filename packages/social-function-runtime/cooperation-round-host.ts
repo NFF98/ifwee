@@ -1,6 +1,6 @@
 import { buildCooperationCandidates } from '../cooperation-intelligence/capabilities.ts';
 import { decideInquiry } from '../cooperation-intelligence/inquiry-policy.ts';
-import { promiseSemanticVersion } from '../cooperation-intelligence/promise-semantics.ts';
+import { promiseSemanticVersion, type PromiseKnowledge } from '../cooperation-intelligence/promise-semantics.ts';
 import { solveRound, type ActivityCondition } from '../cooperation-intelligence/round-core.ts';
 import { id, integer, invalid, keys } from './cooperation-command.ts';
 import type {CooperationGoal} from './cooperation-host.ts';
@@ -8,7 +8,7 @@ import {parseCompositionInput,solveComposition,validateCompositionBindings,type 
 
 export type RoundInput =
  | ({kind:'activity'} & ActivityCondition)
- | {kind:'resource';intent:'accept'|'decline'|'conditional';amount:number;reserve:number;allowQuestion?:boolean;deferredRevision?:number}
+ | {kind:'resource';intent:'accept'|'decline'|'conditional';amount:number;reserve:number;allowQuestion?:boolean;questionNotBefore?:number;deferredRevision?:number}
  | {kind:'meeting';intent:'accept';start:number;end:number}
  | {kind:'meeting';intent:'decline'}
  | CompositionInput;
@@ -17,7 +17,7 @@ type Assignment = {actor:string;amount:number};
 type Plan = {digest:string;participants:string[];assignments:Assignment[];scheduled?:{start:number;end:number};
  steps?:CompositionPlan['steps']};
 type Stage = 'collecting'|'conditional'|'unknown'|'bounded-infeasible'|'feasible'|'confirming'|'committed'|'completed';
-type DiscoveryPolicy = {semanticVersion:typeof promiseSemanticVersion;maxQuestions:number;questionCost:number;openOptions:number;minRemainingMinutes:number};
+type DiscoveryPolicy = {semanticVersion:typeof promiseSemanticVersion;maxQuestions:number;questionCost:number;openOptions:number;minRemainingMinutes:number;bundle?:PromiseKnowledge};
 const defaultDiscovery:DiscoveryPolicy={semanticVersion:promiseSemanticVersion,maxQuestions:12,questionCost:1,openOptions:3,minRemainingMinutes:0};
 type StoredRound = {
  goal:CooperationGoal;
@@ -35,6 +35,7 @@ type StoredRound = {
  fulfilled:string[];
  discoveryPolicy?: DiscoveryPolicy | false;
  inquiryAnswers?: number;
+ deferredActors?: string[];
 };
 export type RoundView = {
  goal:CooperationGoal;
@@ -51,7 +52,8 @@ export type RoundView = {
  canConfirm:boolean;
  canFulfill:boolean;
  myQuestion:{amount:number;reserve:number}|null;
- discovery?:{kind:'resource';suggestedAmount:number}|{kind:'composition';options:{item:number;count:number}[]};
+ promiseKnowledge?:Pick<PromiseKnowledge,'semantic'|'interaction'>;
+ discovery?:{kind:'resource';suggestedAmount:number}|{kind:'composition';options:{item:number;count:number}[];tasks?:number[]};
 };
 type RPC = (name:string,args:Record<string,unknown>)=>Promise<unknown>;
 
@@ -71,12 +73,14 @@ function typedInput(raw:unknown):RoundInput {
   return {kind,intent};
  }
  if(kind==='resource'){
-  const fields=keys(raw,intent==='conditional'?['kind','intent','amount','reserve','allowQuestion']:['kind','intent','amount','reserve']);
+  const hasSchedule=intent==='conditional'&&Object.hasOwn(raw,'questionNotBefore');
+  const fields=keys(raw,intent==='conditional'?['kind','intent','amount','reserve','allowQuestion',...(hasSchedule?['questionNotBefore']:[])]:['kind','intent','amount','reserve']);
   const amount=integer(fields.amount,intent==='decline'?0:1,intent==='decline'?0:1_000_000);
   const reserve=integer(fields.reserve,0,amount);
   if(intent==='conditional'){
-   if(typeof fields.allowQuestion!=='boolean')return invalid();
-   return {kind,intent,amount,reserve,allowQuestion:fields.allowQuestion};
+   if(typeof fields.allowQuestion!=='boolean'||(hasSchedule&&!fields.allowQuestion))return invalid();
+   return {kind,intent,amount,reserve,allowQuestion:fields.allowQuestion,
+    ...(hasSchedule?{questionNotBefore:integer(fields.questionNotBefore,1,8640000000000000)}:{})};
   }
   return {kind,intent,amount,reserve};
  }
@@ -151,12 +155,19 @@ async function preview(state:StoredRound,scope:{groupId:string;roundId:string}):
   const result=solveRound({kind:'multi-step',...terms,model:{...built.model,members},reviewed:built.reviewed,memberLimit:200});
   if(result.status!=='feasible'){
    const policy=availableDiscovery(state);
-   const askable=built.model.facts.filter(fact=>fact.value==='unknown');
+   const deferred = new Set(state.deferredActors);
+   const askable=built.model.facts.filter(fact=>fact.value==='unknown'&&!deferred.has(fact.owner));
    const authorized=new Set(askable.map(fact=>fact.id));
+   const rotation=Number.parseInt(scope.roundId.slice(-8),16)%members.length;
+   const rank=new Map(members.map((actor,index)=>[actor,(index-rotation+members.length)%members.length]));
    const inquiry=result.status==='conditional'&&policy?decideInquiry({
     clauses:result.plans.map(plan=>plan.required).filter(clause=>clause.every(id=>authorized.has(id))),
-    questions:askable.map(fact=>({id:fact.id,actor:fact.owner,cost:policy.questionCost,availableAt:state.now})),
-    now:state.now,deadline:state.deadline,
+    questions:askable.map(fact=>{
+     const input=state.shared[fact.owner];
+     return {id:fact.id,actor:fact.owner,cost:policy.questionCost,tieOrder:rank.get(fact.owner),
+      availableAt:input?.kind==='resource'?input.questionNotBefore??state.now:state.now};
+    }),
+    now:state.now,deadline:state.deadline-policy.minRemainingMinutes*60000,
     budget:Math.min(askable.length,Math.max(0,policy.maxQuestions-(state.inquiryAnswers??0))),selectedWitness:false,
    }):null;
    return {stage:result.status==='bounded-infeasible'&&pending?'collecting':
@@ -182,11 +193,11 @@ function openDiscovery(round:StoredRound,actor:string,stage:Stage,scope:{groupId
  const own=Object.hasOwn(round.shared,actor)?round.shared[actor]:undefined;
  // A shared demand is not a refusal to volunteer supply. Keep the original
  // demand/time terms, and explore only an explicit, optional extra input.
- const demandOnly=own?.kind==='composition'&&!own.condition&&own.needs.length>0&&own.supplies.length===0?own:undefined;
- if(stage!=='collecting'&&stage!=='conditional'&&!(stage==='bounded-infeasible'&&demandOnly))return;
+ const contributor=own?.kind==='composition'&&(own.needs.length>0||own.condition)?own:undefined;
+ if(stage!=='collecting'&&stage!=='conditional'&&!(stage==='bounded-infeasible'&&contributor))return;
  const policy=availableDiscovery(round);
  if(!policy?.openOptions)return;
- if(own&&!demandOnly)return;
+ if(own&&!contributor)return;
  const shared=Object.values(round.shared);
  if(round.goal.kind==='resource'){
   const offered=shared.reduce((sum,input)=>sum+(input.kind==='resource'&&input.intent==='accept'?input.amount-input.reserve:0),0);
@@ -207,24 +218,44 @@ function openDiscovery(round:StoredRound,actor:string,stage:Stage,scope:{groupId
    ...input.condition?.alternatives.map(branch=>branch.find(row=>row.item===item)?.count??0)??[]),0);
   return Math.min(100,Math.max(0,count-possibleSupply)+sharedBounds);
  });
- const assumed:CompositionInput={kind:'composition',supplies:demand.flatMap((count,item)=>count?
-  [{item,count,reserve:0,divisible:true,acceptEquivalent:false}]:[]),
-  needs:demandOnly?.needs??[],time:demandOnly?.time??null};
+ const availableTasks=policy.bundle?.function.discoveryTargets==='resources'?[]:
+  goal.tasks.flatMap((task,index)=>task.end>Math.ceil(round.now/60000)?[index]:[]);
+ const taskStart=Math.min(...availableTasks.map(index=>goal.tasks[index]!.start));
+ const taskEnd=Math.max(...availableTasks.map(index=>goal.tasks[index]!.end));
+ const assumedSupplies=goal.items.flatMap(({equivalentTo},item)=>{
+  const count=Math.min(100,demand[item]!+(equivalentTo===null?0:demand[equivalentTo]!));
+  return count&&!contributor?.supplies.some(row=>row.item===item)?
+   [{item,count,reserve:0,divisible:true,acceptEquivalent:equivalentTo!==null}]:[];
+ });
+ const assumedTime=contributor?.time??(taskEnd-taskStart<=10080&&availableTasks.length
+  ?{start:taskStart,end:taskEnd,skills:availableTasks}:null);
+ const assumed:CompositionInput={kind:'composition',
+  supplies:[...contributor?.supplies??[],...assumedSupplies],
+  needs:contributor?.needs??[],time:assumedTime,...(contributor?.condition?{condition:contributor.condition}:{})};
  const options:{item:number;count:number}[]=[];
- if(assumed.supplies.length){
+ const tasks:number[]=[];
+ if(assumedSupplies.length||(!contributor?.time&&assumedTime)){
   const hypothetical=solveComposition(goal,[...inputs.filter(([id])=>id!==actor),[actor,assumed]],round.proposer,round.members.map(person=>person.id),
    {...scope,revision:round.revision,now:round.now,deadline:round.deadline});
   if(hypothetical.status==='feasible'){
-   for(const [index,item] of goal.items.entries()){
+   for(const {item:index} of assumedSupplies){
+    const item=goal.items[index]!;
     const count=hypothetical.plan.steps.reduce((total,step)=>total+
-     (step.kind==='transfer'&&step.from===actor&&step.item===item.label&&(!demandOnly||step.to!==actor)?step.amount:0),0);
+     (step.kind!=='delegate'&&step.from===actor&&step.item===item.label&&(!contributor||step.to!==actor)?step.amount:0),0);
     if(count)options.push({item:index,count});
+   }
+   if(!contributor?.time)for(const step of hypothetical.plan.steps){
+    if(step.kind==='delegate'&&step.actor===actor){
+     const matches=goal.tasks.flatMap((task,index)=>task.label===step.task&&task.start<=step.start&&task.end>=step.end?[index]:[]);
+     if(matches.length===1&&!tasks.includes(matches[0]!))tasks.push(matches[0]!);
+    }
    }
   }
  }
- if(options.length)return {kind:'composition',options:options.slice(0,policy.openOptions)};
+ if(options.length||tasks.length)return {kind:'composition',options:options.slice(0,policy.openOptions),
+  ...(tasks.length&&options.length<policy.openOptions?{tasks:tasks.slice(0,policy.openOptions-options.length)}:{})};
  // No repeated input from an existing participant without a counterfactual witness.
- if(demandOnly)return;
+ if(contributor)return;
  const remaining=goal.items.flatMap((item,i)=>{
   const offered=shared.reduce((sum,input)=>sum+(input.kind==='composition'&&!input.condition?
    input.supplies.filter(row=>row.item===i).reduce((total,row)=>total+row.count-row.reserve,0):0),0);
@@ -246,6 +277,7 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   const involved=Boolean(plan?.participants.includes(actor));
   const ownShared=round.shared[actor];
   const discovery=openDiscovery(round,actor,stage,scope);
+  const bundle=round.goal.kind==='composition'&&round.discoveryPolicy?round.discoveryPolicy.bundle:undefined;
   const finishingTime=Math.max(plan?.scheduled?.end??0,...(plan?.steps??[]).flatMap(step=>step.kind==='delegate'?[step.end]:[]));
   const view:RoundView={
    goal:round.goal,title:round.title,revision:round.revision,deadline:round.deadline,members:round.members.map(({id,name})=>({id,name})),
@@ -258,6 +290,7 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
     !(round.mine?.value.kind==='resource'&&round.mine.value.deferredRevision===round.revision)
     ? {amount:ownShared.amount,reserve:ownShared.reserve}:null,
    ...(discovery?{discovery}:{}),
+   ...(bundle?{promiseKnowledge:{semantic:bundle.semantic,interaction:bundle.interaction}}:{}),
   };
   return view;
  }

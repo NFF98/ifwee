@@ -5,7 +5,7 @@ import {integer, invalid, keys} from './cooperation-command.ts';
 
 export type CompositionGoal = {
  kind:'composition';
- items:{label:string;count:number;equivalentTo:number|null}[];
+ items:{label:string;count:number;equivalentTo:number|null;service?:'free-pickup'}[];
  tasks:{label:string;start:number;end:number;duration:number}[];
 };
 export type CompositionInput = {
@@ -13,7 +13,7 @@ export type CompositionInput = {
  supplies:{item:number;count:number;reserve:number;divisible:boolean;acceptEquivalent:boolean}[];
  needs:{item:number;count:number;acceptReplacement:boolean}[];
  time:{start:number;end:number;skills:number[]}|null;
- condition?:{version:typeof promiseSemanticVersion; alternatives:Receipt[][]};
+ condition?:{version:typeof promiseSemanticVersion; alternatives:Receipt[][];participation?:true;implication?:'necessary'|'willing-if'};
 };
 type Step = ({kind:'transfer'}|{kind:'substitute';replacementFor:string}) & {from:string;to:string;item:string;amount:number}
  | {kind:'delegate';actor:string;requester:string;task:string;start:number;end:number};
@@ -39,9 +39,12 @@ function interval(o:Record<string,unknown>){
 export function parseCompositionGoal(raw:unknown):CompositionGoal {
  const fields=keys(raw,['kind','items','tasks']);
  const items=list(fields.items,6,row=>{
-  const item=keys(row,['label','count','equivalentTo']);
+  const hasService=Boolean(row&&typeof row==='object'&&Object.hasOwn(row,'service'));
+  const item=keys(row,['label','count','equivalentTo',...(hasService?['service']:[])]);
+  if(hasService&&(item.service!=='free-pickup'||item.equivalentTo!==null))return invalid();
   return {label:label(item.label),count:integer(item.count,0,100),
-   equivalentTo:item.equivalentTo===null?null:integer(item.equivalentTo,0,5)};
+   equivalentTo:item.equivalentTo===null?null:integer(item.equivalentTo,0,5),
+   ...(hasService?{service:'free-pickup' as const}:{})};
  });
  const tasks=list(fields.tasks,4,row=>{
   const task=keys(row,['label','start','end','duration']);
@@ -51,7 +54,7 @@ export function parseCompositionGoal(raw:unknown):CompositionGoal {
  if(items.length===0&&tasks.length===0)return invalid();
  if(new Set(items.map(item=>item.label.normalize('NFKC'))).size!==items.length)return invalid();
  if(items.some((item,i)=>item.equivalentTo!==null&&
-   (item.equivalentTo===i||!items[item.equivalentTo]||items[item.equivalentTo]!.equivalentTo!==null)))return invalid();
+   (item.equivalentTo===i||!items[item.equivalentTo]||items[item.equivalentTo]!.equivalentTo!==null||items[item.equivalentTo]!.service)))return invalid();
  return {kind:'composition',items,tasks};
 }
 export function parseCompositionInput(raw:unknown):CompositionInput{
@@ -72,7 +75,7 @@ export function parseCompositionInput(raw:unknown):CompositionInput{
  unique(supplies.map(row=>row.item));
  unique(needs.map(row=>row.item));
  const condition=hasCondition?parseCondition(fields.condition):undefined;
- if(condition&&!supplies.length&&!needs.length&&fields.time===null)return invalid();
+ if(condition&&!condition.participation&&!supplies.length&&!needs.length&&fields.time===null)return invalid();
  const common={kind:'composition' as const,supplies,needs,...(condition?{condition}:{})};
  if(fields.time===null)return {...common,time:null};
  const supplied=keys(fields.time,['start','end','skills']);
@@ -82,7 +85,12 @@ export function parseCompositionInput(raw:unknown):CompositionInput{
 }
 
 function parseCondition(raw:unknown):NonNullable<CompositionInput['condition']>{
- const fields=keys(raw,['version','alternatives']);
+ const participation=Boolean(raw&&typeof raw==='object'&&Object.hasOwn(raw,'participation'));
+ const hasImplication=Boolean(raw&&typeof raw==='object'&&Object.hasOwn(raw,'implication'));
+ const fields=keys(raw,['version','alternatives',...(participation?['participation']:[]),...(hasImplication?['implication']:[])]);
+ const implication=fields.implication;
+ if(participation&&fields.participation!==true)return invalid();
+ if(hasImplication&&implication!=='necessary'&&implication!=='willing-if')return invalid();
  if(fields.version!==promiseSemanticVersion)return invalid();
  const alternatives=list(fields.alternatives,promiseBranchLimit,option=>{
   const branch=list(option,6,entry=>{
@@ -94,12 +102,14 @@ function parseCondition(raw:unknown):NonNullable<CompositionInput['condition']>{
   return branch;
  });
  if(!alternatives.length)return invalid();
- return {version:promiseSemanticVersion,alternatives};
+ return {version:promiseSemanticVersion,alternatives,...(participation?{participation:true as const}:{}),
+  ...(implication==='necessary'||implication==='willing-if'?{implication}:{})};
 }
 export function validateCompositionBindings(goal:CompositionGoal,input:CompositionInput) {
  return input.supplies.every(row=>row.item<goal.items.length)&&input.needs.every(row=>row.item<goal.items.length)
   && (input.time?.skills.every(index=>index<goal.tasks.length)??true)
-  && (input.condition?.alternatives.every(branch=>branch.every(row=>row.item<goal.items.length))??true);
+  && (input.condition?.alternatives.every(branch=>branch.every(row=>row.item<goal.items.length)&&
+   (!input.condition?.participation||branch.some(row=>goal.items[row.item]?.service==='free-pickup')))??true);
 }
 
 const itemId=(i:number)=>'item-'+i;
@@ -124,7 +134,7 @@ export function solveComposition(goal:CompositionGoal,inputs: [string,Compositio
    const exact=new Set(branch.map(receipt=>receipt.item));
    const needs=mergeReceipts([...input.needs,...branch]).map(receipt=>({...receipt,
     acceptReplacement:!exact.has(receipt.item)&&Boolean(input.needs.find(row=>row.item===receipt.item)?.acceptReplacement)}));
-   return [actor,{...input,needs,condition:{version:promiseSemanticVersion,alternatives:[branch]}}] satisfies [string,CompositionInput];
+   return [actor,{...input,needs,condition:{...input.condition!,alternatives:[branch]}}] satisfies [string,CompositionInput];
   });
   combinations=combinations.flatMap(earlier=>[earlier,...options.map(option=>[...earlier,option])]);
  }

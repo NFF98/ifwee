@@ -18,7 +18,7 @@ const changed=execFileSync('git',['status','--porcelain','--untracked-files=no']
 if(changed)throw Error('請使用已提交且通過 CI 的來源版本建置 Alpha。');
 const output='dist-alpha';
 const result=spawnSync(process.execPath,[
- 'node_modules/vite/bin/vite.js','build','--config','apps/web/vite.config.ts','--outDir',output,
+ 'node_modules/vite/bin/vite.js','build','--config','apps/web/vite.config.ts','--configLoader','runner','--outDir',output,
 ],{env:{...process.env,IFWEE_BASE_PATH:base,VITE_SUPABASE_URL:suppliedUrl,
  VITE_SUPABASE_PUBLISHABLE_KEY:publishableKey},stdio:'inherit'});
 if(result.error||result.status!==0)process.exit(result.status||1);
@@ -28,5 +28,5 @@ for(const file of ['index.html','manifest.webmanifest','sw.js','offline.html','i
  if(!existsSync(join(dest,file)))throw Error('Alpha 建置缺少 '+file);
 }
 if(existsSync(join(dest,'test-fixtures')))throw Error('Alpha 建置含有測試程式。');
-writeFileSync(join(dest,'deployment.json'),JSON.stringify({version:'1.5-alpha',source,project,base},null,2)+'\n');
+writeFileSync(join(dest,'deployment.json'),JSON.stringify({version:'alpha-1.2',source,project,base},null,2)+'\n');
 writeFileSync(join(dest,'.nojekyll'),'');

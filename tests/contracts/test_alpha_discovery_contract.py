@@ -29,3 +29,19 @@ class AlphaDiscoveryContract(unittest.TestCase):
             invalid['spec'][field] = value
             self.assertFalse(validator.is_valid(invalid), field)
         self.assertEqual(len(hashlib.sha256(data).hexdigest()), 64)
+
+    def test_composition_knowledge_requires_fixed_safe_fields(self):
+        validator = Draft202012Validator(json.loads(SCHEMA.read_text(encoding='utf-8')))
+        candidate = json.loads((ROOT / 'batches' / 'alpha12-free-pickup-knowledge.raw.json').read_text(encoding='utf-8'))
+        validator.validate(candidate)
+        for area, field, value in [
+            ('semantic', 'freePickupAliases', ['.*免費接送']),
+            ('semantic', 'freePickupAliases', ['有同伴免費載我一程'] * 2),
+            ('function', 'discoveryTargets', 'custom-executable'),
+            ('interaction', 'entry', 'external-ui'),
+            ('interaction', 'style', 'arbitrary CSS'),
+        ]:
+            invalid = copy.deepcopy(candidate)
+            invalid['spec']['bundle'][area][field] = value
+            self.assertFalse(validator.is_valid(invalid), field)
+        self.assertFalse(validator.is_valid({**candidate, 'goalKind': 'resource'}))

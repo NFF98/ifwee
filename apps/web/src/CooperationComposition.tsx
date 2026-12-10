@@ -1,14 +1,15 @@
-import {useState,type FormEvent} from 'react';
+import {useId,useState,type FormEvent} from 'react';
 import type {CompositionGoal,CompositionInput} from '../../../packages/social-function-runtime/cooperation-composition.ts';
-import {compilePromise,receiptAlternatives} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
+import {compilePromise,receiptAlternatives,type PromiseKnowledge} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
 
-type ItemDraft={label:string;count:string;equivalentTo:string};
+type ItemDraft={label:string;count:string;equivalentTo:string;service?:'free-pickup'};
 type TaskDraft={label:string;start:string;end:string;duration:string};
 export type CompositionDraft={items:ItemDraft[];tasks:TaskDraft[]};
 export const emptyComposition:CompositionDraft={items:[],tasks:[]};
 
 export function compositionFromDraft(draft:CompositionDraft):CompositionGoal {
- return {kind:'composition',items:draft.items.map(row=>({...row,count:Number(row.count),
+ return {kind:'composition',items:draft.items.map(row=>({label:row.label,count:Number(row.count),
+  ...(row.service?{service:row.service}:{}),
   equivalentTo:row.equivalentTo===''?null:Number(row.equivalentTo)})),
  tasks:draft.tasks.map(row=>({...row,start:Date.parse(row.start)/60000,end:Date.parse(row.end)/60000,duration:Number(row.duration)}))};
 }
@@ -22,10 +23,13 @@ export function CompositionGoalFields({draft,change}:{draft:CompositionDraft;cha
    <label>名稱<input required value={row.label} maxLength={50} onChange={e=>item(i,{label:e.target.value})}/></label>
    <label>群組所需數量<input required type="number" min={0} max={100} value={row.count} onChange={e=>item(i,{count:e.target.value})}/></label>
    <p className="small">數量可填 0，讓需要這項資源的成員之後自行填寫。</p>
-   <label>也可以等量替代哪一項資源？<select value={row.equivalentTo} onChange={e=>item(i,{equivalentTo:e.target.value})}>
+   <label><input type="checkbox" className="intent-toggle" checked={row.service==='free-pickup'}
+    disabled={draft.items.some(other=>other.equivalentTo===String(i))}
+    onChange={e=>item(i,{service:e.target.checked?'free-pickup':undefined,equivalentTo:''})}/> 免費接送（乘車者無需支付費用）</label>
+   {!row.service&&<label>也可以等量替代哪一項資源？<select value={row.equivalentTo} onChange={e=>item(i,{equivalentTo:e.target.value})}>
     <option value="">不作替代</option>
-    {draft.items.map((option,index)=>i!==index&&option.label.trim()?<option key={index} value={index}>{option.label}</option>:null)}
-   </select></label>
+    {draft.items.map((option,index)=>i!==index&&!option.service&&option.label.trim()?<option key={index} value={index}>{option.label}</option>:null)}
+   </select></label>}
   </fieldset>)}
   <button type="button" className="text-button" disabled={draft.items.length>=6} onClick={()=>
    change({...draft,items:[...draft.items,{label:'',count:'0',equivalentTo:''}]})}>加入資源</button>
@@ -51,9 +55,10 @@ function localDate(minute:number):string {
  const date=new Date(minute*60000);
  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
-export function CompositionInputFields({goal,initial,disabled,send,suggestion}:{
+export function CompositionInputFields({goal,initial,disabled,send,suggestion,knowledge}:{
  goal:CompositionGoal;initial:CompositionInput|undefined;disabled:boolean;
- suggestion?:{item:number;count:number};
+ suggestion?:{item:number;count:number}|{task:number};
+ knowledge?:Pick<PromiseKnowledge,'semantic'|'interaction'>;
  send:(mode:'private'|'share',value:Record<string,unknown>)=>void;
 }){
  const [rows,setRows]=useState(()=>goal.items.map((_,i)=>{
@@ -71,10 +76,12 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion}:{
  const [reviewedStatement,setReviewedStatement]=useState('');
  const [condition,setCondition]=useState(initial?.condition);
  const [semanticStatus,setSemanticStatus]=useState('');
+ const [showFields,setShowFields]=useState(Boolean(initial||suggestion||!goal.items.length||knowledge?.interaction.entry==='fields-first'));
+ const detailsId=useId();
  const edit=(i:number,patch:Partial<typeof rows[number]>)=>setRows(rows=>rows.map((row,index)=>i===index?{...row,...patch}:row));
  const needsReview=statement.trim()!==''&&statement!==reviewedStatement;
  function previewStatement(){
-  const parsed=compilePromise(statement,goal.items.map(item=>item.label));
+  const parsed=compilePromise(statement,goal.items,knowledge?.semantic);
   if(parsed.status!=='understood'){
    setSemanticStatus(parsed.status==='ambiguous'?'這句話有多種解讀，請修改原句或使用下方欄位。':
     '目前無法辨識這句話。可修改原句，或清空後使用下方欄位。');
@@ -82,17 +89,22 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion}:{
   }
   const {spec}=parsed;
   const alternatives=spec.when?receiptAlternatives(spec.when):undefined;
-  if(spec.when&&!alternatives){
-   setSemanticStatus('這句話的條件組合超過目前可驗證的範圍。');
+  const participation=spec.actions.some(action=>action.kind==='participate');
+  if((spec.when&&!alternatives)||(participation&&!alternatives?.every(branch=>
+   branch.some(({item})=>goal.items[item]?.service==='free-pickup')))){
+   setSemanticStatus('這個合作目標目前無法驗證這組條件。請修改原句或使用欄位。');
    return;
   }
   setRows(current=>current.map((row,item)=>{
    const offer=spec.actions.find(action=>action.kind==='offer'&&action.item===item);
    const demand=spec.actions.find(action=>action.kind==='demand'&&action.item===item);
-   return {...row,supply:String(offer?.count??0),need:String(demand?.count??0),reserve:'0',
-    divisible:false,acceptEquivalent:false,acceptReplacement:false};
+   return {...row,
+    ...(offer&&'count' in offer?{supply:String(offer.count),reserve:'0',divisible:false,acceptEquivalent:false}:{}),
+    ...(demand&&'count' in demand?{need:String(demand.count),acceptReplacement:false}:{})};
   }));
-  setCondition(alternatives?{version:spec.semanticVersion,alternatives}:undefined);
+  if(alternatives&&spec.implication!=='unconditional')setCondition({version:spec.semanticVersion,alternatives,
+   implication:spec.implication,...(participation?{participation:true}:{})});
+  setShowFields(!participation);
   setReviewedStatement(statement);
   setSemanticStatus('已預填下方欄位。請核對原句、數量及條件後再儲存或分享。');
  }
@@ -109,27 +121,37 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion}:{
   send(sharing?'share':'private',value);
  }
  return <form onSubmit={submit}>
-  {suggestion&&<p className="small">可選擇補充「{goal.items[suggestion.item]?.label}」：候選方案需要 {suggestion.count} 份。這不是已知資源；請自行填寫實際數量，原有條件不會自動改變。</p>}
+  {suggestion&&<p className="small">{'item' in suggestion
+   ?`可選擇補充「${goal.items[suggestion.item]?.label}」的實際數量。候選方案需要 ${suggestion.count} 份。`
+   :`可選擇補充你能處理「${goal.tasks[suggestion.task]?.label}」的時段。`}</p>}
   {!!goal.items.length&&<>
    <label>什麼情況下你願意提供或需要資源？
-    <textarea value={statement} maxLength={400} onChange={event=>{setStatement(event.target.value);setSemanticStatus('');}} />
+    <textarea value={statement} maxLength={400}
+     placeholder={goal.items.some(item=>item.service)?'例如：如果有人免費接送，我就參加':undefined}
+     onChange={event=>{setStatement(event.target.value);setSemanticStatus('');}} />
    </label>
    <button type="button" className="text-button" disabled={disabled||!statement.trim()} onClick={previewStatement}>預覽我說的條件</button>
    <p className="small" role="status">{semanticStatus}</p>
   </>}
   {condition&&<fieldset>
-   <legend>至少符合下列一組條件</legend>
+   <legend>{condition.participation
+    ?condition.implication==='necessary'?'符合下列條件才願意參加':'符合下列條件，我願意參加'
+    :'至少符合下列一組條件'}</legend>
    <ul>{condition.alternatives.map((branch,index)=><li key={index}>
-    {branch.map(({item,count})=>`我收到至少 ${count} 份「${goal.items[item]?.label}」`).join('，且')}
+    {branch.map(({item,count})=>`我收到至少 ${count} 份「${goal.items[item]?.label}」${goal.items[item]?.service?'（無須支付乘車費）':''}`).join('，且')}
    </li>)}</ul>
    <button type="button" className="text-button" onClick={()=>{
     setCondition(undefined);setStatement('');setReviewedStatement('');setSemanticStatus('');
    }}>移除前置條件</button>
   </fieldset>}
+  <button type="button" className="text-button" aria-expanded={showFields} aria-controls={detailsId}
+   onClick={()=>setShowFields(value=>!value)}>{showFields?'收起資源與時段欄位':'使用資源與時段欄位'}</button>
+  <div id={detailsId} hidden={!showFields}>
   {goal.items.map((item,i)=>{
    const row=rows[i]!;
    return <fieldset key={i}>
     <legend>{item.label}</legend>
+    {item.service&&<p className="small">提供這項接送表示乘車者無需支付費用。</p>}
     <label>我有多少？<input type="number" min={0} max={100} required value={row.supply} onChange={e=>
      edit(i,{supply:e.target.value,reserve:String(Math.min(Number(e.target.value),Number(row.reserve)))})}/></label>
     {Number(row.supply)>0&&<>
@@ -152,6 +174,7 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion}:{
    <label>我最早何時有空？<input type="datetime-local" required value={start} onChange={e=>setStart(e.target.value)}/></label>
    <label>我最晚能到什麼時候？<input type="datetime-local" required min={start} value={end} onChange={e=>setEnd(e.target.value)}/></label>
   </>}
+  </div>
   <label><input className="intent-toggle" type="checkbox" checked={sharing} onChange={e=>setSharing(e.target.checked)}/> 分享以上條件，供群組產生方案</label>
   <p className="small">分享後方案可能顯示你要交接的資源、數量、工作及時段。你可以在選定方案後自行決定是否承諾。</p>
   <button disabled={disabled||needsReview}>{sharing?'確認分享':'僅保存給自己'}</button>
