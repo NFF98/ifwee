@@ -51,3 +51,16 @@ test('對稱成員中可能要問完十二人，純保守損失維持停止值',
   assert.equal(result.responsiveLoss,12);
   assert.equal(result.robustLoss,100);
 });
+
+test('waiting requires a reachable strict decision improvement within budget', () => {
+  const question = (id, cost, availableAt) => ({id,actor:'actor-'+id,cost,availableAt});
+  const staggered = [question('0',1,0),question('1',1,2),question('2',1,4)];
+  const base={...input,questions:staggered,clauses:[['0','1','2']]};
+  assert.equal(decideInquiry({...base,budget:2}).reason,'no-gain');
+  const useful = decideInquiry({...base,budget:3});
+  assert.equal(useful.kind,'wait');
+  assert.equal(useful.until,4);
+  assert.equal(decideInquiry({...base,budget:3,deadline:4}).reason,'no-gain');
+  const costly=decideInquiry({...input,questions:[question('0',100,2)],clauses:[['0']]});
+  assert.equal(costly.reason,'no-gain');
+});

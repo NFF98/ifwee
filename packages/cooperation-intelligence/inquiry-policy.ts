@@ -79,8 +79,18 @@ export function decideInquiry(input: InquiryInput): InquiryDecision {
     if (responsive.bit) return { kind: 'ask', question: sorted[Math.log2(responsive.bit)]!,
       worstCost: budget * Math.max(...sorted.map(question => question.cost)),
       responsiveLoss: responsive.value, robustLoss: loss, work };
-    const future = sorted.filter((question, i) => (relevant & (1 << i)) && question.availableAt > now && question.availableAt < deadline);
-    if (future.length) return { kind: 'wait', until: Math.min(...future.map(question => question.availableAt)), work };
+    // Waiting is useful only if a reachable future availability state permits
+    // a strict improvement over stopping with the same remaining budget.
+    // No reply probabilities or waiting-cost estimates are assumed here.
+    const future = [...new Set(sorted.filter((question, i) =>
+      (relevant & (1 << i)) && question.availableAt > now && question.availableAt < deadline)
+      .map(question => question.availableAt))].sort((a, b) => a - b);
+    for (const until of future) {
+      const futureAvailable = sorted.reduce((mask, q, index) =>
+        q.availableAt <= until ? mask | (1 << index) : mask, 0);
+      const candidate = evaluate(0, 0, futureAvailable, budget);
+      if (candidate.bit && candidate.value < loss) return { kind: 'wait', until, work };
+    }
     return { kind: 'stop', reason: 'no-gain', work };
   } catch (error) {
     if (error !== absolute) throw error;
