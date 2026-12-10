@@ -213,6 +213,30 @@ try{
  assert.equal((await promises.get('b')).stage,'completed');
  console.log('PASS Alpha conditional discovery: no facts, private input, complementary repair, stopped exploration, commitments and completion');
 
+ // Voluntary complementary supply from the demand side, without changing
+ // the existing demand or exposing a private draft.
+ const reverse=await setup({kind:'composition',items:[
+  {label:'轉接頭',count:0,equivalentTo:null},{label:'延長線',count:0,equivalentTo:null}],tasks:[]});
+ const needOnly={kind:'composition',supplies:[],needs:[{item:0,count:1,acceptReplacement:false}],time:null};
+ const complement={...provide(0),needs:[{item:1,count:1,acceptReplacement:false}]};
+ await reverse.input('a','share',needOnly,await reverse.get('a'));
+ await reverse.input('b','share',complement,await reverse.get('b'));
+ const invite=await reverse.get('a');
+ assert.equal(invite.plan,null);
+ assert.deepEqual(invite.discovery?.options,[{item:1,count:1}]);
+ assert.equal((await reverse.get('b')).discovery,undefined);
+ const otherBefore=await reverse.get('b');
+ const extended={...needOnly,supplies:[part(1)]};
+ await reverse.input('a','private',extended,invite);
+ assert.deepEqual(await reverse.get('b'),otherBefore);
+ assert.equal((await reverse.get('a')).plan,null);
+ await reverse.input('a','share',extended,await reverse.get('a'));
+ const repaired=await reverse.get('b');
+ assert.equal(repaired.stage,'feasible');
+ assert.deepEqual(new Set(repaired.plan.steps.map(step=>step.item)),new Set(['轉接頭','延長線']));
+ assert.equal((await reverse.get('a')).discovery,undefined);
+ console.log('PASS Alpha reverse discovery: preserved demand, private noninterference, explicit shared supply, stop after witness');
+
  const activity=await setup({kind:'activity',totalCost:101,minParticipants:2,maxParticipants:2});
  await activity.input('a','share',{kind:'activity',intent:'conditional',maxCost:51,minParticipants:2,requiredMemberId:b},await activity.get('a'));
  await activity.input('b','share',{kind:'activity',intent:'accept'},await activity.get('b'));

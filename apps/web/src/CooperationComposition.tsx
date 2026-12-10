@@ -59,7 +59,7 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion}:{
  const [rows,setRows]=useState(()=>goal.items.map((_,i)=>{
   const supply=initial?.supplies.find(row=>row.item===i);
   const need=initial?.needs.find(row=>row.item===i);
-  return {supply:String(suggestion?.item===i?Math.max(supply?.reserve??0,suggestion.count):supply?.count??0),
+  return {supply:String(supply?.count??0),
    need:String(need?.count??0),reserve:String(supply?.reserve??0),
    divisible:supply?.divisible??true,acceptEquivalent:supply?.acceptEquivalent??false,acceptReplacement:need?.acceptReplacement??false};
  }));
@@ -109,6 +109,7 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion}:{
   send(sharing?'share':'private',value);
  }
  return <form onSubmit={submit}>
+  {suggestion&&<p className="small">可選擇補充「{goal.items[suggestion.item]?.label}」：候選方案需要 {suggestion.count} 份。這不是已知資源；請自行填寫實際數量，原有條件不會自動改變。</p>}
   {!!goal.items.length&&<>
    <label>什麼情況下你願意提供或需要資源？
     <textarea value={statement} maxLength={400} onChange={event=>{setStatement(event.target.value);setSemanticStatus('');}} />

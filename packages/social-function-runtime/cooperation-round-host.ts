@@ -179,10 +179,14 @@ async function preview(state:StoredRound,scope:{groupId:string;roundId:string}):
 }
 
 function openDiscovery(round:StoredRound,actor:string,stage:Stage,scope:{groupId:string;roundId:string}):RoundView['discovery']{
- if(stage!=='collecting'&&stage!=='conditional')return;
+ const own=Object.hasOwn(round.shared,actor)?round.shared[actor]:undefined;
+ // A shared demand is not a refusal to volunteer supply. Keep the original
+ // demand/time terms, and explore only an explicit, optional extra input.
+ const demandOnly=own?.kind==='composition'&&!own.condition&&own.needs.length>0&&own.supplies.length===0?own:undefined;
+ if(stage!=='collecting'&&stage!=='conditional'&&!(stage==='bounded-infeasible'&&demandOnly))return;
  const policy=availableDiscovery(round);
  if(!policy?.openOptions)return;
- if(Object.hasOwn(round.shared,actor))return;
+ if(own&&!demandOnly)return;
  const shared=Object.values(round.shared);
  if(round.goal.kind==='resource'){
   const offered=shared.reduce((sum,input)=>sum+(input.kind==='resource'&&input.intent==='accept'?input.amount-input.reserve:0),0);
@@ -204,20 +208,23 @@ function openDiscovery(round:StoredRound,actor:string,stage:Stage,scope:{groupId
   return Math.min(100,Math.max(0,count-possibleSupply)+sharedBounds);
  });
  const assumed:CompositionInput={kind:'composition',supplies:demand.flatMap((count,item)=>count?
-  [{item,count,reserve:0,divisible:true,acceptEquivalent:false}]:[]),needs:[],time:null};
+  [{item,count,reserve:0,divisible:true,acceptEquivalent:false}]:[]),
+  needs:demandOnly?.needs??[],time:demandOnly?.time??null};
  const options:{item:number;count:number}[]=[];
  if(assumed.supplies.length){
-  const hypothetical=solveComposition(goal,[...inputs,[actor,assumed]],round.proposer,round.members.map(person=>person.id),
+  const hypothetical=solveComposition(goal,[...inputs.filter(([id])=>id!==actor),[actor,assumed]],round.proposer,round.members.map(person=>person.id),
    {...scope,revision:round.revision,now:round.now,deadline:round.deadline});
   if(hypothetical.status==='feasible'){
    for(const [index,item] of goal.items.entries()){
     const count=hypothetical.plan.steps.reduce((total,step)=>total+
-     (step.kind==='transfer'&&step.from===actor&&step.item===item.label?step.amount:0),0);
+     (step.kind==='transfer'&&step.from===actor&&step.item===item.label&&(!demandOnly||step.to!==actor)?step.amount:0),0);
     if(count)options.push({item:index,count});
    }
   }
  }
  if(options.length)return {kind:'composition',options:options.slice(0,policy.openOptions)};
+ // No repeated input from an existing participant without a counterfactual witness.
+ if(demandOnly)return;
  const remaining=goal.items.flatMap((item,i)=>{
   const offered=shared.reduce((sum,input)=>sum+(input.kind==='composition'&&!input.condition?
    input.supplies.filter(row=>row.item===i).reduce((total,row)=>total+row.count-row.reserve,0):0),0);
