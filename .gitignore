@@ -12,3 +12,4 @@ test-results/
 apps/web/dist-pages-test/
 apps/web/dist-alpha/
 supabase/.temp/
+apps/web/dist-browser-test/

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFWEE Alpha 1.2 探索策略資產",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["goalKind", "version", "spec"],
+  "properties": {
+    "goalKind": {"enum": ["resource", "composition"]},
+    "version": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["semanticVersion", "maxQuestions", "questionCost", "openOptions", "minRemainingMinutes"],
+      "properties": {
+        "semanticVersion": {"const": "ifwee-promise-zh-Hant-1"},
+        "maxQuestions": {"type": "integer", "minimum": 1, "maximum": 12},
+        "questionCost": {"type": "integer", "minimum": 1, "maximum": 20},
+        "openOptions": {"type": "integer", "minimum": 0, "maximum": 3},
+        "minRemainingMinutes": {"type": "integer", "minimum": 0, "maximum": 60}
+      }
+    }
+  }
+}

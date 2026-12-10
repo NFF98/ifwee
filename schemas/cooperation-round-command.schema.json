@@ -5,7 +5,7 @@
   "required": ["action", "groupId", "roundId"],
   "properties": {
     "action": {
-      "enum": ["cooperation_round_get", "cooperation_round_input", "cooperation_round_select",
+      "enum": ["cooperation_round_get", "cooperation_round_input", "cooperation_round_defer", "cooperation_round_answer", "cooperation_round_select",
         "cooperation_round_confirm", "cooperation_round_refuse", "cooperation_round_fulfill"]
     },
     "groupId": {"$ref": "#/$defs/id"},
@@ -15,11 +15,22 @@
     "privateRevision": {"$ref": "#/$defs/revision"},
     "mode": {"enum": ["private", "share", "withdraw"]},
     "value": {"$ref": "#/$defs/input"},
+    "answer": {"type": "boolean"},
     "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
   },
   "additionalProperties": false,
   "oneOf": [
     {"properties": {"action": {"const": "cooperation_round_get"}}, "maxProperties": 3},
+    {
+      "properties": {"action": {"const": "cooperation_round_defer"}},
+      "required": ["operationId", "expectedRevision", "privateRevision"],
+      "maxProperties": 6
+    },
+    {
+      "properties": {"action": {"const": "cooperation_round_answer"}},
+      "required": ["operationId", "expectedRevision", "privateRevision", "answer"],
+      "maxProperties": 7
+    },
     {
       "properties": {"action": {"const": "cooperation_round_input"}},
       "required": ["operationId", "expectedRevision", "privateRevision", "mode"],

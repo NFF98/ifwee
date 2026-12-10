@@ -28,7 +28,6 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  const [editing,setEditing]=useState(false);
  const [suggestion,setSuggestion]=useState<{item:number;count:number}>();
  const [dismissedDiscovery,setDismissedDiscovery]=useState(false);
- const [deferredQuestion,setDeferredQuestion]=useState<number>();
  const writing=useRef(false);
  useEffect(()=>{
   if(!online)return;
@@ -114,13 +113,10 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
    ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} disabled={disabled} send={makeInput}
      initial={view.mine?.value.kind==='composition'?view.mine.value:undefined} suggestion={suggestion}/>
    :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput} suggestedAmount={suggestion?.count}/>)}
-  {view.myQuestion&&deferredQuestion!==view.revision&&<Question disabled={disabled} onLater={()=>setDeferredQuestion(view.revision)}
-   onAnswer={answer=>{
-    const own=view.myQuestion;
-    if(!own)return;
-    makeInput('share',answer?{kind:'resource',intent:'accept',amount:own.amount,reserve:own.reserve}
-     :{kind:'resource',intent:'decline',amount:0,reserve:0});
-   }}/>}
+  {view.myQuestion&&<Question disabled={disabled} onLater={()=>void send({action:'defer',body:{
+   operationId:crypto.randomUUID(),expectedRevision:view.revision,privateRevision:view.mine?.privateRevision??0}})}
+   onAnswer={answer=>void send({action:'answer',body:{answer,operationId:crypto.randomUUID(),
+    expectedRevision:view.revision,privateRevision:view.mine?.privateRevision??0}})}/>}
   {view.plan&&<div>
    <h4>{view.stage==='feasible'?'可行方案':'已選方案'}</h4>
    {view.plan.scheduled&&<p>{new Date(view.plan.scheduled.start*60000).toLocaleString('zh-TW')} ～ {new Date(view.plan.scheduled.end*60000).toLocaleTimeString('zh-TW')}</p>}
@@ -147,7 +143,7 @@ function Question({disabled,onLater,onAnswer}:{disabled:boolean;onLater:()=>void
   <p className="small">這個答案會影響群組是否能湊足需求。回答會更新你分享的意願，選定方案後仍需由你本人確認。</p>
   <button type="button" disabled={disabled} onClick={()=>onAnswer(true)}>願意提供</button>
   <button type="button" className="text-button" disabled={disabled} onClick={()=>onAnswer(false)}>不提供</button>
-  <button type="button" className="text-button" onClick={onLater}>暫不回答</button>
+  <button type="button" className="text-button" disabled={disabled} onClick={onLater}>暫不回答</button>
  </section>;
 }
 

@@ -67,6 +67,7 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
       members:[{id:alice,name:'甲'},{id:bob,name:'乙'}],mine:mine.get(actor)??null,
       plan:participants.size===2?{digest:'a'.repeat(64),participants:[alice,bob],assignments:[{actor:alice,amount:3},{actor:bob,amount:3}]}:null,
       confirmedCount:confirmed.size,fulfilledCount:fulfilled.size,myQuestion:null,
+      discovery:stage==='collecting'&&!participants.has(actor)?{kind:'resource',suggestedAmount:6-3*participants.size}:undefined,
       canSelect:stage==='feasible',canConfirm:stage==='confirming'&&!confirmed.has(actor),canFulfill:stage==='committed'&&!fulfilled.has(actor),
      });
     }
@@ -111,9 +112,10 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
   await a.getByRole('button',{name:'從這則訊息提議合作',exact:true}).click();
   await expect(a.getByLabel('要達到的目標與必要條件')).toHaveValue('週末要一起出門嗎？');
   await a.getByLabel('想一起完成什麼？').fill('安排週末接送');
-  await a.getByLabel('要達到的目標與必要條件').fill('至少六個座位。');
-  await a.getByLabel('資源名稱').fill('座位');
-  await a.getByLabel('需要的總量').fill('6');
+  await a.getByLabel('要達到的目標與必要條件').fill('我們共同需要至少６份「座位」。');
+  await a.getByRole('button',{name:'從描述填入目標'}).click();
+  await expect(a.getByLabel('資源名稱')).toHaveValue('座位');
+  await expect(a.getByLabel('需要的總量')).toHaveValue('6');
   await a.getByRole('button',{name:'預覽提議'}).click();
   await expect(a.getByText('送出即表示你本人同意開始合作。')).toBeVisible();
   await a.getByRole('button',{name:'送出提議'}).click();
@@ -132,9 +134,12 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
   await a.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(a.getByText(/合作已開始/)).toBeVisible();
   await expect(a.getByText('我先確認一下時間。')).toBeVisible();
-  for(const page of [a,b]){
+  for(const [index,page] of [a,b].entries()){
    await page.getByRole('button',{name:'打開合作'}).click();
-   await page.getByRole('button',{name:'填寫我的條件'}).click();
+   const suggested=6-index*3;
+   await page.getByRole('button',{name:`看看能否提供 ${suggested} 份`}).click();
+   await expect(page.getByLabel('我有多少份？')).toHaveValue(String(suggested));
+   await expect(page.getByRole('checkbox',{name:'分享這次填寫的條件，供群組產生方案'})).not.toBeChecked();
    await page.getByLabel('我有多少份？').fill('3');
    await page.getByRole('checkbox',{name:'分享這次填寫的條件，供群組產生方案'}).check();
    await page.getByRole('button',{name:'確認分享'}).click();

@@ -17,6 +17,18 @@ export type CompiledPromise = {
 type Token = { kind: string; span: Span; value: string };
 const tokenPattern = /\s+|「[^「」\r\n]+」|[0-9０-９]+|只有|才|如果|若|那麼|就|我願意提供|我可以提供|我能提供|我提供|我需要|我希望取得|我收到|我取得|至少|份|並且|而且|且|或者|或|同時|和|與|[，,。()（）]/uy;
 
+export function compileResourceIdea(source:string):
+  | { status:'understood'; goal:{kind:'resource';name:string;amount:number}; span:Span }
+  | { status:'unsupported' } {
+  if(source.length>400)return {status:'unsupported'};
+  const match=/^\s*(?:我們)?(?:共同需要|一共需要)\s*(?:至少\s*)?([0-9０-９]+)\s*份\s*「([^「」\r\n\u0000]{1,50})」[。]?\s*$/u.exec(source);
+  if(!match)return {status:'unsupported'};
+  const amount=Number(match[1]!.normalize('NFKC'));
+  const name=match[2]!.trim();
+  if(!name||!Number.isSafeInteger(amount)||amount<1||amount>1_000_000)return {status:'unsupported'};
+  return {status:'understood',goal:{kind:'resource',name,amount},span:[source.indexOf('「'),source.lastIndexOf('」')+1]};
+}
+
 function tokenize(source: string): Token[] | undefined {
   const reader = new RegExp(tokenPattern);
   const tokens: Token[] = [];

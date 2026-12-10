@@ -7,6 +7,7 @@ import {handleRuntimeRequest} from '../packages/social-function-runtime/server.t
 const [container]=process.argv.slice(2);
 const i=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const a=i(1),b=i(2),outsider=i(3),groupId=randomUUID();
+const registryVersions=[randomUUID(),randomUUID()];
 const argsJson=value=>`convert_from(decode('${Buffer.from(JSON.stringify(value)).toString('base64')}','base64'),'UTF8')::jsonb`;
 const localModule=process.env.IFWEE_ALPHA_TEST_PG_MODULE;
 
@@ -26,7 +27,7 @@ async function sql(query){
  try{
   if(localModule){
    const {default:{Client}}=await import(localModule);
-   const client=new Client({host:'127.0.0.1',port:54921,database:'ifwee_alpha',user:'postgres'});
+   const client=new Client({host:'127.0.0.1',port:54921,database:process.env.IFWEE_ALPHA_TEST_PG_DATABASE??'ifwee_alpha',user:'postgres'});
    await client.connect();
    try{
     const response=await client.query(query);
@@ -88,10 +89,49 @@ try{
   return {round,command,get,input,decision};
  };
 
+ const profileHash='a'.repeat(64);
+ const verificationHash='b'.repeat(64);
+ const registeredGoal={kind:'resource',name:'備品',amount:2};
+ async function registerPolicy(index,openOptions){
+  const spec={semanticVersion:'ifwee-promise-zh-Hant-1',maxQuestions:4,questionCost:2,openOptions,minRemainingMinutes:5};
+  const versionId=registryVersions[index];
+  await sql(`insert into ifwee_private.cooperation_discovery_versions(id,goal_kind,version,spec,source_hash)
+   values('${versionId}','resource',${9001+index},${argsJson(spec)},'${profileHash}');`);
+  return versionId;
+ }
+ async function approvePolicy(versionId){
+  await sql(`select ifwee_private.approve_cooperation_discovery(id,source_hash,content_hash,'${verificationHash}','SQL 測試身分')
+   from ifwee_private.cooperation_discovery_versions where id='${versionId}'; select 'null'::jsonb as result;`);
+ }
+ const versionOne=await registerPolicy(0,0);
+ const pendingRegistryRound=await setup(registeredGoal);
+ assert.equal((await pendingRegistryRound.get('b')).discovery?.suggestedAmount,2);
+ assert.equal(await sql(`select to_jsonb(has_function_privilege('service_role',
+  'ifwee_private.approve_cooperation_discovery(uuid,text,text,text,text)','EXECUTE')) as result;`),false);
+ await assert.rejects(sql(`select ifwee_private.approve_cooperation_discovery('${versionOne}','${'0'.repeat(64)}',
+  '${'0'.repeat(64)}','${verificationHash}','SQL 測試身分');`),/INVALID_INPUT/);
+ await approvePolicy(versionOne);
+ await assert.rejects(sql(`update ifwee_private.cooperation_discovery_versions set version=9999 where id='${versionOne}';`),
+  /TEMPLATE_IMMUTABLE/);
+ assert.equal((await pendingRegistryRound.get('b')).discovery?.suggestedAmount,2);
+ const paused=await setup(registeredGoal);
+ assert.equal((await paused.get('b')).discovery,undefined);
+ const versionTwo=await registerPolicy(1,1);
+ await approvePolicy(versionTwo);
+ assert.equal((await paused.get('b')).discovery,undefined);
+ const running=await setup(registeredGoal);
+ assert.equal((await running.get('b')).discovery?.suggestedAmount,2);
+ await sql(`update ifwee_private.cooperation_discovery_approvals set revoked_at=now() where version_id='${versionTwo}';
+  delete from ifwee_private.cooperation_discovery_channels where version_id='${versionTwo}';`);
+ assert.equal((await running.get('b')).discovery,undefined);
+ await running.get('outsider',403);
+ console.log('PASS Alpha discovery registry: draft isolation, hash validation, privileged approval, pinned policy, revocation');
+
  const resource=await setup({kind:'resource',name:'座位',amount:6});
  await resource.get('outsider',403);
  const resourceInput={kind:'resource',intent:'accept',amount:4,reserve:1};
  const first=await resource.get('b');
+ assert.deepEqual(first.discovery,{kind:'resource',suggestedAmount:6});
  await resource.input('a','private',resourceInput,await resource.get('a'));
  assert.deepEqual(await resource.get('b'),first);
  await resource.input('a','share',resourceInput,await resource.get('a'));
@@ -104,9 +144,24 @@ try{
  assert.deepEqual((await resource.get('b')).myQuestion,{amount:3,reserve:0});
  await resource.input('b','private',{...resourceInput,amount:90,reserve:0},await resource.get('b'));
  assert.deepEqual((await resource.get('b')).myQuestion,{amount:3,reserve:0});
- await resource.input('b','share',{...resourceInput,amount:3,reserve:0},await resource.get('b'));
+ const beforeDefer=await resource.get('a');
+ const bView=await resource.get('b');
+ const defer={operationId:randomUUID(),expectedRevision:bView.revision,privateRevision:bView.mine.privateRevision};
+ await resource.command('b','defer',defer);
+ assert.equal((await resource.get('b')).myQuestion,null);
+ assert.deepEqual(await resource.get('a'),beforeDefer);
+ assert.equal((await resource.command('b','defer',defer)).replayed,true);
+ await resource.command('a','answer',{...defer,operationId:randomUUID(),answer:true,privateRevision:beforeDefer.mine.privateRevision},403);
+ await resource.input('b','share',{...resourceInput,intent:'conditional',amount:3,reserve:0,allowQuestion:true},await resource.get('b'));
+ const beforeAnswer=await resource.get('b');
+ assert.deepEqual(beforeAnswer.myQuestion,{amount:3,reserve:0});
+ const reply={operationId:randomUUID(),expectedRevision:beforeAnswer.revision,privateRevision:beforeAnswer.mine.privateRevision,answer:true};
+ await resource.command('b','answer',reply);
+ assert.equal((await resource.command('b','answer',reply)).replayed,true);
+ await resource.command('b','answer',{...reply,answer:false},409);
  const feasible=await resource.get('a');
  assert.equal(feasible.stage,'feasible');
+ assert.equal(feasible.discovery,undefined);
  assert.equal(feasible.plan.assignments.reduce((sum,line)=>sum+line.amount,0),6);
  const selection={operationId:randomUUID(),expectedRevision:feasible.revision,digest:feasible.plan.digest};
  await resource.command('a','select',selection);
@@ -131,6 +186,32 @@ try{
  assert.equal((await resource.get('a')).stage,'completed');
  assert.equal((await list('a')).find(p=>p.id===resource.round.proposalId).status,'completed');
  console.log('PASS Alpha resource round: private input, share, multi-step calculation, versioned consent, revoke, fulfillment, history');
+
+ const promises=await setup({kind:'composition',items:[
+  {label:'器材',count:1,equivalentTo:null},{label:'耗材',count:0,equivalentTo:null}],tasks:[]});
+ const part=item=>({item,count:1,reserve:0,divisible:false,acceptEquivalent:false});
+ const provide=item=>({kind:'composition',supplies:[part(item)],needs:[],time:null});
+ const provisional={...provide(0),condition:{version:'ifwee-promise-zh-Hant-1',alternatives:[[{item:1,count:1}]]}};
+ const zero=await promises.get('a');
+ assert.deepEqual(zero.discovery.options,[{item:0,count:1}]);
+ await promises.input('b','private',provisional,await promises.get('b'));
+ assert.deepEqual(await promises.get('a'),zero);
+ await promises.input('b','share',provisional,await promises.get('b'));
+ const missing=await promises.get('a');
+ assert.equal(missing.plan,null);
+ assert.deepEqual(missing.discovery.options,[{item:1,count:1}]);
+ await promises.input('a','share',provide(1),missing);
+ const mixedPlan=await promises.get('b');
+ assert.equal(mixedPlan.stage,'feasible');
+ assert.deepEqual(new Set(mixedPlan.plan.steps.map(step=>step.item)),new Set(['器材','耗材']));
+ assert.equal(mixedPlan.discovery,undefined);
+ await promises.decision('b','select',mixedPlan);
+ await promises.decision('b','confirm',await promises.get('b'));
+ await promises.decision('a','confirm',await promises.get('a'));
+ await promises.decision('b','fulfill',await promises.get('b'));
+ await promises.decision('a','fulfill',await promises.get('a'));
+ assert.equal((await promises.get('b')).stage,'completed');
+ console.log('PASS Alpha conditional discovery: no facts, private input, complementary repair, stopped exploration, commitments and completion');
 
  const activity=await setup({kind:'activity',totalCost:101,minParticipants:2,maxParticipants:2});
  await activity.input('a','share',{kind:'activity',intent:'conditional',maxCost:51,minParticipants:2,requiredMemberId:b},await activity.get('a'));
@@ -207,5 +288,8 @@ try{
  assert.equal((await exchange.get('a')).stage,'committed');
  console.log('PASS Alpha exchange: three-party cycle synthesized from inputs and committed only after every affected actor confirms');
 }finally{
- await sql(`delete from public.groups where id='${groupId}';`);
+ await sql(`delete from public.groups where id='${groupId}';
+  delete from ifwee_private.cooperation_discovery_channels where version_id in ('${registryVersions.join("','")}');
+  delete from ifwee_private.cooperation_discovery_approvals where version_id in ('${registryVersions.join("','")}');
+  delete from ifwee_private.cooperation_discovery_versions where id in ('${registryVersions.join("','")}');`);
 }

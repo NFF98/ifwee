@@ -3,6 +3,7 @@ import type {CooperationAction, CooperationGoal, CreationPolicy, ProposalCard, P
 import {cooperationApi, RuntimeError, runtimeError} from './runtime-api';
 import {CooperationRound} from './CooperationRound';
 import {CompositionGoalFields,compositionFromDraft,emptyComposition} from './CooperationComposition';
+import {compileResourceIdea} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
 
 const labels: Record<CreationPolicy['kind'], string> = {
  proposer_plus_one: '發起人與另一位成員同意',
@@ -43,6 +44,7 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
  const [editor, setEditor] = useState<'closed' | 'edit' | 'preview'>('closed');
  const [title, setTitle] = useState('');
  const [summary, setSummary] = useState('');
+ const [ideaStatus,setIdeaStatus]=useState('');
  const [kind, setKind] = useState<CreationPolicy['kind']>('proposer_plus_one');
  const [value, setValue] = useState('1');
  const [hours, setHours] = useState('24');
@@ -56,6 +58,7 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
  const [duration,setDuration] = useState('60');
  const [composition,setComposition]=useState(emptyComposition);
  const [selectedRound,setSelectedRound] = useState<string>();
+ const [selectedHistoryRound,setSelectedHistoryRound] = useState<string>();
  const [preview, setPreview] = useState<ProposalDraft>();
  const [showHistory, setShowHistory] = useState(false);
  const [readError, setReadError] = useState('');
@@ -67,7 +70,7 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
  const writing = useRef(false);
  useEffect(()=>{
   if(!source||pending)return;
-  setSummary(source.summary);setEditor('edit');setWriteError('');
+  setSummary(source.summary);setEditor('edit');setWriteError('');setIdeaStatus('');
   onSourceUsed();
  },[source,pending,onSourceUsed]);
 
@@ -131,6 +134,16 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
   setEditor('preview');
  }
 
+ function draftFromIdea(){
+  const result=compileResourceIdea(summary);
+  if(result.status!=='understood'){
+   setIdeaStatus('目前無法從描述確認資源及數量。你仍可手動設定共同目標。');
+   return;
+  }
+  setGoalKind(result.goal.kind);setResourceName(result.goal.name);setTarget(String(result.goal.amount));
+  setIdeaStatus('已填入資源名稱和數量。請核對後再預覽提議。');
+ }
+
  async function send(operation: Operation) {
   if (!online || writing.current) return;
   writing.current = true;
@@ -174,7 +187,9 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
    <label htmlFor="cooperation-title">想一起完成什麼？</label>
    <input id="cooperation-title" required maxLength={100} value={title} onChange={e => setTitle(e.target.value)} placeholder="例如：安排週末接送" />
    <label htmlFor="cooperation-summary">要達到的目標與必要條件</label>
-   <textarea id="cooperation-summary" required maxLength={500} value={summary} onChange={e => setSummary(e.target.value)} placeholder="例如：需要六個座位，星期日上午到達" />
+   <textarea id="cooperation-summary" required maxLength={500} value={summary} onChange={e => {setSummary(e.target.value);setIdeaStatus('');}} placeholder="例如：需要六個座位，星期日上午到達" />
+   <button type="button" className="text-button" disabled={!summary.trim()} onClick={draftFromIdea}>從描述填入目標</button>
+   {ideaStatus&&<p className="small" role="status">{ideaStatus}</p>}
    <p className="small">目標和條件會顯示在群組聊天，請先保留個人資料。</p>
    <label htmlFor="cooperation-goal-kind">要協調哪一件事？</label>
    <select id="cooperation-goal-kind" value={goalKind} onChange={e=>{
@@ -269,8 +284,10 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
    <p>{card.summary}</p>
    <p>{statusLabels[card.status]}</p>
    {card.status==='completed'&&card.roundId&&<>
-    <button type="button" className="text-button" onClick={()=>setSelectedRound(selectedRound===card.roundId?undefined:card.roundId!)}>查看完成紀錄</button>
-    {selectedRound===card.roundId&&<CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} online={online}
+    <button type="button" className="text-button"
+     onClick={()=>setSelectedHistoryRound(selectedHistoryRound===card.roundId?undefined:card.roundId!)}>
+     {selectedHistoryRound===card.roundId?'收起完成紀錄':'查看完成紀錄'}</button>
+    {selectedHistoryRound===card.roundId&&<CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} online={online}
      signal={signal} onChanged={()=>setRefresh(version=>version+1)}/>}
    </>}
   </article>)}
