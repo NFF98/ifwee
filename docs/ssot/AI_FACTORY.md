@@ -1,5 +1,11 @@
 # IFWEE AI 工廠 V0.2
 
+## Alpha 1.2 AI / Non-AI（P0）
+依 [Active Cooperation Discovery §§2,4,7](ACTIVE_COOPERATION_DISCOVERY.md)，Founder 強 AI 僅離線批次生成／修訂 Semantic Rules、FunctionSpec、DiscoveryRules、InteractionSpec、反例與測試；不自行訓練模型，不增加付費 API。真人語意盲測、數學 Oracle、隱私安全及批准後才發布。正式產品全部日常聊天、有限語意解析、動態選項、Gap、問誰／什麼／何時／停止、求解、UI、承諾及履行為 deterministic Non-AI。AI 停機仍可使用已批准功能；未知需求只 abstain／本人選擇批次，無 online fallback。AI 理解一次，數學驗證一次，全球重用無數次。A19/A13 實際批次跨群證據待驗。
+
+---
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > E05為P0；七LEGO與統一核心契約為批次規格輸入，獨立驗證與真人批准才可重用，零即時雲端AI。
