@@ -1,4 +1,16 @@
 # CODEX — IFWEE V1.5 完整產品 Alpha 實作任務（唯一工程任務）
+
+**Alpha 1.2（2026-12-10）**｜[Active Cooperation Discovery SSOT](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md) 為新增權威設計；5 Engines + 7 LEGO + 1 Unified Core 不變。Conditional Promise 主輸入 → Gap Intelligence → Active Discovery 動態補輸入 → Common Goal Achievement 最終輸出。零即時 AI；所有新能力仍待實作及 A16–A20 驗收。
+## 2026-12-10 最新唯一工程指令（優先於下方舊任務）
+Founder 決定停止原 CLI 任務，改為 Alpha 1.2。先保存本機未提交／未推送成果（git status、diff、獨立 WIP branch/commit）；不可 reset/clean 或覆蓋。核對 design/alpha-1.2-active-discovery 最新 commit，PR39 d6dab16 是已核對基線，不假設本地沒有新成果。另建整合實作分支或經安全比對合併新版設計至既有工程分支；不改 main、V6、B.1、正式資料。不要從零重做。
+1. 讀 AGENTS、核心 SSOT ACTIVE_COOPERATION_DISCOVERY、ALPHA_PRODUCT_BASELINE、UNIFIED_MATHEMATICAL_CORE、AI_FACTORY、FUNCTION_REGISTRY、四圖、05/06；以 A01–A20 為唯一產品驗收。先核對現有程式及實際回歸證據，列缺口、型別/DB/RLS 遷移和工作預算。
+2. 正式凍結有限數學模型、語意 gold labels、反事實 AND-OR/minimax 策略及獨立 Oracle（含無先驗對稱、最壞需全問、全部拒答及成本模型）。研究結果直接工程化於現有核心，不建立替代產品或用論文名宣稱完成。
+3. E01 IDEA/Promise 語意 compiler，E05 Approved Registry 的 semantic/function/discovery/interaction/evidence 版本與審批；已批准原語以資料擴充，未知 abstain/自願批次；正式 runtime zero Online AI。
+4. E02 本人主動雙向 Conditional Promise；Hybrid Adaptive Input：自由文字與可編輯計算候選、摘要確認；E03 根據 Gap 反事實動態計算問誰／什麼／何時／停止；E04 安全 actor-scoped UI、零資訊 opt-in、拒答／稍後、停止及正常聊天不中斷。單一權威求解／CAS，所有真實承諾須本人同版明示。
+5. 先正式聊天完整垂直案例（無料接送條件、完全未知車資源、互補供給、驗證方案、承諾、履行），再泛化至其他原語與未知組合，禁止按共乘 hardcode。執行 A16–A20、C01–C08 及 A01–A15 回歸、安全／容量、真實 batch 與批准重用，記錄測試數據、失敗界線、CI。
+6. 交付隔離 Alpha 1.2 真實登入網址、兩帳號實際流程、UAT 指南、驗收矩陣。無隔離環境或真人批准如實列 blocker，絕不冒充 READY。Founder 只測完整產品。遇到配額或安全限制先保存可用 commit、精確續接資訊；不需要每一步請 Founder 選擇，但外部憑證、人工批准及不可逆操作保留必要同意。
+下方原任務為相容／歷史基線，所有衝突依本段與新增 SSOT。
+
 Founder 已批准產品核心及架構，請立即進入實際 coding，不再進行設計研究或逐引擎Founder驗收。
 **5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。**
 Messenger × On-demand；Conditional Promise × Gap Intelligence × Common Goal Achievement。

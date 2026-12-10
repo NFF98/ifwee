@@ -1,5 +1,18 @@
 # 05 — 最小 MVP 工程及驗收契約
 
+**Alpha 1.2（2026-12-10）**｜[Active Cooperation Discovery SSOT](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md) 為新增權威設計；5 Engines + 7 LEGO + 1 Unified Core 不變。Conditional Promise 主輸入 → Gap Intelligence → Active Discovery 動態補輸入 → Common Goal Achievement 最終輸出。零即時 AI；所有新能力仍待實作及 A16–A20 驗收。
+## Alpha 1.2 增補驗收（P0；全部初始 NOT RUN）
+A01–A15 原安全及功能閘保留，以下為追加而非取代。A05 已確認候選與假設候選分開；A12 五引擎必須涵蓋本次規格，A13 與 A19 聯動，A14 需真人 Conditional Promise → Active Discovery → 實際完成。
+| Gate | 判準（詳細指標與失敗邊界見核心 SSOT §8） |
+|---|---|
+| A16 | Verified semantic compiler；獨立真人 gold labels/盲測，否定、條件、多語、未知、錯誤直接接受、coverage/abstain；不以 schema 通過冒充理解。 |
+| A17 | 零資訊、對稱、公平或 opt-in、唯一提供者在最後、雙向供需、互補、多步、拒答/稍後、停止、容量；獨立 exhaustive oracle 與問卷/順序/PR35/全資訊基準。 |
+| A18 | Hybrid Adaptive Input；實機自由表達及動態選項、正確理解、操作次數、時間、無不必要詢問、可及性；原視覺保留。 |
+| A19 | 真實 AI 批次生成 semantic/function/discovery/interaction、獨立驗證、真人批准、跨群重用、版本／回滾、工廠停機及 runtime model calls=0。 |
+| A20 | 個人詢問/通知/排序不洩漏私人資料，授權、CAS、拒答／撤回、同版承諾、真實兩帳號全流程。 |
+新版資料契約須包含 PromiseSpec、DiscoveryRule、InquiryDecision（recipient/scope/predicate/answer domain/cost/revision/deadline/stop reason）、假設／已確認候選與 certified bounds。原 CandidateBuilder 只根據確認資料產生可執行候選；新的 hypothesis builder 只供 E03 探索，不得當方案見證。驗收須凍結獨立測試域與預算；95%/50% 等候選目標非目前成績。Alpha READY 需新舊工程硬閘，真人項目如未驗列明，MVP PASS 需全部通過。
+
+
 **最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
 [索引](README.md)｜V1.5 Alpha 工程規格；Founder 已批准產品與統一架構，交 Codex 一次整合。不重跑96分研究，不為七能力建七套 APP。
 
