@@ -1,4 +1,61 @@
-# Alpha 1.2 驗收追蹤（2026-12-10；設計更新，非程式完成）
-前次基線：PR39 d6dab166591740c3c474396d2a1bfbf927cce1e6，原 [Alpha V1.5 證據](../alpha-v1.5/acceptance.md) 保留；13 PARTIAL、2 NOT RUN、0 PASS 為該次記錄，不自動繼承新驗收。
-[本版 A01–A20 契約](../../design/cooperation-mvp/05-mvp-acceptance.md)。新 A16 Semantic、A17 Active Discovery、A18 Hybrid UI、A19 Registry/AI isolation、A20 safety/closed loop 均 NOT RUN。A01–A15 本版尚未重跑，依實作逐項更新，不更改歷史證據。無 Alpha 1.2 部署或真人驗收。
-記錄格式：gate | commit | independent test/oracle | command | expected | actual | CI | real device/user | limitations | PASS/PARTIAL/FAIL/NOT RUN。
+# Alpha 1.2 驗收紀錄
+
+2026-12-10。本機候選版，待隔離部署與產品驗收。已核對的基線為 PR #33 `fc007f0`、PR #35 `c4b718d`、PR #39 `d6dab16`、PR #40 `3ffb211`。本機 28 個既有變更檔由 `2883930` 保存，再透過 `fc6d65f` 整合設計。工程變更從 `6d8480f` 與 `325dac7` 起。原驗收及新規格見 [Alpha V1.5 證據](../alpha-v1.5/acceptance.md) 與 [A01–A20 判準](../../design/cooperation-mvp/05-mvp-acceptance.md)。
+
+## A01–A20
+
+| 項目 | 狀態 | 已驗證 | 尚待驗收 |
+|---|---|---|---|
+| A01 帳號 | NOT RUN | Chromium 測試使用兩個獨立登入狀態替身 | 實際 Auth 註冊、Email 驗證、登入復原、登出 |
+| A02 群組 | PARTIAL | PostgreSQL 成員與跨群拒絕、容量名單 | 兩個真實帳號完整邀請生命週期 |
+| A03 共同目標 | PARTIAL | 聊天選句、有限 IDEA 預填、當事人明示同意後建立輪次 | 隔離站對話及反例驗收 |
+| A04 個人條件 | PARTIAL | 雙向條件、草稿與分享隔離、私人稍後、否答路徑、撤回及重送 | 兩真實帳號、自由語意擴展 |
+| A05 合作數學 | PARTIAL | 原七原語回歸、有限條件分支、交付見證、跨原語組合與超限 | C01–C08 各自的產品情境及反例 |
+| A06 承諾與履行 | PARTIAL | 實際 PostgreSQL 同版確認、版本變更、撤回、完成歷史 | 真實帳號及實際履行 |
+| A07 聊天和追蹤 | PARTIAL | 瀏覽器等待同意時繼續聊天、完成後讀取歷史 | 隔離網路重連及完整選配追蹤 |
+| A08 安全 | PARTIAL | 本機身分邊界、ACL、權威重放與跨群拒絕 | 隔離站的 Auth、Realtime、全套威脅驗收 |
+| A09 介面 | PARTIAL | 50 個 Chromium 測項、V6 視覺回歸、360px 和 390px 瀏覽器流程 | iPhone、Android、真人及讀屏驗收 |
+| A10 證據 | PARTIAL | 本機工具鏈、瀏覽器、PostgreSQL、Oracle 及容量紀錄 | GitHub PR、遠端 CI、隔離站實測 |
+| A11 容量 | PARTIAL | 12 至 200 人的核心、資料庫訊息及完整名單測試 | 代表性複雜輪次、真實多人網路與 WebSocket |
+| A12 五引擎 | PARTIAL | 目標預填、雙向條件、詢問、介面、探索規則版本接線 | 跨場景 E01–E05 完整產品驗收 |
+| A13 工廠 | PARTIAL | Codex 批次探索策略草稿、獨立 schema、資料庫審批閘模擬 | 真人審批、正式發布、跨群重用 |
+| A14 真人完成 | NOT RUN | 本機已核對履行回報與歷史 | 真人以原方法對照並在現實完成共同目標 |
+| A15 統一核心 | PARTIAL | 活動、時段、資源及組合使用同一路徑，通過既有回歸 | 真實帳號、產品部署與回歸覆蓋 |
+| A16 語意 | PARTIAL | 確定性詞彙、來源跨度、語意樹、歧義及不支援案例 | ≥100 條獨立真人標註、語言與否定涵蓋、錯誤接受率 |
+| A17 探索 | PARTIAL | 獨立世界枚舉、零資訊備援、反事實互補、詢問同意與停止 | 拒答分層、更多未見真實場景、通知與時間窗 |
+| A18 混合介面 | PARTIAL | 實際瀏覽器核對原句、AND／OR、可改預填、私存與明示分享 | 真人盲測、首次操作與重用比較、真機 |
+| A19 Registry 與 AI | PARTIAL | 版本鎖定、撤銷、雜湊、RLS 及確定性既有路徑 | 真人批准完整語意／功能／探索／互動資產及跨群驗收 |
+| A20 安全閉環 | PARTIAL | 本機歷史、CAS、本人與旁觀者投影、私人延後與重送 | 真實登入及兩帳號、即時同步、裝置與真人端到端 |
+
+## 執行證據
+
+- Node 22.23.5、Python 3.12.16、Chromium 141.0.7390.37、本機 PostgreSQL 17.12。`npm run check` 通過 23 個契約、192 個單元，以及 lint、typecheck、build。`npm run e2e` 的 50 個測項全數通過，瀏覽器合作測試使用替身 Auth 與 HTTP。Windows 的 Vite 設定打包權限錯誤以 runner 模式排除。瀏覽器測試改以編譯後的成品執行，並修正完成歷史同時沿用作用中面板狀態的錯誤。
+- `scripts/test-alpha-cooperation-rounds.mjs` 在獨立本機 PostgreSQL 資料庫執行，身分使用隔離替身。通過草稿隔離、雜湊、規則批准權限、版本鎖定及撤銷，另通過資源、條件探索、活動、時段、三種能力組合及三方交換輪次。
+- `scripts/benchmark-alpha-inquiry.mjs` 枚舉 192 個有明確回覆的五變數世界，其中 84 個可解。新策略與 PR35 均找到 84 個，中位數 2、p95 4、最壞 5 次。依序詢問中位數 3、p95 5，全問卷均為 5 次。完整資訊上界直接找到 84 個。該比較採受控條件，沒有真人回覆或通知成本觀測。
+- `scripts/audit-phase-b-mutations.mjs` 及 `scripts/audit-cooperation-mutations.mjs` 分別偵測 4 與 7 個指定變異。`scripts/evaluate-graph-refinement.mjs --gate` 通過。既有修正版工廠比較集 100 個案例通過。
+- [數學契約與 Oracle 的邊界](mathematics.md)。
+
+## 容量
+
+下表的合作核心每種配置 150 次，表中為同組有見證與超限案例各自最高 p95。訊息欄為本機 PostgreSQL 單一交易的 p95，由每位成員發送一則，核對完整名單、順序及分頁。兩種量測都沒有 WebSocket 或網路傳輸。
+
+| 人數 | 已驗證見證最高 p95（ms） | 超限保守返回最高 p95（ms） | 訊息 p95（ms） |
+|---:|---:|---:|---:|
+| 12 | 0.6550 | 1.0803 | 12.2955 |
+| 20 | 0.6354 | 1.0803 | 0.4610 |
+| 30 | 0.5219 | 1.0830 | 0.4484 |
+| 50 | 0.5376 | 1.4975 | 0.3879 |
+| 100 | 0.5507 | 2.0479 | 0.4354 |
+| 200 | 0.7750 | 3.9748 | 0.7159 |
+
+受限費用與候選數超限案例返回 UNKNOWN。100 人組的成功案例包含固定費用、共同時段及共享資源與委託的有限組合，沒有證明任意 100 人供需與多步互補都能求解。
+
+## 工廠與發布
+
+本次 Codex 以公開型別和合成需求離線生成[探索策略草稿](../../../batches/alpha12-resource-discovery-candidate.raw.json)。需求是替可重用資源輪次限制問題預算、保留一個自願入口，以及在期限前保留緩衝。草稿原檔 SHA-256 為 `b43b667b92ac656dc1ee6d73bc9177b096472f7275888002de0ed1a1dde0de08`。Draft 2020-12 契約檢查及 8 種欄位反例通過。資料庫審批測試用合成策略和測試身分。此草稿維持待真人審查，尚未輸入正式批次佇列或發布。
+
+## 阻礙與 Founder 驗收
+
+- Git HTTPS 的憑證存放區無法從工作階段使用，GitHub 連接器的寫入遭目前的核准政策拒絕。分支仍在本機，尚無遠端實作 PR 或實際 GitHub Actions run。
+- IFWEE Supabase 組織為 Free，連線只列出作用中的 V6 與 B.1 兩個專案，兩個專案均無獨立開發分支。免費方案的兩個活動專案額度已用，Alpha 專案與獨立登入網址仍待開通。[Supabase 免費專案額度](https://supabase.com/docs/guides/platform/billing-on-supabase)
+- 有可用隔離網址後，Founder 用手機註冊並邀請一位朋友。先傳一則聊天訊息，再提議一個需要共用資源的目標。由兩人分別表達願意提供或需要什麼，核對並選擇分享。看到可行方案時，兩人各自確認同一版。實際完成後各自回報履行，檢查合作紀錄並回到聊天。真實雙帳號工程驗證通過後才開始此流程。

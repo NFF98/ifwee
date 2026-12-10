@@ -58,4 +58,10 @@ Phase B.1 採用既有 `graph_start(groupId,sessionId,intent)`。瀏覽器只送
 
 共用 `ifwee-runtime` 身分邊界。提議請求使用 [合作提議命令 Schema](../../schemas/cooperation-proposal-command.schema.json)。`cooperation_propose` 鎖定目標、建立政策及截止，`cooperation_list` 只回群組安全摘要與本人的允許操作，`cooperation_respond` 接受本人同意或拒絕，`cooperation_cancel` 接受有權限者取消。建立同意及撤回與方案承諾分開。
 
+### Alpha 1.2 輪次增量
+
+- `cooperation_round_get` 可向有資格自行加入探索且尚未分享的成員回傳 `discovery`。選項是可編輯預填值。個人問題限已允許被詢問的本人，並須符合決策、截止及問題預算。
+- `cooperation_round_answer` 依本人已分享的資源量與保留量生成命令，核對公開版本及私密版本。回答同意只更新用來找方案的意願，正式承諾仍須本人確認同一版方案。`cooperation_round_defer` 更新本人的私密版本，在該公開版本內隱藏本人的問題。
+- 合作組合的 `condition` 綁定語意版本與有限條件分支。至少一組前置條件須由同一方案中其他成員的資源交付滿足。語意預覽原句留在瀏覽器，已送出到聊天的文字仍依聊天契約處理。[輪次命令 Schema](../../schemas/cooperation-round-command.schema.json)
+
 合作成立後，使用 [輪次命令 Schema](../../schemas/cooperation-round-command.schema.json)。`cooperation_round_get` 以群組及輪次識別碼讀取本人的條件、合法方案及履行進度。`cooperation_round_input` 支援 `private`、`share`、`withdraw`，核對本人的私密資料版本，只有共享與撤回更新群組版本。`cooperation_round_select`、`cooperation_round_confirm`、`cooperation_round_refuse`、`cooperation_round_fulfill` 要求目前方案摘要及群組版本。操作識別碼重送時核對本人與請求指紋。所有命令由宿主驗證使用者身分，不接受客戶端傳入操作者。數量依資源守恆，時段用 UTC 整數分鐘。宿主另核對欄位間相依、同意及截止。

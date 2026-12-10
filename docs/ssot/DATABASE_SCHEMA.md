@@ -1,5 +1,11 @@
 # IFWEE 資料庫規格 V0.3
 
+### Alpha 1.2 本機候選的遷移
+
+`20261210050404_alpha12_discovery_registry.sql` 加入私有探索策略版本、審批及發布指向。三表開啟 RLS，撤銷客戶端與 `service_role` 直接權限。資料庫管理功能核對候選內容與原檔雜湊，再記錄真人審查者及驗證報告雜湊。建立正式輪次時鎖定當時已批准的策略。撤回後停止使用該策略的探索，既有方案及履行紀錄依原版本保留。
+
+原 `ifwee_cooperation_round` 保留身分、群組成員、期限和版本的交易檢查。擴充的操作收據記錄問題回答與重送指紋。延後狀態僅存本人草稿，群組版本及其他人的畫面保持原值。
+
 ## Alpha 1.2 邏輯資料契約（未遷移）
 2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
 §4 定義 semantic_rules、function_versions、discovery_rules、verification_evidence、approvals、publication_channels 與 group_instances 的目標邏輯欄位；先映射現有不可變 Registry 與批准版本，勿重建。個人 Promise、共享摘要、詢問授權、問題 actor/scope/answer domain/revision/deadline、拒答/延後、預算、停止原因與假設界需權威保存。D05 私人資料不進未授權群組計算；D08 私人問題及答案以 RLS/host actor 投影隔離，不能透過排序、通知或錯誤洩漏。假設不能當已確認資源。實例鎖定語意／功能／探索版本；CAS 撤回使相關未提交承諾失效；舊歷史不改。A20 必須真實 DB/RLS/雙帳號驗證。

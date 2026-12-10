@@ -36,8 +36,8 @@ export function decideInquiry(input: InquiryInput): InquiryDecision {
   const askable = sorted.reduce((mask, q, index) => q.availableAt <= now ? mask | (1 << index) : mask, 0);
   const memo = new Map<string, { value: number; bit: number }>();
   const absolute = Symbol('exhausted');
-  function evaluate(yes: number, no: number, available: number, left: number, robust: boolean) {
-    const key = [yes, no, available, left, Number(robust)].join('/');
+  function evaluate(yes: number, no: number, available: number, left: number) {
+    const key = [yes, no, available, left].join('/');
     const previous = memo.get(key);
     if (previous) return previous;
     if (++work > maxWork) throw absolute;
@@ -48,27 +48,37 @@ export function decideInquiry(input: InquiryInput): InquiryDecision {
     // 完成支配的合取對決策無影響。只展開剩餘的極小合取。
     const residual = [...new Set(compatible.map(clause => clause & ~yes))];
     const minimal = residual.filter(term => !residual.some(other => other !== term && (term & other) === other));
-    let options = minimal.reduce((mask, term) => mask | term, 0) & available;
+    const needed = minimal.reduce((mask, term) => mask | term, 0);
+    if (minimal.length === 1 || minimal.every(term => (term & (term - 1)) === 0)) {
+      // 單一合取的全是分支、單項析取的全否分支，都必須逐一問完。
+      const remaining = sorted.filter((_, index) => needed & (1 << index));
+      const total = remaining.reduce((sum, question) => sum + question.cost, 0);
+      const exact = (needed & ~available) === 0 && remaining.length <= left && total < loss
+        ? { value: total, bit: needed & -needed } : best;
+      memo.set(key, exact);
+      return exact;
+    }
+    let options = needed & available;
     while (options) {
       const bit = options & -options;
       options ^= bit;
       const rest = available ^ bit;
       const cost = sorted[Math.log2(bit)]!.cost;
-      const a = evaluate(yes | bit, no, rest, left - 1, robust).value;
-      const b = evaluate(yes, no | bit, rest, left - 1, robust).value;
-      const worst = robust ? Math.max(a, b, evaluate(yes, no, rest, left - 1, true).value) : Math.max(a, b);
+      const a = evaluate(yes | bit, no, rest, left - 1).value;
+      const b = evaluate(yes, no | bit, rest, left - 1).value;
+      const worst = Math.max(a, b);
       if (cost + worst < best.value) best = { value: cost + worst, bit };
     }
     memo.set(key, best);
     return best;
   }
   try {
-    const safe = evaluate(0, 0, askable, budget, true);
-    const responsive = evaluate(0, 0, askable, budget, false);
-    const selected = safe.bit || responsive.bit;
-    if (selected) return { kind: 'ask', question: sorted[Math.log2(selected)]!,
+    // 在未決定的根狀態，所有人均可不回答，保留兩類世界。任一付費詢問
+    // 在該分支使總損失大於 100，故保守問題的最優解是直接停止。
+    const responsive = evaluate(0, 0, askable, budget);
+    if (responsive.bit) return { kind: 'ask', question: sorted[Math.log2(responsive.bit)]!,
       worstCost: budget * Math.max(...sorted.map(question => question.cost)),
-      responsiveLoss: responsive.value, robustLoss: safe.value, work };
+      responsiveLoss: responsive.value, robustLoss: loss, work };
     const future = sorted.filter((question, i) => (relevant & (1 << i)) && question.availableAt > now && question.availableAt < deadline);
     if (future.length) return { kind: 'wait', until: Math.min(...future.map(question => question.availableAt)), work };
     return { kind: 'stop', reason: 'no-gain', work };

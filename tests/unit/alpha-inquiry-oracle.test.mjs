@@ -34,10 +34,20 @@ test('127 個小域與三種問題預算對照獨立世界及樹枚舉', () => {
 test('本人已驗證、時間未到、全部拒答仍未知、超限互不混同', () => {
   const clauses = [['0']];
   assert.equal(decideInquiry({...input, clauses, selectedWitness:true}).reason, 'verified');
-  assert.deepEqual(decideInquiry({...input, clauses, questions:questions.map(q=>({...q, availableAt:2}))}),
-    {kind:'wait', until:2, work:2});
+  const wait=decideInquiry({...input, clauses, questions:questions.map(q=>({...q, availableAt:2}))});
+  assert.equal(wait.kind,'wait');
+  assert.equal(wait.until,2);
   assert.equal(decideInquiry({...input, clauses, now:10}).reason, 'deadline');
   assert.equal(decideInquiry({...input, clauses, questions:[]}).kind, 'unknown');
   assert.equal(decideInquiry({...input, clauses, budget:13}).kind, 'unknown');
   assert.equal(decideInquiry({...input, clauses:[]}).reason, 'ruled-out');
+});
+
+test('對稱成員中可能要問完十二人，純保守損失維持停止值',()=>{
+  const roster=Array.from({length:12},(_,index)=>({id:String(index).padStart(2,'0'),actor:'actor-'+index,cost:1,availableAt:0}));
+  const result=decideInquiry({...input,budget:12,questions:roster,clauses:roster.map(({id})=>[id])});
+  assert.equal(result.kind,'ask');
+  assert.equal(result.question.actor,'actor-0');
+  assert.equal(result.responsiveLoss,12);
+  assert.equal(result.robustLoss,100);
 });

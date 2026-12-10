@@ -115,6 +115,7 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
    :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput} suggestedAmount={suggestion?.count}/>)}
   {view.myQuestion&&<Question disabled={disabled} onLater={()=>void send({action:'defer',body:{
    operationId:crypto.randomUUID(),expectedRevision:view.revision,privateRevision:view.mine?.privateRevision??0}})}
+   onOther={()=>{setSuggestion(undefined);setEditing(true);}}
    onAnswer={answer=>void send({action:'answer',body:{answer,operationId:crypto.randomUUID(),
     expectedRevision:view.revision,privateRevision:view.mine?.privateRevision??0}})}/>}
   {view.plan&&<div>
@@ -137,12 +138,13 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  </section>;
 }
 
-function Question({disabled,onLater,onAnswer}:{disabled:boolean;onLater:()=>void;onAnswer:(yes:boolean)=>void}){
+function Question({disabled,onLater,onAnswer,onOther}:{disabled:boolean;onLater:()=>void;onAnswer:(yes:boolean)=>void;onOther:()=>void}){
  return <section aria-label="需要你確認">
   <h4>你現在願意提供這次分享的資源嗎？</h4>
   <p className="small">這個答案會影響群組是否能湊足需求。回答會更新你分享的意願，選定方案後仍需由你本人確認。</p>
   <button type="button" disabled={disabled} onClick={()=>onAnswer(true)}>願意提供</button>
   <button type="button" className="text-button" disabled={disabled} onClick={()=>onAnswer(false)}>不提供</button>
+  <button type="button" className="text-button" disabled={disabled} onClick={onOther}>其他條件</button>
   <button type="button" className="text-button" disabled={disabled} onClick={onLater}>暫不回答</button>
  </section>;
 }
