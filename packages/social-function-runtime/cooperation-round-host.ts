@@ -1,4 +1,5 @@
 import { buildCooperationCandidates } from '../cooperation-intelligence/capabilities.ts';
+import { decideInquiry } from '../cooperation-intelligence/inquiry-policy.ts';
 import { solveRound, type ActivityCondition } from '../cooperation-intelligence/round-core.ts';
 import { id, integer, invalid, keys } from './cooperation-command.ts';
 import type {CooperationGoal} from './cooperation-host.ts';
@@ -45,6 +46,7 @@ export type RoundView = {
  canConfirm:boolean;
  canFulfill:boolean;
  myQuestion:{amount:number;reserve:number}|null;
+ discovery?:{kind:'resource';suggestedAmount:number}|{kind:'composition';options:{item:number;count:number}[]};
 };
 type RPC = (name:string,args:Record<string,unknown>)=>Promise<unknown>;
 
@@ -137,9 +139,16 @@ async function preview(state:StoredRound,scope:{groupId:string;roundId:string}):
   if(built.status!=='ready')return {stage:'unknown',plan:null};
   const result=solveRound({kind:'multi-step',...terms,model:{...built.model,members},reviewed:built.reviewed,memberLimit:200});
   if(result.status!=='feasible'){
+   const askable=built.model.facts.filter(fact=>fact.value==='unknown');
+   const authorized=new Set(askable.map(fact=>fact.id));
+   const inquiry=result.status==='conditional'?decideInquiry({
+    clauses:result.plans.map(plan=>plan.required).filter(clause=>clause.every(id=>authorized.has(id))),
+    questions:askable.map(fact=>({id:fact.id,actor:fact.owner,cost:1,availableAt:state.now})),
+    now:state.now,deadline:state.deadline,budget:Math.min(askable.length,12),selectedWitness:false,
+   }):null;
    return {stage:result.status==='bounded-infeasible'&&pending?'collecting':
     result.status==='invalid-input'?'unknown':result.status,plan:null,
-    ...(result.status==='conditional'&&result.question.status==='ask'?{questionOwner:result.question.owner}:{})};
+    ...(inquiry?.kind==='ask'?{questionOwner:inquiry.question.actor}:{})};
   }
   const plan=result.plans.find(p=>!p.required.length);
   if(!plan)return {stage:'unknown',plan:null};
@@ -156,6 +165,25 @@ async function preview(state:StoredRound,scope:{groupId:string;roundId:string}):
  return {stage:'feasible',plan:{digest:hash,participants,assignments,...(scheduled?{scheduled}:{}),...(steps?{steps}:{})}};
 }
 
+function openDiscovery(round:StoredRound,actor:string,stage:Stage):RoundView['discovery']{
+ if(stage!=='collecting'&&stage!=='conditional')return;
+ if(Object.hasOwn(round.shared,actor))return;
+ const shared=Object.values(round.shared);
+ if(round.goal.kind==='resource'){
+  const offered=shared.reduce((sum,input)=>sum+(input.kind==='resource'&&input.intent==='accept'?input.amount-input.reserve:0),0);
+  const suggestedAmount=round.goal.amount-offered;
+  return suggestedAmount>0?{kind:'resource',suggestedAmount}:undefined;
+ }
+ if(round.goal.kind!=='composition')return;
+ const goal=round.goal;
+ const options=goal.items.flatMap((item,i)=>{
+  const offered=shared.reduce((sum,input)=>sum+(input.kind==='composition'&&!input.condition?
+   input.supplies.filter(row=>row.item===i).reduce((total,row)=>total+row.count-row.reserve,0):0),0);
+  return item.count>offered?[{item:i,count:item.count-offered}]:[];
+ }).slice(0,3);
+ if(options.length)return {kind:'composition',options};
+}
+
 export async function handleCooperationRound(actor:string,body:Record<string,unknown>,rpc:RPC) {
  const scope={groupId:id(body.groupId),roundId:id(body.roundId)};
  const call=(action:string,args:Record<string,unknown>={})=>
@@ -168,6 +196,7 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
    round.plan.participants.length===round.confirmed.length?'committed':'confirming',questionOwner:undefined} as const:await preview(round,scope);
   const involved=Boolean(plan?.participants.includes(actor));
   const ownShared=round.shared[actor];
+  const discovery=openDiscovery(round,actor,stage);
   const finishingTime=Math.max(plan?.scheduled?.end??0,...(plan?.steps??[]).flatMap(step=>step.kind==='delegate'?[step.end]:[]));
   const view:RoundView={
    goal:round.goal,title:round.title,revision:round.revision,deadline:round.deadline,members:round.members.map(({id,name})=>({id,name})),
@@ -178,6 +207,7 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
     finishingTime*60000<=round.now,
    myQuestion:questionOwner===actor&&ownShared?.kind==='resource'
     ? {amount:ownShared.amount,reserve:ownShared.reserve}:null,
+   ...(discovery?{discovery}:{}),
   };
   return view;
  }

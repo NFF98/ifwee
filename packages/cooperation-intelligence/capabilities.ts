@@ -53,6 +53,7 @@ export type CandidateRequest = {
  depth:number;
  canSubstitute?:(supply:ResourceSupply)=>boolean;
  acceptsSubstitute?:(need:ResourceNeed)=>boolean;
+ canTransfer?:(supply:ResourceSupply,need:ResourceNeed)=>boolean;
 };
 type Ready = {
  status:'ready'; model:Model;
@@ -115,7 +116,7 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
   }
   const eligible=supplies.filter(s=>s.willingness!=='no' && s.amount>s.reserve);
   for(const need of needs){
-   const sources=eligible.filter(s=>sameResource(s,need));
+   const sources=eligible.filter(s=>sameResource(s,need)&&request.canTransfer?.(s,need)!==false);
    const canSubstitute=request.recipes.some(recipe=>recipe.outputs.some(output=>sameResource(output,need)));
    const available=sources.reduce((total,supply)=>total+supply.amount-supply.reserve,0);
    for(const supply of sources){

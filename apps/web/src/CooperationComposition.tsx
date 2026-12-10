@@ -1,5 +1,6 @@
 import {useState,type FormEvent} from 'react';
 import type {CompositionGoal,CompositionInput} from '../../../packages/social-function-runtime/cooperation-composition.ts';
+import {compilePromise,receiptAlternatives} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
 
 type ItemDraft={label:string;count:string;equivalentTo:string};
 type TaskDraft={label:string;start:string;end:string;duration:string};
@@ -50,32 +51,80 @@ function localDate(minute:number):string {
  const date=new Date(minute*60000);
  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
-export function CompositionInputFields({goal,initial,disabled,send}:{
+export function CompositionInputFields({goal,initial,disabled,send,suggestion}:{
  goal:CompositionGoal;initial:CompositionInput|undefined;disabled:boolean;
+ suggestion?:{item:number;count:number};
  send:(mode:'private'|'share',value:Record<string,unknown>)=>void;
 }){
  const [rows,setRows]=useState(()=>goal.items.map((_,i)=>{
   const supply=initial?.supplies.find(row=>row.item===i);
   const need=initial?.needs.find(row=>row.item===i);
-  return {supply:String(supply?.count??0),need:String(need?.count??0),reserve:String(supply?.reserve??0),
+  return {supply:String(suggestion?.item===i?Math.max(supply?.reserve??0,suggestion.count):supply?.count??0),
+   need:String(need?.count??0),reserve:String(supply?.reserve??0),
    divisible:supply?.divisible??true,acceptEquivalent:supply?.acceptEquivalent??false,acceptReplacement:need?.acceptReplacement??false};
  }));
  const [skills,setSkills]=useState(initial?.time?.skills??[]);
  const [start,setStart]=useState(initial?.time?localDate(initial.time.start):'');
  const [end,setEnd]=useState(initial?.time?localDate(initial.time.end):'');
  const [sharing,setSharing]=useState(false);
+ const [statement,setStatement]=useState('');
+ const [reviewedStatement,setReviewedStatement]=useState('');
+ const [condition,setCondition]=useState(initial?.condition);
+ const [semanticStatus,setSemanticStatus]=useState('');
  const edit=(i:number,patch:Partial<typeof rows[number]>)=>setRows(rows=>rows.map((row,index)=>i===index?{...row,...patch}:row));
+ const needsReview=statement.trim()!==''&&statement!==reviewedStatement;
+ function previewStatement(){
+  const parsed=compilePromise(statement,goal.items.map(item=>item.label));
+  if(parsed.status!=='understood'){
+   setSemanticStatus(parsed.status==='ambiguous'?'這句話有多種解讀，請修改原句或使用下方欄位。':
+    '目前無法辨識這句話。可修改原句，或清空後使用下方欄位。');
+   return;
+  }
+  const {spec}=parsed;
+  const alternatives=spec.when?receiptAlternatives(spec.when):undefined;
+  if(spec.when&&!alternatives){
+   setSemanticStatus('這句話的條件組合超過目前可驗證的範圍。');
+   return;
+  }
+  setRows(current=>current.map((row,item)=>{
+   const offer=spec.actions.find(action=>action.kind==='offer'&&action.item===item);
+   const demand=spec.actions.find(action=>action.kind==='demand'&&action.item===item);
+   return {...row,supply:String(offer?.count??0),need:String(demand?.count??0),reserve:'0',
+    divisible:false,acceptEquivalent:false,acceptReplacement:false};
+  }));
+  setCondition(alternatives?{version:spec.semanticVersion,alternatives}:undefined);
+  setReviewedStatement(statement);
+  setSemanticStatus('已預填下方欄位。請核對原句、數量及條件後再儲存或分享。');
+ }
  function submit(event:FormEvent){
   event.preventDefault();
+  if(needsReview)return;
   const value:CompositionInput={kind:'composition',
    supplies:rows.flatMap((row,i)=>Number(row.supply)>0?[{item:i,count:Number(row.supply),reserve:Number(row.reserve),
     divisible:row.divisible,acceptEquivalent:row.acceptEquivalent}]:[]),
    needs:rows.flatMap((row,i)=>Number(row.need)>0?[{item:i,count:Number(row.need),acceptReplacement:row.acceptReplacement}]:[]),
    time:skills.length?{start:Date.parse(start)/60000,end:Date.parse(end)/60000,skills}:null,
+   ...(condition?{condition}:{}),
   };
   send(sharing?'share':'private',value);
  }
  return <form onSubmit={submit}>
+  {!!goal.items.length&&<>
+   <label>什麼情況下你願意提供或需要資源？
+    <textarea value={statement} maxLength={400} onChange={event=>{setStatement(event.target.value);setSemanticStatus('');}} />
+   </label>
+   <button type="button" className="text-button" disabled={disabled||!statement.trim()} onClick={previewStatement}>預覽我說的條件</button>
+   <p className="small" role="status">{semanticStatus}</p>
+  </>}
+  {condition&&<fieldset>
+   <legend>至少符合下列一組條件</legend>
+   <ul>{condition.alternatives.map((branch,index)=><li key={index}>
+    {branch.map(({item,count})=>`我收到至少 ${count} 份「${goal.items[item]?.label}」`).join('，且')}
+   </li>)}</ul>
+   <button type="button" className="text-button" onClick={()=>{
+    setCondition(undefined);setStatement('');setReviewedStatement('');setSemanticStatus('');
+   }}>移除前置條件</button>
+  </fieldset>}
   {goal.items.map((item,i)=>{
    const row=rows[i]!;
    return <fieldset key={i}>
@@ -104,6 +153,6 @@ export function CompositionInputFields({goal,initial,disabled,send}:{
   </>}
   <label><input className="intent-toggle" type="checkbox" checked={sharing} onChange={e=>setSharing(e.target.checked)}/> 分享以上條件，供群組產生方案</label>
   <p className="small">分享後方案可能顯示你要交接的資源、數量、工作及時段。你可以在選定方案後自行決定是否承諾。</p>
-  <button disabled={disabled}>{sharing?'確認分享':'僅保存給自己'}</button>
+  <button disabled={disabled||needsReview}>{sharing?'確認分享':'僅保存給自己'}</button>
  </form>;
 }

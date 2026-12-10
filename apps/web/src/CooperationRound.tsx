@@ -26,6 +26,8 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  const [pending,setPending]=useState<Operation>();
  const [busy,setBusy]=useState(false);
  const [editing,setEditing]=useState(false);
+ const [suggestion,setSuggestion]=useState<{item:number;count:number}>();
+ const [dismissedDiscovery,setDismissedDiscovery]=useState(false);
  const [deferredQuestion,setDeferredQuestion]=useState<number>();
  const writing=useRef(false);
  useEffect(()=>{
@@ -91,13 +93,27 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
   {writeError&&<p role="alert">{writeError}</p>}
   {pending&&!busy&&<button type="button" disabled={!online} onClick={()=>void send(pending)}>重試合作操作</button>}
   {!finished&&!committed&&<button type="button" className="text-button" disabled={disabled}
-   onClick={()=>setEditing(next=>!next)}>{editing?'收起我的條件':'填寫我的條件'}</button>}
+   onClick={()=>{setSuggestion(undefined);setEditing(next=>!next);}}>{editing?'收起我的條件':'填寫我的條件'}</button>}
+  {!editing&&!dismissedDiscovery&&view.discovery&&<section aria-label="自願協助">
+   <h4>你有條件能幫忙嗎？</h4>
+   {view.discovery.kind==='resource'&&<button type="button" className="text-button" disabled={disabled} onClick={()=>{
+    if(view.discovery?.kind!=='resource')return;
+    setSuggestion({item:0,count:view.discovery.suggestedAmount});setEditing(true);
+   }}>看看能否提供 {view.discovery.suggestedAmount} 份</button>}
+   {view.discovery.kind==='composition'&&view.goal.kind==='composition'&&view.discovery.options.map(option=>{
+    const label=view.goal.kind==='composition'?view.goal.items[option.item]?.label:'';
+    return <button key={option.item} type="button" className="text-button" disabled={disabled} onClick={()=>{
+     setSuggestion(option);setEditing(true);
+    }}>看看能否提供 {option.count} 份「{label}」</button>;
+   })}
+   <button type="button" className="text-button" onClick={()=>setDismissedDiscovery(true)}>暫不協助</button>
+  </section>}
   {!finished&&view.mine?.shared&&<button type="button" className="text-button" disabled={disabled}
    onClick={()=>makeInput('withdraw')}>撤回我的分享</button>}
   {editing&&!committed&&!finished&&(view.goal.kind==='composition'
    ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} disabled={disabled} send={makeInput}
-     initial={view.mine?.value.kind==='composition'?view.mine.value:undefined}/>
-   :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput}/>)}
+     initial={view.mine?.value.kind==='composition'?view.mine.value:undefined} suggestion={suggestion}/>
+   :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput} suggestedAmount={suggestion?.count}/>)}
   {view.myQuestion&&deferredQuestion!==view.revision&&<Question disabled={disabled} onLater={()=>setDeferredQuestion(view.revision)}
    onAnswer={answer=>{
     const own=view.myQuestion;
@@ -135,12 +151,12 @@ function Question({disabled,onLater,onAnswer}:{disabled:boolean;onLater:()=>void
  </section>;
 }
 
-function InputForm({view,disabled,send}:{
- view:RoundView;disabled:boolean;send:(mode:InputMode,value?:Record<string,unknown>)=>void;
+function InputForm({view,disabled,send,suggestedAmount}:{
+ view:RoundView;disabled:boolean;send:(mode:InputMode,value?:Record<string,unknown>)=>void;suggestedAmount?:number;
 }){
  const initial=view.mine?.value;
  const [intent,setIntent]=useState(initial?.kind!=='composition'?initial?.intent??'accept':'accept');
- const [amount,setAmount]=useState(String(initial?.kind==='resource'?initial.amount:1));
+ const [amount,setAmount]=useState(String(suggestedAmount??(initial?.kind==='resource'?initial.amount:1)));
  const [reserve,setReserve]=useState(String(initial?.kind==='resource'?initial.reserve:0));
  const totalCost=view.goal.kind==='activity'?view.goal.totalCost:0;
  const [maxCost,setMaxCost]=useState(String(initial?.kind==='activity'?initial.maxCost??totalCost:totalCost));

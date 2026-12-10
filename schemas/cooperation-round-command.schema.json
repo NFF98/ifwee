@@ -97,11 +97,24 @@
             "kind": {"const": "composition"},
             "supplies": {"type": "array", "maxItems": 6, "items": {"$ref": "#/$defs/supply"}},
             "needs": {"type": "array", "maxItems": 6, "items": {"$ref": "#/$defs/need"}},
-            "time": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/availability"}]}
+            "time": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/availability"}]},
+            "condition": {"$ref": "#/$defs/promiseCondition"}
           },
           "additionalProperties": false
         }
       ]
+    },
+    "promiseCondition": {
+      "type": "object", "required": ["version", "alternatives"], "additionalProperties": false,
+      "properties": {
+        "version": {"const": "ifwee-promise-zh-Hant-1"},
+        "alternatives": {"type": "array", "minItems": 1, "maxItems": 8, "items": {
+          "type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true, "items": {
+            "type": "object", "required": ["item", "count"], "additionalProperties": false,
+            "properties": {"item": {"$ref": "#/$defs/itemIndex"}, "count": {"$ref": "#/$defs/quantity", "minimum": 1}}
+          }
+        }}
+      }
     },
     "supply": {
       "type": "object", "required": ["item", "count", "reserve", "divisible", "acceptEquivalent"],
