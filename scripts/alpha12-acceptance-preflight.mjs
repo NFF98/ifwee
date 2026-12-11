@@ -1,0 +1,12 @@
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const baseline={version:'alpha-1.2',source:'880a55ac5b0adcb9cd3948eafa9cd7ef58f4d429',project:'qrvevcevnadlbytapakx',base:'/ifwee-alpha-preview/'};
+const url='https://nff98.github.io/ifwee-alpha-preview/deployment.json';
+const csv=await readFile(new URL('../docs/evidence/alpha-v1.2/product-acceptance/cases.csv',import.meta.url),'utf8');
+const ids=[...csv.matchAll(/^TC(\d{3}),/gm)].map(x=>x[1]);
+if(ids.length!==100 || ids.some((id,i)=>id!==String(i+1).padStart(3,'0')))throw Error('Frozen case manifest must contain TC001–TC100 exactly once in order');
+const response=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+if(!response.ok)throw Error('Alpha deployment receipt HTTP '+response.status);
+const receipt=await response.json();
+for(const [key,value] of Object.entries(baseline))if(receipt[key]!==value)throw Error('Alpha deployment mismatch: '+key);
+console.log(JSON.stringify({status:'PRECHECK PASS (not product acceptance)',baseline,caseCount:ids.length,caseManifestSha256:createHash('sha256').update(csv).digest('hex')},null,2));
