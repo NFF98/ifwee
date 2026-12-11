@@ -1,0 +1,425 @@
+import { randomUUID } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type Response, type TestInfo } from '@playwright/test';
+import { alphaApi, alphaUrl, type Account } from './accounts';
+import type { RoundView } from '../../packages/social-function-runtime/cooperation-round-host';
+import type { ProposalCard } from '../../packages/social-function-runtime/cooperation-host';
+
+type Storage = Awaited<ReturnType<BrowserContext['storageState']>>;
+export type User = { account: Account; page: Page; context: BrowserContext; timezone: string; width: number };
+type TraceEvent = { ms: number; user: string; event: string; status?: number; state?: '開始' | '完成' | '中斷'; durationMs?: number };
+const actionTimeout = 8_000;
+const navigationTimeout = 12_000;
+export const button = (scope: Page | Locator, name: string | RegExp) => scope.getByRole('button', { name, exact: typeof name === 'string' });
+const rpcActions = new Set(['ifwee_create_group', 'ifwee_create_invite', 'ifwee_preview_invite', 'ifwee_redeem_invite',
+  'ifwee_revoke_invite', 'ifwee_send_message', 'ifwee_list_messages']);
+const rpcPrefix = `${alphaApi}/rest/v1/rpc/`;
+const alphaRealtime = alphaApi.replace('https:', 'wss:');
+
+function realtimeEvent(frame: string | Buffer) {
+  if (typeof frame === 'string') {
+    const message = JSON.parse(frame);
+    const [type, body] = Array.isArray(message) ? [message[3], message[4]] : [message.event, message.payload];
+    return type === 'broadcast' ? body?.event : undefined;
+  }
+  // Realtime's binary broadcast header contains the topic and event lengths, followed by metadata and body.
+  if (frame.length < 5 || frame[0] !== 4) return undefined;
+  const start = 5 + frame[1];
+  return frame.toString('utf8', start, start + frame[2]);
+}
+
+export function isRuntime(response: Response, action: string, roundId?: string) {
+  if (response.url() !== `${alphaApi}/functions/v1/ifwee-runtime` || response.request().method() !== 'POST') return false;
+  const payload = response.request().postDataJSON();
+  return payload?.action === action && (!roundId || payload.roundId === roundId);
+}
+
+async function runtimeData<T>(response: Response): Promise<T> {
+  const body = await response.json();
+  if (!response.ok() || body?.ok !== true) {
+    const code = typeof body?.code === 'string' && /^[A-Z_]+$/.test(body.code) ? body.code : '未提供代碼';
+    throw new Error(`Alpha Runtime 拒絕操作（HTTP ${response.status()}／${code}）。`);
+  }
+  return body.data;
+}
+
+export class Blocked extends Error {}
+
+const safeActions = new Set([
+  'cooperation_list', 'cooperation_propose', 'cooperation_respond', 'cooperation_round_get',
+  'cooperation_round_input', 'cooperation_round_select', 'cooperation_round_confirm',
+  'cooperation_round_fulfill', 'cooperation_round_answer', 'cooperation_round_defer', 'graph_batch_submit',
+]);
+
+export class Live {
+  users: User[] = [];
+  private contexts = new Set<BrowserContext>();
+  private recordings: User[] = [];
+  private secrets = new Set<string>();
+  private readonly started = performance.now();
+  private readonly events: TraceEvent[] = [];
+  private readonly groupNames: string[] = [];
+  private readonly actors = new Map<string, string>();
+  private readonly measurements: { label: string; values: Record<string, number> }[] = [];
+  private readonly broadcasts = new Map<string, number>();
+
+  constructor(private browser: Browser, private info: TestInfo, private accounts: Account[]) {
+    for (const { email, password } of accounts) { this.secrets.add(email); this.secrets.add(password); }
+  }
+
+  get a() { return this.users[0]; }
+  get b() { return this.users[1]; }
+  get c() { return this.users[2]; }
+  get group() { return this.groupNames.at(-1)!; }
+  actor(user: User) { return this.actors.get(user.account.alias)!; }
+  realtime(user: User, event: 'message' | 'cooperation') { return this.broadcasts.get(`${user.account.alias}:${event}`) ?? 0; }
+  marks() { return this.events.length; }
+  measure(label: string, values: Record<string, number>) { this.measurements.push({ label, values }); }
+  metrics(since: number) {
+    const events = this.events.slice(since);
+    return { clicks: events.filter(event => ['click', 'answer', 'discovery'].includes(event.event)).length,
+      answerClicks: events.filter(event => event.event === 'answer').length,
+      discoveryClicks: events.filter(event => event.event === 'discovery').length };
+  }
+
+  record(user: User, event: string, status?: number) {
+    this.events.push({ ms: Math.round(performance.now() - this.started), user: user.account.alias, event, status });
+  }
+
+  private async step<T>(user: string, event: string, run: () => Promise<T>, timeout = navigationTimeout): Promise<T> {
+    const started = performance.now();
+    const trace = (state: NonNullable<TraceEvent['state']>) => this.events.push({
+      ms: Math.round(performance.now() - this.started), user, event, state,
+      ...(state !== '開始' && { durationMs: Math.round(performance.now() - started) }),
+    });
+    trace('開始');
+    try {
+      const result = await test.step(`${user} ${event}`, async () => {
+        try { return await run(); }
+        catch (error) { throw new Error(this.sanitize((error as Error).message)); }
+      }, { timeout });
+      trace('完成');
+      return result;
+    } catch (error) {
+      trace('中斷');
+      throw new Blocked(`共用流程 ${user}／${event} 中斷。${this.sanitize((error as Error).message)}`);
+    }
+  }
+
+  private async groupRpc(user: User, action: string, trigger: () => Promise<unknown>) {
+    const [response] = await Promise.all([
+      user.page.waitForResponse(response => response.url() === `${rpcPrefix}${action}` &&
+        response.request().method() === 'POST', { timeout: actionTimeout }),
+      trigger(),
+    ]);
+    if (response.ok()) return;
+    const body = await response.json().catch(() => null);
+    const code = typeof body?.code === 'string' && /^[A-Z0-9_]{5,24}$/.test(body.code) ? `/${body.code}` : '';
+    throw new Error(`${action} HTTP ${response.status()}${code}。`);
+  }
+
+  sanitize(value: string) {
+    for (const secret of this.secrets) {
+      value = value.replaceAll(secret, '[已遮蔽]').replaceAll(encodeURIComponent(secret), '[已遮蔽]');
+    }
+    return value.replace(/(?:#|%23)invite(?:=|%3D)[^\s"'<>]+/gi, '#invite=[已遮蔽]')
+      .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+\b/g, '[已遮蔽]')
+      .replace(/\b[^\s"'<>]+@[^\s"'<>]+\.[^\s"'<>]+/g, '[已遮蔽]');
+  }
+
+  private async open(account: Account, width: number, timezone: string, storageState?: Storage, record = false): Promise<User> {
+    const mode = record ? '錄影' : '未錄影';
+    const context = await this.step(account.alias, `建立${mode}瀏覽器環境`, () => this.browser.newContext({
+      viewport: { width, height: 844 }, timezoneId: timezone, storageState, serviceWorkers: 'block',
+      ...(record ? { recordVideo: { dir: this.info.outputPath('video'), size: { width, height: 844 } } } : {}),
+    }));
+    this.contexts.add(context);
+    context.setDefaultTimeout(actionTimeout);
+    context.setDefaultNavigationTimeout(navigationTimeout);
+    // Permit only the deployed Pages path and the pinned Alpha project. Never record headers or bodies.
+    await this.step(account.alias, '設定 Alpha 網路邊界', async () => {
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        return url.href.startsWith(alphaUrl) || url.origin === alphaApi ? route.continue() : route.abort('blockedbyclient');
+      });
+      // Keep the permitted Realtime connection native so frame observation and offline behavior stay intact.
+      await context.routeWebSocket(url => url.origin !== alphaRealtime, socket => socket.close());
+    });
+    if (record) {
+      // Fail closed for auth/invite screens in recorded contexts, even if auth expires mid-case.
+      await this.step(account.alias, '設定錄影遮蔽', () => context.addInitScript(groups => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('form:has(#email,#password,#new-password), .invite-box, .group-row:not([data-acceptance-group]) { visibility: hidden !important; }');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        const hideUnrelated = () => {
+          for (const row of document.querySelectorAll('.group-row')) {
+            const name = row.querySelector('.avatar + span')?.firstChild?.textContent ?? '';
+            row.toggleAttribute('data-acceptance-group', groups.includes(name));
+          }
+        };
+        new MutationObserver(hideUnrelated).observe(document, { childList: true, subtree: true });
+      }, this.groupNames));
+    }
+    const page = await this.step(account.alias, `建立${mode}分頁`, () => context.newPage());
+    const user = { account, page, context, timezone, width };
+    page.on('response', response => {
+      if (!response.url().startsWith(rpcPrefix) || response.request().method() !== 'POST') return;
+      const rpc = response.url().slice(rpcPrefix.length);
+      if (rpcActions.has(rpc)) this.record(user, rpc, response.status());
+    });
+    if (record) {
+      this.recordings.push(user);
+      page.on('websocket', socket => {
+        if (new URL(socket.url()).origin !== alphaRealtime) return;
+        socket.on('framereceived', ({ payload }) => {
+          try {
+            const event = realtimeEvent(payload);
+            if (event !== 'message' && event !== 'cooperation') return;
+            const key = `${account.alias}:${event}`;
+            this.broadcasts.set(key, (this.broadcasts.get(key) ?? 0) + 1);
+            this.record(user, `realtime-${event}`);
+          } catch { /* Heartbeats and other frame formats carry no acceptance evidence. */ }
+        });
+      });
+      page.on('response', response => {
+        if (response.url() !== `${alphaApi}/functions/v1/ifwee-runtime` || response.request().method() !== 'POST') return;
+        const action = response.request().postDataJSON()?.action;
+        if (safeActions.has(action)) this.record(user, action, response.status());
+      });
+      // Counts actual trusted pointer clicks. Only allowlisted inquiry controls receive a specific label.
+      await this.step(account.alias, '設定淨化操作追蹤', async () => {
+        await page.exposeFunction('alpha12Click', (kind: 'answer' | 'discovery' | 'click') => {
+          if (['answer', 'discovery', 'click'].includes(kind)) this.record(user, kind);
+        });
+        await page.addInitScript(() => {
+          addEventListener('click', event => {
+            if (!event.isTrusted) return;
+            const target = (event.target as Element | null)?.closest('button');
+            const kind = target?.closest('[aria-label="需要你確認"]') ? 'answer'
+              : target?.closest('[aria-label="自願協助"]') ? 'discovery' : 'click';
+            void (window as unknown as { alpha12Click(kind: string): Promise<void> }).alpha12Click(kind);
+          }, true);
+        });
+      });
+    }
+    return user;
+  }
+
+  private async authenticate(user: User) {
+    const alias = user.account.alias;
+    await this.step(alias, '載入登入頁', () => user.page.goto(alphaUrl, { waitUntil: 'domcontentloaded' }));
+    await this.step(alias, '填寫登入表單', async () => {
+      // Keep credential strings out of Playwright API step arguments and call logs.
+      await user.page.locator('#email').waitFor({ state: 'visible' });
+      await user.page.evaluate(({ email, password }) => {
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+        for (const [id, value] of [['email', email], ['password', password]]) {
+          const input = document.getElementById(id) as HTMLInputElement;
+          set.call(input, value);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }, user.account);
+    });
+    await this.step(alias, '驗證 Alpha Auth 與登入後頁面', async () => {
+      const [response] = await Promise.all([
+        user.page.waitForResponse(response => response.url().startsWith(`${alphaApi}/auth/v1/token?grant_type=password`), { timeout: actionTimeout }),
+        button(user.page, '登入').click(),
+      ]);
+      this.record(user, 'auth-response', response.status());
+      const { user: actor } = await response.json();
+      if (!response.ok() || typeof actor?.id !== 'string') throw new Error('登入失敗。');
+      this.actors.set(user.account.alias, actor.id);
+      await expect(user.page.getByRole('heading', { name: '我的群組' })).toBeVisible({ timeout: actionTimeout });
+    });
+    this.record(user, 'login');
+  }
+
+  async start(count: number, options: { widths?: number[]; zones?: string[] } = {}) {
+    // Authenticate sequentially to stay within the isolated project's Auth limits.
+    for (const [index, account] of this.accounts.slice(0, count).entries()) {
+      const user = await this.open(account, options.widths?.[index] ?? 390, options.zones?.[index] ?? 'Asia/Tokyo');
+      await this.authenticate(user);
+      this.users.push(user);
+    }
+    if (new Set(this.actors.values()).size !== count) throw new Blocked('Alpha Auth 未建立所需的獨立帳號會話。');
+    return this.newGroup(this.users);
+  }
+
+  private async switchToRecorded(user: User, group: string) {
+    const storage = await this.step(user.account.alias, '從記憶體移交登入狀態', () => user.context.storageState());
+    const next = await this.open(user.account, user.width, user.timezone, storage, true);
+    await this.step(user.account.alias, '載入錄影環境的群組清單', () => next.page.goto(alphaUrl, { waitUntil: 'domcontentloaded' }));
+    await this.enter(next, group);
+    return next;
+  }
+
+  async enter(user: User, group: string) {
+    await this.step(user.account.alias, '從群組清單進入本案群組', async () => {
+      if (await button(user.page, '‹ 群組').isVisible()) await button(user.page, '‹ 群組').click();
+      const name = group.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const row = user.page.locator('.groups').getByRole('button', { name: new RegExp(`^\\S+\\s+${name}\\s+(建立者|成員)$`) });
+      await expect(row).toBeVisible({ timeout: actionTimeout });
+      await row.click();
+      await expect(user.page.getByRole('heading', { name: group, exact: true })).toBeVisible({ timeout: actionTimeout });
+    });
+  }
+
+  async newGroup(active: User[] = this.users, members = active.length) {
+    const setupUsers: User[] = [];
+    const caseId = this.info.title.match(/^TC\d{3}\b/)?.[0] ?? 'GATE';
+    const name = `驗收 ${caseId} ${randomUUID().slice(0, 12)}`;
+    this.groupNames.push(name);
+    try {
+      for (const user of active) {
+        const storage = await this.step(user.account.alias, '移交未錄影群組工作階段', () => user.context.storageState());
+        setupUsers.push(await this.open(user.account, user.width, user.timezone, storage));
+      }
+      const [owner, ...others] = setupUsers.slice(0, members);
+      await this.step(owner.account.alias, '載入建群頁面', () => owner.page.goto(alphaUrl, { waitUntil: 'domcontentloaded' }));
+      await this.step(owner.account.alias, '建立本案群組', async () => {
+        await owner.page.getByLabel('群組名稱').fill(name);
+        await this.groupRpc(owner, 'ifwee_create_group', () => button(owner.page, '建立').click());
+        await expect(owner.page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: actionTimeout });
+      });
+      this.record(owner, 'group-created');
+      for (const guest of others) {
+        const invite = owner.page.locator('#invite-link');
+        const token = await this.step(owner.account.alias, `建立 ${guest.account.alias} 的專用邀請`, async () => {
+          await button(owner.page, '設定').click();
+          await this.groupRpc(owner, 'ifwee_create_invite', () => button(owner.page, '建立 24 小時邀請連結').click());
+          await expect(invite).toBeVisible({ timeout: actionTimeout });
+          const match = /^https:\/\/nff98\.github\.io\/ifwee-alpha-preview\/#invite=([a-f0-9]{64})$/.exec(await invite.inputValue());
+          if (!match) throw new Error('部署未回傳合法 Alpha 邀請。');
+          this.secrets.add(match[1]);
+          return match[1];
+        });
+        try {
+          await this.step(guest.account.alias, '載入接受邀請頁面', async () => {
+            await guest.page.goto(alphaUrl, { waitUntil: 'domcontentloaded' });
+            await expect(guest.page.getByRole('heading', { name: '我的群組' })).toBeVisible({ timeout: actionTimeout });
+          });
+          await this.step(guest.account.alias, '接受真實群組邀請', async () => {
+            // Keep the URL fragment out of instrumented navigation calls and their reports.
+            await guest.page.evaluate(secret => { location.hash = `invite=${secret}`; }, token);
+            await this.groupRpc(guest, 'ifwee_redeem_invite', () => button(guest.page, '確認加入').click());
+            await expect(guest.page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: actionTimeout });
+          });
+          this.record(guest, 'invite-accepted');
+        } finally {
+          await this.step(owner.account.alias, `撤銷 ${guest.account.alias} 的專用邀請`, async () => {
+            await this.groupRpc(owner, 'ifwee_revoke_invite', () => button(owner.page, '撤銷此邀請').click());
+            await expect(invite).toBeHidden({ timeout: actionTimeout });
+            await button(owner.page, '返回聊天').click();
+          });
+        }
+      }
+      const next = await Promise.all(setupUsers.slice(0, members).map(user => this.switchToRecorded(user, name)));
+      this.users = [...next, ...active.slice(members)];
+      await Promise.all(active.slice(0, members).map(user => this.close(user)));
+      return name;
+    } finally {
+      await Promise.all(setupUsers.map(user => this.close(user)));
+    }
+  }
+
+  async relogin(user: User, group: string, whileSignedOut?: () => Promise<unknown>) {
+    const index = this.users.indexOf(user);
+    await this.step(user.account.alias, '登出並卸除錄影工作階段', async () => {
+      await button(user.page, '‹ 群組').click();
+      await button(user.page, '登出').click();
+      await expect(user.page.getByRole('heading', { name: '歡迎回來' })).toBeVisible({ timeout: actionTimeout });
+    });
+    await this.close(user);
+    await whileSignedOut?.();
+    const setup = await this.open(user.account, user.width, user.timezone);
+    try {
+      await this.authenticate(setup);
+      this.users[index] = await this.switchToRecorded(setup, group);
+      return this.users[index];
+    } finally { await this.close(setup); }
+  }
+
+  async finish() {
+    const path = this.info.outputPath('sanitized-trace.json');
+    const saveTrace = async () => {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, JSON.stringify({ groups: this.groupNames, events: this.events, measurements: this.measurements }, null, 2));
+    };
+    let failure: unknown;
+    try { await this.step('系統', '先保存淨化追蹤', saveTrace, actionTimeout); }
+    catch (error) { failure = error; }
+    const closed = await Promise.allSettled(this.recordings.map(user => this.close(user)));
+    const remaining = await Promise.allSettled([...this.contexts].map(context =>
+      this.step('系統', '關閉尚存瀏覽器環境', () => context.close(), actionTimeout)));
+    await this.step('系統', '保存最終淨化追蹤', async () => {
+      await saveTrace();
+      await this.info.attach('已淨化操作追蹤', { path, contentType: 'application/json' });
+    }, actionTimeout);
+    for (const result of [...closed, ...remaining]) if (result.status === 'rejected') failure ??= result.reason;
+    if (failure) throw failure;
+  }
+
+  private async close(user: User) {
+    if (!this.contexts.has(user.context)) return;
+    const { page, context } = user;
+    const alias = user.account.alias;
+    const video = page.video();
+    try {
+      if (video && !page.isClosed() && page.url().startsWith(alphaUrl) && !page.url().includes('#')) {
+        await this.step(alias, '保存已遮蔽截圖', async () => {
+          const body = await page.screenshot({ timeout: 3000, mask: [page.locator('#email,#password,#new-password,#invite-link'), page.getByText(/[^\s]+@[^\s]+\.[^\s]+/)] });
+          await this.info.attach(`${alias} 截圖`, { body, contentType: 'image/png' });
+        }, actionTimeout);
+      }
+    } catch { this.record(user, 'screenshot-unavailable'); }
+    finally {
+      await this.step(alias, '關閉瀏覽器環境', () => context.close(), actionTimeout);
+      this.contexts.delete(context);
+    }
+    if (video) {
+      try {
+        await this.step(alias, '保存登入後錄影', async () => {
+          await this.info.attach(`${alias} 錄影`, { path: await video.path(), contentType: 'video/webm' });
+        }, actionTimeout);
+      }
+      catch { this.record(user, 'video-unavailable'); }
+    }
+  }
+}
+
+export function card(user: User, title: string) {
+  return user.page.getByRole('article').filter({ has: user.page.getByRole('heading', { name: title, exact: true }) });
+}
+export const round = (user: User, title: string) => card(user, title).getByRole('region', { name: '合作詳情' });
+
+export async function refresh(user: User) {
+  await user.page.evaluate(() => window.dispatchEvent(new Event('focus')));
+}
+
+export async function observe<T>(user: User, action: string, trigger: () => Promise<unknown>, roundId?: string) {
+  const polling = action === 'cooperation_list' || action === 'cooperation_round_get';
+  const retry = polling ? setInterval(() => { void refresh(user).catch(() => {}); }, 750) : undefined;
+  try {
+    const [response] = await Promise.all([user.page.waitForResponse(r => isRuntime(r, action, roundId), { timeout: 15_000 }), trigger()]);
+    return runtimeData<T>(response);
+  } finally { clearInterval(retry); }
+}
+
+export async function list(user: User) {
+  return observe<ProposalCard[]>(user, 'cooperation_list', () => refresh(user));
+}
+
+export async function snapshot(user: User, title: string) {
+  const proposal = (await list(user)).find(entry => entry.title === title);
+  expect(Boolean(proposal?.roundId), '合作提議有已啟動的輪次').toBe(true);
+  return observe<RoundView>(user, 'cooperation_round_get', () => refresh(user), proposal!.roundId!);
+}
+
+export async function sendChat(sender: User, receiver: User, text: string) {
+  await sender.page.getByRole('textbox', { name: '訊息', exact: true }).fill(text);
+  await button(sender.page, '送出').click();
+  for (const user of [sender, receiver]) {
+    await expect(user.page.getByRole('list', { name: '聊天訊息' }).getByText(text, { exact: true })).toBeVisible();
+  }
+}

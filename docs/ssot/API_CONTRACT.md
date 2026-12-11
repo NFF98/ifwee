@@ -1,5 +1,17 @@
 # IFWEE API 契約 V0.3
 
+## Alpha 1.2 API 增補（目標，先對照現有機器契約）
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+統一權威入口返回 authorized goal/round/revision、confirmed witness vs hypothetical bounds、可操作決策 propose/question/open-discovery/wait/stop、狀態及 search completeness；私人 question 綁可信 recipient、scope、predicate、answer schema、deadline、revision，僅本人可讀／提交。Hybrid input 原句與 typed preview 經本人核對，分享後才進共用求解；No／Later／Other／Revoke 語意各自區分；CAS/operationId/replay 及同版確認保留。客戶端不指定權威 actor、私密資料、可行性或 Registry 發布。API 路徑優先重用，版本化遷移、機器 schema、錯誤及契約測試同步。
+
+---
+
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 舊API保持相容直至遷移，合作輪次、求解、承諾與履行走統一權威Runtime；實作同步schema/migration/測試。
+
+
 狀態：HTTP 邏輯契約，正式 handler 尚未建立。HTTPS JSON；Bearer 登入 token；actor 由服務驗證 token 推得，不接受 body 內的 userId 作身分。錯誤不得透露其他群組/私密條件。
 
 | 方法／路徑（規劃） | 輸入 | 成功 |
@@ -38,3 +50,18 @@ POST /functions/v1/ifwee-runtime 以 action=catalog/create/get/command 對應邏
 ### 型別化群組功能
 
 同一 Edge 提供 `typed_catalog(groupId)`、`typed_create(groupId,instanceId,hash,owners,deadline,confirmed)`、`typed_get(instanceId)`、`typed_command(instanceId,command)`。命令含 `portId`、`operationId`、`expectedRevision`，以及 `value` 與明確的 `consentToGroupResult`，或 `withdrawSharing: true`。公開請求不得提供 actor、群組上下文或權威狀態。`typed_get` 回本人可編輯欄位及經核准的 A2UI。命令及重放回版本回執；並行修改 409 後重新讀取快照。私密原值、其他成員的欄位分配和內部來源不進共同投影。
+
+### Graph 確認與客製候選
+
+Phase B.1 採用既有 `graph_start(groupId,sessionId,intent)`。瀏覽器只送本人核對的型別化需求。若會話為 `needs_batch` 且可由有效來源客製，會話回應可附 `customization`，包含依 Graph 候選契約驗證的 `candidate`、`candidateHash`、`sourceHash`。同一回應的 `preview` 維持空值。客製規格可下載供獨立審查。權威建立仍需有效 Registry 授權、已完成的確認會話及預覽雜湊。格式、資料庫與原有批次送審介面不變。
+## V1.5 Alpha 合作交易
+
+共用 `ifwee-runtime` 身分邊界。提議請求使用 [合作提議命令 Schema](../../schemas/cooperation-proposal-command.schema.json)。`cooperation_propose` 鎖定目標、建立政策及截止，`cooperation_list` 只回群組安全摘要與本人的允許操作，`cooperation_respond` 接受本人同意或拒絕，`cooperation_cancel` 接受有權限者取消。建立同意及撤回與方案承諾分開。
+
+### Alpha 1.2 輪次增量
+
+- `cooperation_round_get` 可向合資格的成員回傳自願補充資源或工作選項 `discovery`。本人已共享的需求及時段仍有效，候選選項需本人另行輸入及分享。`promiseKnowledge` 只在本輪鎖定並批准的組合規格可用時回傳有限的語意及互動資料。定向問題限已同意被問的本人，可在提交條件時指定 `questionNotBefore` 及 `questionNotAfter`（Unix 毫秒，前含後不含）。
+- `cooperation_round_answer` 依本人已分享的資源量與保留量生成命令，核對公開版本及私密版本。回答同意只更新用來找方案的意願，正式承諾仍須本人確認同一版方案。`cooperation_round_defer` 以私密操作暫停本版本的詢問資格，授權探索可以嘗試其他成員，但回應不回傳延後名單、理由或私人條件。
+- 合作組合的 `condition` 綁定語意版本與有限分支，`implication` 保留語意方向。`participation` 表示本人有條件參與，每個分支都須綁定本輪已宣告的 `free-pickup`，並由其他成員在同一方案中交付。免費接送不可設為等量替代的來源或目標。語意預覽原句留在瀏覽器，已送出到聊天的文字仍依聊天契約處理。[輪次命令 Schema](../../schemas/cooperation-round-command.schema.json)
+
+合作成立後，使用 [輪次命令 Schema](../../schemas/cooperation-round-command.schema.json)。`cooperation_round_get` 以群組及輪次識別碼讀取本人的條件、合法方案及履行進度。`cooperation_round_input` 支援 `private`、`share`、`withdraw`，核對本人的私密資料版本，只有共享與撤回更新群組版本。`cooperation_round_select`、`cooperation_round_confirm`、`cooperation_round_refuse`、`cooperation_round_fulfill` 要求目前方案摘要及群組版本。操作識別碼重送時核對本人與請求指紋。所有命令由宿主驗證使用者身分，不接受客戶端傳入操作者。數量依資源守恆，時段用 UTC 整數分鐘。宿主另核對欄位間相依、同意及截止。

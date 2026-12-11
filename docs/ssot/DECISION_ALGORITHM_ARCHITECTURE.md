@@ -1,4 +1,14 @@
 # IFWEE 決策演算法架構 v0.6 — 實驗證據與下一階段契約
+
+## Alpha 1.2 主動合作決策（P0）
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+E01 compositional semantic parsing/typed predicate＋人類核對及盲測，E02 雙向 Promise/Hybrid Input，E03 將原有有限候選差異見證擴展為 W(K) 反事實狀態、合法 Q(K)、成本與有限 minimax regret/contingent planning；既有單步 split 不等於全域最優。完全對稱零資料不推測個人，採 opt-in 或公平有限詢問；拒答、延後與期限分支明確，無機率不宣稱 expected VOI，達目標或預算停止。依 §5 獨立 oracle 與 A16–A20 工程驗收。
+
+---
+
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
 2026-12-06；設計提案，不是正式產品已實作。Founder 要求證明低成本模型、社交需求、手機介面效果。v0.5 slot/來源/批准/權限仍適用；本文件補足候選保留、差異問答、反例及驗收。不得把論文名稱當成已移植其完整系統。
 ## 1. 技術決策
 A. 找對功能：低成本自然語言候選生成 → RRF（多路檢索）→ 型別/必要能力/禁止能力/單位/輸出匹配 → 保留可行候選集合。不能用搜尋排名直接決定規則。借鑑 MISP 的互動語意解析、PICARD 的受約束解碼；本輪實際為 TF-IDF 字元 n-gram + logistic regression + 手寫符號規則，未實作神經生成式 constrained decoding 或完整 RRF pipeline。必要語意不清時拒絕自動定案，不能把拒絕算成功。
@@ -46,3 +56,8 @@ SEMANTIC_MATCHING_EXPERIMENT_V07.md：原11失敗全部修正；新100測試94/1
 
 ## v0.8 工程方向鎖定
 依 ENGINEERING_EXECUTION.md。AI_FACTORY 的 Batch AI 已定義且保留；v0.7 L1 語意實驗不再是核心開發前置，停止自行重建 LLM。以已批准 AI 規格、typed graph、客製/確認/布局和 Registry 為開發主線。
+
+## Phase B — Robust Algorithm Engineering（2026-12-08）
+Founder 授權 Phase B。凍結已部署 main 61bef88，保留 Batch AI 架構和既有基礎設施；先做 Step 0。實作核查、重現命令及缺口見 [ALGORITHM_IMPLEMENTATION_MATRIX.md](ALGORITHM_IMPLEMENTATION_MATRIX.md)。後續逐引擎補正式數學規格、反例與獨立 Oracle；禁止場景 hardcode、以學術名稱宣稱完成、改原基準答案或用合成測試代替真人。未驗證前 AC 維持 NOT RUN。
+
+Step 1–7 的有限域、排序目標、停止條件與證據要求見 [正式演算法規格](ROBUST_ALGORITHM_SPEC.md)。基準及候選的逐筆資料與已知失敗見 [Phase B 實測證據](../evidence/phase-b/README.md)。

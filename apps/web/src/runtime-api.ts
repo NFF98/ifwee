@@ -1,8 +1,10 @@
 import type {Command,Projection,Template,Result} from '../../../packages/social-function-runtime/runtime.ts';
 import type {Capability} from './graph-discovery';
-import type {ProductionQuestion} from '../../../packages/batch-factory/card-factory.ts';
+import type {GraphIntent,ProductionQuestion,proposeGraphCustomization} from '../../../packages/batch-factory/card-factory.ts';
 import type {readGraphProjection} from '../../../packages/social-function-runtime/graph.ts';
 import type {TypedCatalog,TypedSnapshot} from '../../../packages/social-function-runtime/typed-host.ts';
+import type {CooperationAction,ProposalCard,ProposalDraft} from '../../../packages/social-function-runtime/cooperation-host.ts';
+import type {RoundView} from '../../../packages/social-function-runtime/cooperation-round-host.ts';
 import {backend} from './backend';
 import {validateTemplate} from '../../../packages/social-function-runtime/runtime.ts';
 export type Catalog={templates:{id:string;spec:Template}[];instances:{id:string;title:string;revision:number;deadline:string;status:string}[]};
@@ -30,12 +32,12 @@ export type GraphCatalog={instances:{id:string;title:string;revision:number;dead
 export type MemoryOption={slotId:string;value:number;unit:string;label:string;scopes:('personal'|'group')[]};
 export type GraphMemory={memoryId:string;title:string;label:string;scope:'personal'|'group';value:number;unit:string;expiresAt:number;canRevoke:boolean};
 export type GraphSnapshot={id:string;groupId:string;deadline:number;projection:ReturnType<typeof readGraphProjection>;memoryOptions?:MemoryOption[]};
-export type GraphSession={sessionId:string;revision:number;hash:string;status:'clarify'|'ready_for_review'|'needs_batch';question:(Pick<ProductionQuestion,'id'|'kind'|'label'|'min'|'max'>&{options:{id:string;label:string}[]})|null;preview:{hash:string;values:Record<string,number>;deadline:number;sources:Record<string,'explicit'|'memory'>;summary:{title:string;metric:{label:string;unit:string;maxValue:number};results:{id:string;label:string;semantic:string}[];slots:{id:string;unit:string;min:number;max:number}[]}}|null};
+export type GraphSession={sessionId:string;revision:number;hash:string;status:'clarify'|'ready_for_review'|'needs_batch';question:(Pick<ProductionQuestion,'id'|'kind'|'label'|'min'|'max'>&{options:{id:string;label:string}[]})|null;preview:{hash:string;values:Record<string,number>;deadline:number;sources:Record<string,'explicit'|'memory'>;summary:{title:string;metric:{label:string;unit:string;maxValue:number};results:{id:string;label:string;semantic:string}[];slots:{id:string;unit:string;min:number;max:number}[]}}|null;customization?:NonNullable<Awaited<ReturnType<typeof proposeGraphCustomization>>>};
 export type GraphJob={id:string;description:string;status:string;candidate:{spec:{title:string}}|null;createdAt:string};
 export const graphApi={
  catalog:(groupId:string)=>request<GraphCatalog>({action:'graph_catalog',groupId}),
  get:(instanceId:string)=>request<GraphSnapshot>({action:'graph_get',instanceId}),
- startReviewed:(groupId:string,hash:string,sessionId:string)=>request<GraphSession>({action:'graph_start_reviewed',groupId,hash,sessionId}),
+ start:(groupId:string,intent:GraphIntent,sessionId:string)=>request<GraphSession>({action:'graph_start',groupId,intent,sessionId}),
  startJob:(groupId:string,requestId:string,sessionId:string)=>request<GraphSession>({action:'graph_start_job',groupId,requestId,sessionId}),
  session:(sessionId:string)=>request<GraphSession>({action:'graph_session',sessionId}),
  answer:(sessionId:string,answer:unknown)=>request<GraphSession>({action:'graph_answer',sessionId,answer}),
@@ -55,6 +57,18 @@ export const typedApi={
   request<{instanceId:string;revision:number}>({action:'typed_create',...body,confirmed:true}),
  command:(instanceId:string,command:Record<string,unknown>)=>
   request<{revision:number;replayed:boolean}>({action:'typed_command',instanceId,command}),
+};
+type ProposalReceipt={proposalId:string;revision:number;replayed:boolean};
+export const cooperationApi={
+ list:(groupId:string)=>request<ProposalCard[]>({action:'cooperation_list',groupId}),
+ propose:(draft:ProposalDraft)=>request<ProposalReceipt>({action:'cooperation_propose',...draft}),
+ respond:(groupId:string,proposalId:string,expectedRevision:number,operationId:string,action:CooperationAction)=>
+  request<ProposalReceipt>(action==='cancel'
+   ? {action:'cooperation_cancel',groupId,proposalId,expectedRevision,operationId}
+   : {action:'cooperation_respond',groupId,proposalId,expectedRevision,operationId,decision:action}),
+ round:(groupId:string,roundId:string)=>request<RoundView>({action:'cooperation_round_get',groupId,roundId}),
+ roundCommand:(groupId:string,roundId:string,action:string,body:Record<string,unknown>)=>
+  request<{revision:number;replayed:boolean}>({action:'cooperation_round_'+action,groupId,roundId,...body}),
 };
 export const runtimeApi={
  async catalog(groupId:string){const data=await request<Catalog>({action:'catalog',groupId});return {...data,templates:data.templates.flatMap(t=>{try{return[{...t,spec:validateTemplate(t.spec)}];}catch{return[];}})};},

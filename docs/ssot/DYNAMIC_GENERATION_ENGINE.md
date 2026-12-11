@@ -1,4 +1,15 @@
 # IFWEE 共用生成引擎 v0.2 — 目標架構
+
+## Alpha 1.2 Dynamic Interaction（P0）
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+Intent → confirmed typed Promise → approved FunctionSpec + DiscoveryRule → E03 decision → InteractionSpec/CardPlan → E04 UI。自由輸入＋計算選項依資訊狀態編譯，未知時不假裝語意正確；角色非固定。每人只見授權下一步、可修改／拒答／稍後；不得逐卡硬寫。已確認與假設候選分離。批次 AI 可生成新語意及探索/互動規格，獨立驗證真人批准後才可重用，不生成任意程式或權限。
+
+---
+
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 七LEGO與E05共用規格、驗證、執行；統一數學核心驗證目標及合作方案，禁止七套固定場景。
 狀態：設計提案，待 Founder 審核；尚未實作。v0.1 CardPlan 是既有兩類能力的狀態驅動 UI 編譯器（非通用功能生成）。此文定義下一階段契約；不將未實作能力宣稱已交付。不要求所有聊天都能立即生成。
 ## 1. 不變原則
 預設原語而非預設功能；預設 UI 元件而非預設整張卡。模型只產生有限規格，不執行程式、不直接決定權限、不計算權威結果。功能邏輯、互動語意、介面樣式分離，但通過同一可執行契約連結。聊天不受生成失敗影響；既有功能離線於 AI 服務仍可用（多人同步需網路）。即時雲端推論 0。不得自動送出私聊。維持現有 PWA、Supabase、A2UI v0.9.1 及預算；不新增付費服務。

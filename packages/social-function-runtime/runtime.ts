@@ -2,6 +2,7 @@
 // 不含資料庫、網路、AI、時鐘讀取或 UI；宿主須在同一 CAS/交易提交 state 與事件。
 import templateSchema from '../../schemas/function-template.schema.json' with {type:'json'};
 import commandSchema from '../../schemas/command.schema.json' with {type:'json'};
+import {solveRound,type ActivityCondition,type ActivitySolution} from '../cooperation-intelligence/round-core.ts';
 
 type Obj=Record<string,unknown>;
 const record=(x:unknown):x is Obj=>typeof x==='object'&&x!==null&&!Array.isArray(x);
@@ -91,10 +92,10 @@ type EventType='join_function'|'submit_entry'|'save_my_condition'|'request_solve
 type Primitive='join'|'append_metric'|'sum_weighted'|'rank'|'save_condition'|'solve'|'invalidate_if_changed'|'configure'|'confirm_proposal'|'decline';
 export type Template={schemaVersion:'0.1';runtimeVersion:'0.1';templateKey:string;version:number;title:string;config:Config;program:Partial<Record<EventType,Primitive[]>>;ui:{type:string;label:string;event?:EventType}[]};
 export type Command={operationId:string;instanceId:string;expectedRevision:number;eventType:EventType;payload:Obj};
-type Condition={intent:'accept'|'decline'|'conditional';maxCost?:number;minParticipants?:number;requiredMemberId?:string;requiredRole?:string};
+type Condition=ActivityCondition;
 type Member={id:string;roles:string[]};
 export type AuthContext={actor:string;groupId:string;members:Member[];now:number;revoked?:boolean};
-type Solution={ids:string[];costs:Record<string,number>};
+type Solution=ActivitySolution;
 type Ranking={id:string;score:number;rank:number};
 type Entry={actor:string;metricKey:string;value:number};
 type Code='INVALID_INPUT'|'UNAUTHENTICATED'|'FORBIDDEN'|'NOT_FOUND'|'REVISION_CONFLICT'|'OPERATION_CONFLICT'|'EXPIRED'|'TEMPLATE_REVOKED'|'UNSUPPORTED_EVENT'|'UNSUPPORTED_VERSION'|'LIMIT_EXCEEDED'|'INTERNAL_ERROR';
@@ -138,21 +139,8 @@ export function readProjection(s:Instance,ctx:AuthContext):Projection{authorize(
 export function readMyCondition(s:Instance,ctx:AuthContext):Condition|null{authorize(s,ctx);return structuredClone(s.conditions[ctx.actor]??null);}
 function solve(s:Instance,ctx:AuthContext):Solution|null{
  const c=s.config;if(!activity(c))return fail('UNSUPPORTED_EVENT');
- const eligible=ctx.members.filter(m=>['accept','conditional'].includes(s.conditions[m.id]?.intent??'')).sort((a,b)=>cmp(a.id,b.id));
- let best:Solution|null=null;
- for(let mask=1;mask<(1<<eligible.length);mask++){
-  const chosen=eligible.filter((_,i)=>(mask&(1<<i))!==0);
-  if(chosen.length<c.minParticipants||chosen.length>c.maxParticipants||best&&chosen.length<best.ids.length)continue;
-  const ids=chosen.map(m=>m.id);
-  const costs=Object.fromEntries(ids.map((id,i)=>[id,Math.floor(c.totalCost/ids.length)+(i<c.totalCost%ids.length?1:0)]));
-  if(!chosen.every(m=>{
-   const v=s.conditions[m.id]!;
-   return (v.maxCost===undefined||costs[m.id]!<=v.maxCost)&&(v.minParticipants===undefined||ids.length>=v.minParticipants)&&
-    (v.requiredMemberId===undefined||ids.includes(v.requiredMemberId))&&(v.requiredRole===undefined||chosen.some(p=>p.roles.includes(v.requiredRole!)));
-  }))continue;
-  if(!best||ids.length>best.ids.length||canonical(ids)<canonical(best.ids))best={ids,costs};
- }
- return best;
+ return solveRound({kind:'activity',groupId:s.groupId,roundId:s.id,revision:s.revision,now:ctx.now,
+  deadline:s.deadline,config:c,members:ctx.members,conditions:s.conditions}).solution;
 }
 type Execution={s:Instance;before:Instance;ctx:AuthContext;command:Command;totals:Map<string,number>};
 const primitives:Record<Primitive,(e:Execution)=>void>={

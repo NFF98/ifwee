@@ -1,5 +1,7 @@
 # IFWEE 功能 DSL V0.3
 
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
 模板不是程式碼，而是有限的事件與積木組合。機器契約：schemas/function-template.schema.json；命令及結果另有 schema。資料類型、數量及事件順序受限制；語意檢查（事件群完整、UI 事件存在、metric key 唯一、條件上下限、資源限制）須在發布與執行時一併進行，單靠 JSON Schema 不足以保證安全。
 
 模板包含 schemaVersion、runtimeVersion、templateKey、version、title、config、program、ui。config 的 metrics 以 key / label / maxValue / weight 定義數值，displayDivisor 與 displayUnit 定義呈現；條件活動用 totalCost / minParticipants / maxParticipants。每個事件只能使用固定安全序列，例如 submit_entry → append_metric → sum_weighted → rank，save_my_condition → save_condition → solve → invalidate_if_changed。host Role/Permission 不交給模型。禁止 eval、任意 URL、SQL、遠端元件與自由公式。配置只在 schema 容許範圍內由權威 handler 改動；已發布模板不可覆寫。

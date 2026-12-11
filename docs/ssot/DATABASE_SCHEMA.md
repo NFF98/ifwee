@@ -1,5 +1,22 @@
 # IFWEE 資料庫規格 V0.3
 
+### Alpha 1.2 本機候選的遷移
+
+`20261210050404_alpha12_discovery_registry.sql` 加入私有探索策略版本、審批及發布指向。三表開啟 RLS，撤銷客戶端與 `service_role` 直接權限。資料庫管理功能核對候選內容與原檔雜湊，再記錄真人審查者及驗證報告雜湊。建立正式輪次時鎖定當時已批准的策略。撤回後停止使用該策略的探索，既有方案及履行紀錄依原版本保留。
+
+原 `ifwee_cooperation_round` 保留身分、群組成員、期限和版本的交易檢查。擴充的操作收據記錄問題回答與重送指紋。延後狀態僅存本人草稿，群組版本及其他人的畫面保持原值。
+
+## Alpha 1.2 邏輯資料契約（未遷移）
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+§4 定義 semantic_rules、function_versions、discovery_rules、verification_evidence、approvals、publication_channels 與 group_instances 的目標邏輯欄位；先映射現有不可變 Registry 與批准版本，勿重建。個人 Promise、共享摘要、詢問授權、問題 actor/scope/answer domain/revision/deadline、拒答/延後、預算、停止原因與假設界需權威保存。D05 私人資料不進未授權群組計算；D08 私人問題及答案以 RLS/host actor 投影隔離，不能透過排序、通知或錯誤洩漏。假設不能當已確認資源。實例鎖定語意／功能／探索版本；CAS 撤回使相關未提交承諾失效；舊歷史不改。A20 必須真實 DB/RLS/雙帳號驗證。
+
+---
+
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 保留原DB/RLS安全及相容。D01–D12、統一求解結果、授權意願、承諾／履行與機器契約同步；不直接修改正式資料。
+
 狀態：可實作的設計，尚無 migration 或雲端資料庫。PostgreSQL/Supabase；uuid 使用資料庫或服務產生，時間 timestamptz UTC；revision/seq bigint 非負，對外限制 JS safe integer；所有金額為整數日圓，無浮點金錢。
 
 ## 資料表（PK / FK / 唯一性）
@@ -51,3 +68,7 @@ IFWEE 專用 staging 已套用 20261206003515、20261206003920、20261206004616 
 ## 型別化 Runtime 持久化
 
 `typed_versions` 鎖定已審規格雜湊、介面標籤、已審輸出清單及隱私審查報告雜湊。`typed_grants` 只授權規格版本，跨群重用由各群組各自建立實例。`typed_instances` 保存群組、填寫分配、成員世代、截止、版本、本人輸入及本次同意。`typed_operations` 以實例及操作 ID 去重，只保存提交者、命令雜湊和版本。RPC 沿用群組鎖，每次寫入重查成員世代及同版 CAS；群組結果只在已授權快照編譯。四張表位於私有 schema，啟用 RLS 並撤銷 API 角色的直接存取。詳 [型別化群組 Runtime](TYPED_GROUP.md)。
+
+## Alpha 1.2 探索知識版本與私人延後
+
+`cooperation_discovery_versions.spec` 的組合規格可附 `bundle`，內容由 SQL 驗證，納入原有 `content_hash`、核准、固定版本與撤銷流程。私有操作表沿用既有重送雜湊。服務專用 RPC 只查當前群組版本的延後操作，提供 Edge 篩選當次可詢問者。瀏覽器取得自己的問題及本人的條件。既有輪次資料及批准記錄保留原格式。

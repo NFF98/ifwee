@@ -1,5 +1,16 @@
 # IFWEE 測試策略 V0.3
 
+## Alpha 1.2 科學及真人驗收
+2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
+追加 A16–A20：獨立人類語意 gold 盲測（含 coverage、錯誤接受、abstain）、有限狀態完全枚舉 oracle 與問卷／順序／PR35／全資訊對照、零資料/唯一提供者/全拒答/互補需求/多原語/超限、Hybrid UI 真人操作理解及實機、安全 noninterference、真批次批准重用及 AI 停機。先凍結成本與測試域，分母與置信界如實揭露；所有新項 NOT RUN，不繼承96分。A01–A15 原測試及安全回歸不可降低。
+
+---
+
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> A01–A15及舊回歸、PR35 Oracle與大群容量測試均由Codex執行；保留獨立測試及真實端到端證據。Founder只使用Alpha產品，真人與真機待驗不報PASS。
+
 ## Sprint 0 真正執行
 npm ci；python -m pip install -r requirements-dev.txt；npm run check。Node 內建 test runner 驗證參考計算；Python jsonschema 驗證機器契約及負向案例、fixture、README 連結。GitHub Actions 執行相同命令。通過僅代表契約與參考算法可測，不等於產品運作。
 | 閘門 | 測試 |

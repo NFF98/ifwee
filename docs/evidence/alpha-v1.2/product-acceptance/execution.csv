@@ -1,0 +1,23 @@
+index,執行契約  |  Codex / Playwright / Founder,執行契約  |  Codex / Playwright / Founder.1,執行契約  |  Codex / Playwright / Founder.2,執行契約  |  Codex / Playwright / Founder.3
+0,,,,
+1,階段／規則,責任,執行要求,驗收證據
+2,01 審批,Founder,先核准 Review 的10條原則，再審 Test Cases M欄；不合適的案例填需修改。,審批記錄；凍結100案例版本
+3,02 基線鎖定,Codex,讀 SSOT 與實際 deployment.json，確認 source=880a55a；核對挑戰候選與現有案例庫是否重複，不重複才可稱 holdout。,commit、環境、案例 hash；未去重不得宣稱真正盲測
+4,03 執行環境,Codex,獨立 Playwright config，目標 live Alpha HTTPS；headed、workers=1、真實 Auth/Realtime，不使用 mock；測試群組每案獨立。,配置、每案測試ID、真實 URL
+5,04 測試帳號,Codex,從本機 .env.alpha12-founder 安全讀取兩組帳號；額外3/12/20帳號需隔離配額及授權，不能使用正式帳號；不印密碼。,匿名化帳號代號；無配額記 BLOCKED
+6,05 Oracle,ChatGPT / Founder,以本表預期結果及可獨立計算的數學約束作 oracle；不能以當前程式輸出當預期。可行方案不要求固定唯一排列。,每案原始輸入、可行性見證及獨立核對
+7,06 能力缺失,Codex,需求能力不支援、功能入口缺失或語意拒答，若設計要求成功則 FAIL；安全拒答可另記子判準。不得拿 fallback 充當通過。,FAIL 分類：未實現／錯誤／體驗不達標
+8,07 安全及隔離,Codex,只寫 Alpha 的隔離測試群與明示授權測試規則；不變更 V6、main、B.1。Factory 測試需測試角色與批准隔離，不發布真人未審知識。,跨群、權限、版本和清理證據
+9,08 計時與問答,Codex,以真正瀏覽器事件計數：有效詢問、回答、額外點擊、耗時；基線相同輸入/同一目標；不要宣稱全域最優。,詢問數、操作數、耗時、基線差異
+10,09 結果分類,Codex,PASS=完整滿足；FAIL=斷言不符/缺能力；BLOCKED=環境/授權/帳號不足；NOT RUN=未執行；N/A=Founder明示不適用，仍保留原分母。,逐案實際結果、證據、失敗原因
+11,10 報告,Codex,HTML、trace、錄影、截圖、Excel逐案輸出；避免錄下密碼與token；證據只保存於本機忽略路徑或受控存放區。,每個 case ID 對應報告與檔案
+12,11 真人,Founder,評價自然、精美、WOW 與真實目標履行；讀屏與真機測試不能完全由桌面Chromium代替。,人工紀錄；不得造假 PASS
+13,12 結束,ChatGPT / Codex,核對 100 案例分母、95%門檻、P0全通過；同一輪不得修改產品以提高分數。失敗後另開修正輪。,結果矩陣、差距優先序、版本化回歸
+14,,,,
+15,參考基線｜設計來源（URL）,,,
+16,Alpha 驗收紀錄,https://github.com/NFF98/ifwee/blob/880a55ac5b0adcb9cd3948eafa9cd7ef58f4d429/docs/evidence/alpha-v1.2/acceptance.md,,
+17,統一數學核心,https://github.com/NFF98/ifwee/blob/880a55ac5b0adcb9cd3948eafa9cd7ef58f4d429/docs/ssot/UNIFIED_MATHEMATICAL_CORE.md,,
+18,主動合作探索,https://github.com/NFF98/ifwee/blob/880a55ac5b0adcb9cd3948eafa9cd7ef58f4d429/docs/ssot/ACTIVE_COOPERATION_DISCOVERY.md,,
+19,A01–A20,https://github.com/NFF98/ifwee/blob/880a55ac5b0adcb9cd3948eafa9cd7ef58f4d429/docs/design/cooperation-mvp/05-mvp-acceptance.md,,
+20,上線 Alpha,https://nff98.github.io/ifwee-alpha-preview/,,
+21,部署證據,https://github.com/NFF98/ifwee-alpha-preview/blob/gh-pages/deployment.json,,

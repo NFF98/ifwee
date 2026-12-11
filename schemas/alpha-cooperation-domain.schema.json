@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ifwee.invalid/schemas/alpha-cooperation-domain.schema.json",
+  "title": "IFWEE Alpha 權威合作模型",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "members", "accounts", "goal", "offers", "facts", "assets", "depth"],
+  "properties": {
+    "version": {"$ref": "cooperation-domain.schema.json#/properties/version"},
+    "members": {
+      "type": "array", "minItems": 2, "maxItems": 200, "uniqueItems": true,
+      "items": {"$ref": "cooperation-domain.schema.json#/$defs/id"}
+    },
+    "accounts": {"$ref": "cooperation-domain.schema.json#/properties/accounts"},
+    "goal": {"$ref": "cooperation-domain.schema.json#/properties/goal"},
+    "offers": {"$ref": "cooperation-domain.schema.json#/properties/offers"},
+    "facts": {"$ref": "cooperation-domain.schema.json#/properties/facts"},
+    "assets": {"$ref": "cooperation-domain.schema.json#/properties/assets"},
+    "depth": {"$ref": "cooperation-domain.schema.json#/properties/depth"}
+  }
+}

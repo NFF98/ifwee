@@ -73,5 +73,11 @@ button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
 .graph-card[data-theme=dark]{--graph-summary:#40374c;--graph-button:#bda9f2;--graph-button-fg:#29262e;--graph-accent:#83d9af}
 @media(prefers-color-scheme:dark){.graph-card:not([data-theme]){--graph-summary:#40374c;--graph-button:#bda9f2;--graph-button-fg:#29262e;--graph-accent:#83d9af}}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.cooperation-proposals{display:grid;gap:12px;margin-block:12px}
+.cooperation-proposals>button{justify-self:start}
+.cooperation-proposals h3{margin:0 0 8px}
+.cooperation-proposals textarea,.cooperation-proposals select{width:100%;min-height:44px;border:1px solid #a39ba5;border-radius:12px;background:#fff;color:var(--ink);font:inherit;padding:10px}
+.cooperation-proposals fieldset{display:grid;gap:8px;min-width:0;margin:0;padding:10px;border:1px solid #c5b6e7;border-radius:12px}
 @media(prefers-reduced-motion:no-preference){.tag::before{animation:sticker-wiggle 6s ease-in-out infinite}@keyframes sticker-wiggle{0%,80%,100%{transform:rotate(9deg)}90%{transform:rotate(-6deg)}}}
 @media(prefers-reduced-motion:reduce){.tag::before{animation:none}button{transition:none}button:not(:disabled):active{transform:none}}

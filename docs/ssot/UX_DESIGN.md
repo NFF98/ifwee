@@ -1,5 +1,15 @@
 # IFWEE 使用者體驗 V0.2
 
+## Alpha 1.2 Apple 級產品互動（P0）
+[Active Cooperation Discovery §§3,6](ACTIVE_COOPERATION_DISCOVERY.md) 優先於舊固定表單描述。Conditional Promise 為主要輸入：本人可說「如果有人免費接送，我就參加」或選取／修改系統計算的條件；自由表達與候選皆保留。Active Discovery 僅針對阻塞的未知條件提出必要的個人操作，可拒絕、稍後、其他條件、撤回；不預設固定角色、不強迫全員填表。已批准 V6 視覺、聊天入口及 A2UI compiler 保留。個人詢問由服務端授權，群組只看合法摘要；不省略分享及同版承諾。Apple 級為真人 UX 目標，未獲 Apple 認證；A18 待驗。
+
+---
+
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> V1.5四圖及A14為現行產品體驗；不改已批准配色、字體、版面與元件風格，動態呈現必要問題及已驗證合作方案。
+
 ## 原則
 聊天是主畫面，功能不是 AI 插話。行動建議小而可忽略，只有使用者按下才建立共享卡片。自動推測不能變成承諾。不同功能有不同生命週期：競賽允許各自操作，不需要把每件事變成投票或共同確認。繁體中文自然短句，不用技術術語打擾使用者。
 

@@ -1,0 +1,295 @@
+import {useEffect, useRef, useState, type FormEvent} from 'react';
+import type {CooperationAction, CooperationGoal, CreationPolicy, ProposalCard, ProposalDraft, ProposalStatus} from '../../../packages/social-function-runtime/cooperation-host.ts';
+import {cooperationApi, RuntimeError, runtimeError} from './runtime-api';
+import {CooperationRound} from './CooperationRound';
+import {CompositionGoalFields,compositionFromDraft,emptyComposition} from './CooperationComposition';
+import {compileResourceIdea} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
+
+const labels: Record<CreationPolicy['kind'], string> = {
+ proposer_plus_one: '發起人與另一位成員同意',
+ owner_only: '群組建立者同意',
+ owner_plus: '群組建立者與指定人數同意',
+ proportion: '達到指定同意比例',
+ all: '所有適用成員同意',
+};
+const statusLabels: Record<ProposalStatus, string> = {
+ pending: '等待同意',
+ active: '合作已開始',
+ declined: '未達同意條件',
+ cancelled: '合作已取消',
+ expired: '已到期',
+ roster_changed: '成員已變更，請重新提議',
+ completed: '合作已完成',
+};
+const actionLabels: Record<CooperationAction, string> = {
+ accept: '同意開始合作',
+ decline: '拒絕',
+ cancel: '取消合作',
+};
+type Operation = {draft: ProposalDraft} | {
+ proposalId: string; revision: number; id: string; action: CooperationAction;
+};
+
+function policyDescription(policy: CreationPolicy): string {
+ if (policy.kind === 'owner_plus') return `群組建立者及另外 ${policy.value} 位成員同意`;
+ if (policy.kind === 'proportion') return `至少 ${policy.value}% 適用成員同意`;
+ return labels[policy.kind];
+}
+
+export function CooperationProposals({groupId, online, signal,source,onSourceUsed,onUnsupported}: {
+ groupId: string; online: boolean; signal: number;
+ source:{id:string;summary:string}|null;onSourceUsed:()=>void;onUnsupported:()=>void;
+}) {
+ const [cards, setCards] = useState<ProposalCard[]>([]);
+ const [editor, setEditor] = useState<'closed' | 'edit' | 'preview'>('closed');
+ const [title, setTitle] = useState('');
+ const [summary, setSummary] = useState('');
+ const [ideaStatus,setIdeaStatus]=useState('');
+ const [kind, setKind] = useState<CreationPolicy['kind']>('proposer_plus_one');
+ const [value, setValue] = useState('1');
+ const [hours, setHours] = useState('24');
+ const [goalKind,setGoalKind] = useState<CooperationGoal['kind']>('resource');
+ const [resourceName,setResourceName] = useState('');
+ const [target,setTarget] = useState('2');
+ const [maxPeople,setMaxPeople] = useState('200');
+ const [cost,setCost] = useState('0');
+ const [start,setStart] = useState('');
+ const [end,setEnd] = useState('');
+ const [duration,setDuration] = useState('60');
+ const [composition,setComposition]=useState(emptyComposition);
+ const [selectedRound,setSelectedRound] = useState<string>();
+ const [selectedHistoryRound,setSelectedHistoryRound] = useState<string>();
+ const [preview, setPreview] = useState<ProposalDraft>();
+ const [showHistory, setShowHistory] = useState(false);
+ const [readError, setReadError] = useState('');
+ const [writeError, setWriteError] = useState('');
+ const [pending, setPending] = useState<Operation>();
+ const [busy, setBusy] = useState(false);
+ const [refresh, setRefresh] = useState(0);
+ const [dismissed, setDismissed] = useState<string[]>([]);
+ const writing = useRef(false);
+ useEffect(()=>{
+  if(!source||pending)return;
+  setSummary(source.summary);setEditor('edit');setWriteError('');setIdeaStatus('');
+  onSourceUsed();
+ },[source,pending,onSourceUsed]);
+
+ useEffect(() => {
+  if (!online) return;
+  let active = true;
+  let reading = false;
+  async function read() {
+   if (reading) return;
+   reading = true;
+   try {
+    const next = await cooperationApi.list(groupId);
+    if (!active) return;
+    setCards(next);
+    setReadError('');
+   } catch (error) {
+    if (!active) return;
+    if (error instanceof RuntimeError && ['FORBIDDEN', 'UNAUTHENTICATED'].includes(error.code)) setCards([]);
+    setReadError(runtimeError(error));
+   } finally {
+    reading = false;
+   }
+  }
+  void read();
+  const timer = window.setInterval(() => void read(), 15000);
+  const onFocus = () => void read();
+  window.addEventListener('focus', onFocus);
+  return () => {
+   active = false;
+   window.clearInterval(timer);
+   window.removeEventListener('focus', onFocus);
+  };
+ }, [groupId, online, signal, refresh]);
+
+ function prepare(event: FormEvent) {
+  event.preventDefault();
+  if (!title.trim() || !summary.trim()) return;
+  const policy: CreationPolicy = kind === 'owner_plus' || kind === 'proportion'
+   ? {kind, value: Number(value)}
+   : {kind};
+  const goal: CooperationGoal = goalKind==='resource'?{kind:'resource',name:resourceName.trim(),amount:Number(target)}
+   :goalKind==='meeting'?{kind:'meeting',start:Date.parse(start)/60000,end:Date.parse(end)/60000,duration:Number(duration)}
+   :goalKind==='composition'?compositionFromDraft(composition)
+   :{kind:'activity',totalCost:Number(cost),minParticipants:Number(target),maxParticipants:Number(maxPeople)};
+  const deadline=Date.now()+Number(hours)*3600000;
+  if(goal.kind==='resource'&&!goal.name||goal.kind==='activity'&&goal.minParticipants>goal.maxParticipants||
+     goal.kind==='meeting'&&(!Number.isFinite(goal.start)||!Number.isFinite(goal.end)||goal.end-goal.start<goal.duration||
+      goal.end*60000>=deadline||goal.start*60000<=Date.now())){
+   setWriteError('請確認資源名稱、參與人數或可安排的時段。');return;
+  }
+  if(goal.kind==='composition'&&(!goal.items.length&&!goal.tasks.length||
+    goal.tasks.some(task=>!Number.isFinite(task.start)||!Number.isFinite(task.end)||task.end-task.start<task.duration||
+     task.end*60000>=deadline||task.start*60000<=Date.now()))){
+   setWriteError('請至少加入一項資源或工作，並確認工作時段在合作截止前。');return;
+  }
+  setWriteError('');
+  setPreview({
+   groupId, proposalId: crypto.randomUUID(), title: title.trim(), summary: summary.trim(),
+   deadline, policy, goal,
+  });
+  setEditor('preview');
+ }
+
+ function draftFromIdea(){
+  const result=compileResourceIdea(summary);
+  if(result.status!=='understood'){
+   setIdeaStatus('目前無法從描述確認資源及數量。你仍可手動設定共同目標。');
+   return;
+  }
+  setGoalKind(result.goal.kind);setResourceName(result.goal.name);setTarget(String(result.goal.amount));
+  setIdeaStatus('已填入資源名稱和數量。請核對後再預覽提議。');
+ }
+
+ async function send(operation: Operation) {
+  if (!online || writing.current) return;
+  writing.current = true;
+  setPending(operation);
+  setBusy(true);
+  setWriteError('');
+  try {
+   if ('draft' in operation) {
+    await cooperationApi.propose(operation.draft);
+    setEditor('closed');
+    setTitle('');
+    setSummary('');
+    setComposition(emptyComposition);
+    setPreview(undefined);
+   } else {
+    await cooperationApi.respond(groupId, operation.proposalId, operation.revision, operation.id, operation.action);
+   }
+   setPending(undefined);
+  } catch (error) {
+   if (error instanceof RuntimeError && error.definite) setPending(undefined);
+   setWriteError(runtimeError(error));
+  } finally {
+   writing.current = false;
+   setBusy(false);
+   setRefresh(version => version + 1);
+  }
+ }
+
+ function respond(card: ProposalCard, action: CooperationAction) {
+  if (action === 'cancel' && !window.confirm(`確定取消「${card.title}」？`)) return;
+  void send({proposalId: card.id, revision: card.revision, id: crypto.randomUUID(), action});
+ }
+
+ const current = cards.filter(card => card.status === 'pending' || card.status === 'active');
+ const history = cards.filter(card => card.status !== 'pending' && card.status !== 'active');
+ const retryDisabled = !online || busy || Boolean(pending);
+ return <div className="cooperation-proposals">
+  {editor === 'closed' && <button type="button" className="secondary" disabled={retryDisabled} onClick={() => setEditor('edit')}>＋ 提議合作</button>}
+  {editor === 'edit' && <form className="notice" onSubmit={prepare}>
+   <h3>提議合作</h3>
+   <label htmlFor="cooperation-title">想一起完成什麼？</label>
+   <input id="cooperation-title" required maxLength={100} value={title} onChange={e => setTitle(e.target.value)} placeholder="例如：安排週末接送" />
+   <label htmlFor="cooperation-summary">要達到的目標與必要條件</label>
+   <textarea id="cooperation-summary" required maxLength={500} value={summary} onChange={e => {setSummary(e.target.value);setIdeaStatus('');}} placeholder="例如：需要六個座位，星期日上午到達" />
+   <button type="button" className="text-button" disabled={!summary.trim()} onClick={draftFromIdea}>從描述填入目標</button>
+   {ideaStatus&&<p className="small" role="status">{ideaStatus}</p>}
+   <p className="small">目標和條件會顯示在群組聊天，請先保留個人資料。</p>
+   <label htmlFor="cooperation-goal-kind">要協調哪一件事？</label>
+   <select id="cooperation-goal-kind" value={goalKind} onChange={e=>{
+    setGoalKind(e.target.value as CooperationGoal['kind']);setTarget('2');
+   }}><option value="resource">湊足共同需要的資源</option><option value="activity">確認參與人數與分攤費用</option>
+    <option value="meeting">找出全員都有空的時間</option>
+    <option value="composition">分配多項資源及工作</option>
+   </select>
+   {goalKind==='resource'?<>
+    <label htmlFor="cooperation-resource">資源名稱</label>
+    <input id="cooperation-resource" required maxLength={50} value={resourceName} onChange={e=>setResourceName(e.target.value)} placeholder="例如：座位"/>
+   </>:goalKind==='activity'?<>
+    <label htmlFor="cooperation-cost">全部費用（整數）</label>
+    <input id="cooperation-cost" required type="number" min={0} max={1000000000} value={cost} onChange={e=>setCost(e.target.value)}/>
+   </>:goalKind==='composition'?<CompositionGoalFields draft={composition} change={setComposition}/>:<>
+    <label htmlFor="cooperation-meeting-start">最早可開始</label>
+    <input id="cooperation-meeting-start" type="datetime-local" required value={start} onChange={e=>setStart(e.target.value)}/>
+    <label htmlFor="cooperation-meeting-end">最晚需結束</label>
+    <input id="cooperation-meeting-end" type="datetime-local" required min={start} value={end} onChange={e=>setEnd(e.target.value)}/>
+    <label htmlFor="cooperation-meeting-duration">需要多久（分鐘）</label>
+    <input id="cooperation-meeting-duration" type="number" required min={1} max={10080} value={duration} onChange={e=>setDuration(e.target.value)}/>
+   </>}
+   {(goalKind==='activity'||goalKind==='resource')&&<>
+    <label htmlFor="cooperation-target">{goalKind==='resource'?'需要的總量':'最少參與人數'}</label>
+    <input id="cooperation-target" required type="number" min={goalKind==='resource'?1:2} max={goalKind==='resource'?1000000:200} value={target} onChange={e=>setTarget(e.target.value)}/>
+   </>}
+   {goalKind==='activity'&&<>
+    <label htmlFor="cooperation-max-people">最多參與人數</label>
+    <input id="cooperation-max-people" required type="number" min={2} max={200} value={maxPeople} onChange={e=>setMaxPeople(e.target.value)}/>
+   </>}
+   <label htmlFor="cooperation-policy">何時開始合作？</label>
+   <select id="cooperation-policy" value={kind} onChange={e => {
+    const selected = e.target.value as CreationPolicy['kind'];
+    setKind(selected);
+    setValue(selected === 'proportion' ? '60' : '1');
+   }}>
+    {Object.entries(labels).map(([option, label]) => <option key={option} value={option}>{label}</option>)}
+   </select>
+   {(kind === 'owner_plus' || kind === 'proportion') && <>
+    <label htmlFor="cooperation-threshold">{kind === 'owner_plus' ? '另外需要同意的人數' : '最低同意比例（%）'}</label>
+    <input id="cooperation-threshold" type="number" required min={1} max={kind === 'proportion' ? 100 : 199} value={value} onChange={e => setValue(e.target.value)} />
+   </>}
+   <label htmlFor="cooperation-deadline">合作截止時間</label>
+   <select id="cooperation-deadline" value={hours} onChange={e => setHours(e.target.value)}>
+    <option value="24">24 小時內</option><option value="72">3 天內</option><option value="168">7 天內</option>
+   </select>
+   <button disabled={retryDisabled}>預覽提議</button>
+   <button type="button" className="text-button" onClick={() => setEditor('closed')}>返回聊天</button>
+   <button type="button" className="text-button" onClick={onUnsupported}>找不到合適的做法？提出新需求</button>
+  </form>}
+  {editor === 'preview' && preview && <section className="notice">
+   <h3>{preview.title}</h3>
+   <p>{preview.summary}</p>
+   <p>{preview.goal.kind==='resource'?`需要 ${preview.goal.amount} 份「${preview.goal.name}」`:
+    preview.goal.kind==='meeting'?`全員一起安排 ${preview.goal.duration} 分鐘，${new Date(preview.goal.start*60000).toLocaleString('zh-TW')} 起至 ${new Date(preview.goal.end*60000).toLocaleString('zh-TW')} 止。`:
+    preview.goal.kind==='composition'?`要協調 ${preview.goal.items.length} 項資源及 ${preview.goal.tasks.length} 件工作。`:
+    `${preview.goal.minParticipants}～${preview.goal.maxParticipants} 位參與者，總費用 ${preview.goal.totalCost}`}</p>
+   {preview.goal.kind==='composition'&&<ul>
+    {preview.goal.items.map((item,i)=><li key={'resource-'+i}>{item.label}{item.count>0?` · 群組需要 ${item.count} 份`:''}
+     {item.equivalentTo!==null?` · 可等量替代 ${preview.goal.kind==='composition'?preview.goal.items[item.equivalentTo]?.label:''}`:''}</li>)}
+    {preview.goal.tasks.map((task,i)=><li key={'task-'+i}>{task.label} · {task.duration} 分鐘，{new Date(task.start*60000).toLocaleString('zh-TW')} 至 {new Date(task.end*60000).toLocaleString('zh-TW')}</li>)}
+   </ul>}
+   <p>{policyDescription(preview.policy)}後開始。截止於 {new Date(preview.deadline).toLocaleString('zh-TW')}。</p>
+   <p className="small">送出即表示你本人同意開始合作。</p>
+   <button type="button" onClick={() => void send({draft: preview})} disabled={retryDisabled}>送出提議</button>
+   <button type="button" className="text-button" onClick={() => setEditor('edit')} disabled={Boolean(pending)}>修改提議</button>
+  </section>}
+  {readError && <p className="warning" role="status">{readError} <button type="button" className="text-button" disabled={!online} onClick={() => setRefresh(version => version + 1)}>重新讀取合作</button></p>}
+  {writeError && <p className="warning" role="alert">{writeError}</p>}
+  {pending && !busy && <button type="button" className="secondary" disabled={!online} onClick={() => void send(pending)}>重試原操作</button>}
+  {busy && <p className="small" role="status">正在送出合作操作…</p>}
+  {current.map(card => <article key={card.id} className="notice">
+   <h3>{card.title}</h3>
+   <p>{card.summary}</p>
+   <p>{statusLabels[card.status]} · {card.acceptCount}／{card.eligibleCount} 位成員已同意</p>
+   <p className="small">{policyDescription(card.policy)} · 截止於 {new Date(card.deadline).toLocaleString('zh-TW')}</p>
+   {card.myVote && <p className="small">{card.myVote === 'accept' ? '你已同意開始合作' : '你已拒絕'}</p>}
+   {card.status==='active'&&card.roundId&&<button type="button" onClick={()=>setSelectedRound(selectedRound===card.roundId?undefined:card.roundId!)}>
+    {selectedRound===card.roundId?'收起合作':'打開合作'}</button>}
+   {!dismissed.includes(card.id) && card.allowedActions.map(action =>
+    <button type="button" key={action} className={action === 'accept' ? undefined : 'text-button'} disabled={retryDisabled} onClick={() => respond(card, action)}>{actionLabels[action]}</button>)}
+   {card.allowedActions.includes('accept') && <button type="button" className="text-button" onClick={() =>
+    setDismissed(current => current.includes(card.id) ? current.filter(id => id !== card.id) : [...current, card.id])
+   }>{dismissed.includes(card.id) ? '重新查看提議' : '稍後決定'}</button>}
+   {selectedRound===card.roundId&&card.roundId&&
+    <CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} online={online} signal={signal}
+     onChanged={()=>setRefresh(version=>version+1)}/>}
+  </article>)}
+  {!!history.length && <button type="button" className="text-button" aria-expanded={showHistory} onClick={() => setShowHistory(show => !show)}>合作紀錄（{history.length}）</button>}
+  {showHistory && history.map(card => <article key={card.id} className="notice">
+   <h3>{card.title}</h3>
+   <p>{card.summary}</p>
+   <p>{statusLabels[card.status]}</p>
+   {card.status==='completed'&&card.roundId&&<>
+    <button type="button" className="text-button"
+     onClick={()=>setSelectedHistoryRound(selectedHistoryRound===card.roundId?undefined:card.roundId!)}>
+     {selectedHistoryRound===card.roundId?'收起完成紀錄':'查看完成紀錄'}</button>
+    {selectedHistoryRound===card.roundId&&<CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} online={online}
+     signal={signal} onChanged={()=>setRefresh(version=>version+1)}/>}
+   </>}
+  </article>)}
+ </div>;
+}

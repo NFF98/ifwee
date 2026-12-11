@@ -1,5 +1,15 @@
 # IFWEE 決策紀錄 V0.2
 
+## 2026-12-10 Founder 設計決策
+確認 [Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md)：Conditional Promise 主輸入、Gap 核心分析、Active Discovery 動態補輸入、Common Goal Achievement 最終輸出；Verified Compositional Semantic Compiler、Approved Function Registry/Discovery Rules、Hybrid Adaptive Input、零即時 AI、有限 robust decision policy、Apple 級 UX 目標；維持 5 Engines + 7 LEGO + 1 Unified Core。Alpha 1.2 下一迭代接續既有成果，實作與 A16–A20 未驗收，不改歷史成績。
+
+---
+
+
+> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+
+> 2026-12-09 Founder 決策（Q04-R24/R25）：最終架構已批准；舊條件及PR35統一入口及權威狀態、保留專用策略、等價回歸後清理。D-008/D-017的人數／兩場景限制由新版目標取代，實測邊界保留。
+
 2026-12-04：保留 V0.1 歷史決策；V0.2 以 D-015 起更新方向。Founder 已確認產品名稱 IFWEE、核心方向及文件架構；下列細部設計作 V0.1 初始工作假設，尚未驗證，後續由 Founder 透過 PR 調整。
 
 | ID | 決策 | 理由及狀態 |

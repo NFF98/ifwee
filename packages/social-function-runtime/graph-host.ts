@@ -1,5 +1,5 @@
 // Authenticated graph factory service boundary. No browser supplied state/actor/approval/library.
-import {beginProduction,answerProduction,reviseProductionSlot,currentSession,previewProduction,createApprovedInstance,loadApprovedRegistry,type ProductionSession} from '../batch-factory/card-factory.ts';
+import {beginProduction,answerProduction,reviseProductionSlot,currentSession,previewProduction,createApprovedInstance,loadApprovedRegistry,proposeGraphCustomization,type ProductionSession} from '../batch-factory/card-factory.ts';
 import {readGraphProjection,executeGraph,type GraphInstance,validateGraphSpec} from './graph.ts';
 import type {RuntimeDependencies} from './server.ts';
 type Obj=Record<string,unknown>;
@@ -23,8 +23,9 @@ function factoryError(e:unknown):never{
 async function publicSession(id:string,s:ProductionSession,lib:Library,mem:Memory,ctx:Context){
  const q=s.question;
  const p=s.status==='ready_for_review'?await previewProduction(s,lib,mem,ctx):null;
+ const customization=s.status==='needs_batch'?await proposeGraphCustomization(s.request,lib):null;
  // Do not return internal request, memory, state, candidate set, or approvals.
- return {sessionId:id,revision:s.revision,hash:s.hash,status:s.status,question:q?{id:q.id,kind:q.kind,label:q.label,options:q.options.map(o=>({id:o.id,label:o.label})),...(q.min===undefined?{}:{min:q.min}),...(q.max===undefined?{}:{max:q.max})}:null,preview:p?{hash:p.hash,values:p.values,deadline:p.deadline,sources:p.sources,summary:p.summary}:null};
+ return {sessionId:id,revision:s.revision,hash:s.hash,status:s.status,question:q?{id:q.id,kind:q.kind,label:q.label,options:q.options.map(o=>({id:o.id,label:o.label})),...(q.min===undefined?{}:{min:q.min}),...(q.max===undefined?{}:{max:q.max})}:null,preview:p?{hash:p.hash,values:p.values,deadline:p.deadline,sources:p.sources,summary:p.summary}:null,...(customization?{customization}:{})};
 }
 export async function handleGraphAction(actor:string,body:Obj,deps:RuntimeDependencies){
  const rpc=(action:string,args:Obj)=>deps.rpc('ifwee_graph_factory',{p_actor:actor,p_action:action,p_args:args});
