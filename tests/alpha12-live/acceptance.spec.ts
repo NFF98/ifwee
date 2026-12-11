@@ -35,17 +35,23 @@ for (const entry of cases) {
     if (!access.rotated) unavailable('需先輪替已揭露的測試憑證，並在本機帳號檔標記已輪替。');
     if (access.accounts.length < entry.accounts) unavailable(`需要 ${entry.accounts} 個已核准的隔離帳號，目前可用 ${access.accounts.length} 個。`);
     const live = new Live(browser, info, access.accounts.slice(0, entry.accounts));
+    let failure: unknown;
     try {
       await live.start(entry.accounts, { widths: recipe.widths, zones: recipe.zones });
       await recipe.run!(live);
-    } catch (error) {
-      if (error instanceof Blocked) unavailable(error.message);
-      const original = error as Error;
+    } catch (error) { failure = error; }
+    finally {
+      try { await live.finish(); }
+      catch (error) { failure ??= error; }
+    }
+    if (failure) {
+      if (failure instanceof Blocked) unavailable(failure.message);
+      const original = failure as Error;
       const safe = new Error(live.sanitize(original.message));
       const stack = original.stack?.split('\n').filter(line => /^\s+at /.test(line)).join('\n');
       if (stack) safe.stack = `${safe.name}: ${safe.message}\n${live.sanitize(stack)}`;
       throw safe;
-    } finally { await live.finish(); }
+    }
     if (recipe.pending) {
       info.annotations.push({ type: recipe.pending, description: recipe.reason });
       test.skip(true, recipe.reason);

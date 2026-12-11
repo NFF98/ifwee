@@ -1,6 +1,6 @@
 # IFWEE Alpha 1.2 產品驗收
 
-從 `.alpha12-work` 執行。請備妥 Node.js 22、Python 3、`npm ci` 安裝的套件和 Playwright Chromium。可用 `npx.cmd playwright install chromium` 安裝 Chromium。若瀏覽器已放在自訂快取，請先設定 `PLAYWRIGHT_BROWSERS_PATH`。啟動後會顯示 Chromium 視窗，完成後直接開啟本輪 HTML，並以程序退出碼反映驗收門檻。
+從 `.alpha12-work` 執行。請備妥 Node.js 22、Python 3、`npm ci` 安裝的套件和 Playwright Chromium。可用 `npx.cmd playwright install chromium` 安裝 Chromium。若瀏覽器已放在自訂快取，請先設定 `PLAYWRIGHT_BROWSERS_PATH`。啟動後會顯示 Chromium 視窗。共用流程閘門先驗證真實 Auth、建群、邀請、錄影環境、雙端即時互傳及關閉瀏覽器。閘門失敗時停止批次，報告列出被阻擋的案例。程序完成後會開啟本輪 HTML，退出碼反映執行結果和完整驗收門檻。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\alpha12-acceptance.ps1
@@ -10,11 +10,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\alpha12-accept
 
 每人以不同 Chromium BrowserContext 真實登入。登入及邀請在未錄製的 Context 完成，登入狀態只在記憶體移交。每案留存已遮蔽畫面的 PNG、登入後 WebM 和 JSON 追蹤。JSON 追蹤只保留帳號代號、相對時間、允許列出的操作、HTTP 狀態、實測計數及本案群組名稱。第三方網路受限於該輪 Alpha 的 Pages 及 Supabase 端點。執行前和執行後都核對部署憑據與固定案例雜湊。
 
+## 首輪逾時與修復
+
+首輪保留在原本的 `test-results/alpha12-result`、`alpha12-html` 及 `alpha12-live`。原始報表列出 80 個逾時。Playwright HTML 的詳細步驟確認 80 個都停在 `Live.enter()` 的群組按鈕點擊。TC001 與 TC002 的追蹤均顯示登入、建群及邀請已完成。舊定位器只用群組名做完整文字比對，但畫面的名稱節點也含「建立者／成員」字樣。修正後依群組清單列的可及性名稱定位，並保留點擊後的精確群組標題核對。
+
+共用步驟現在包含具名的開始、完成、中斷及耗時，並保留建群與邀請的真實 HTTP 狀態。通用操作最多 8 秒，共用步驟及導覽最多 12 秒。首次 120 秒單案總上限維持原設定。Realtime 保留瀏覽器原生連線並只記錄允許的事件種類，驗證可收到伺服器廣播。
+
+修復後的 TC001 單案為 PASS，A、B 的發送請求均回傳 HTTP 200，兩端均收到對方的 Realtime 廣播。五案冒煙的閘門通過，TC001、TC011、TC022 為 PASS。TC003 的資源名稱仍為空白、數量停在預設 2，未產生核准輸入需要的 6 份預覽。TC051 的合作 API 回傳 `bounded-infeasible`，未產生兩份交接見證。這兩案各自記為 FAIL。完整驗收尚待 Founder 執行。
+
 ## 報告
 
-- `test-results/alpha12-result/index.html` 為驗收總表，可依狀態篩選及查閱 PASS 判準。
-- `test-results/alpha12-result/acceptance.xlsx` 含摘要、原核准 100 案例結果與執行契約。`results.json` 為等效逐案機器可讀結果。
-- `test-results/alpha12-html/index.html` 為 Playwright 詳細報告。逐案媒體與追蹤檔可從總表的證據欄或 Playwright 詳細報告開啟。
+- 每輪啟動器會建立 `test-results/alpha12-runs/<執行識別>/`。該輪的 `alpha12-result/index.html` 可依狀態篩選、查閱核准判準及閘門結果。
+- 同輪的 `alpha12-result/acceptance.xlsx` 含摘要、原核准 100 案例結果與執行契約。`results.json` 為等效逐案機器可讀結果。
+- 同輪的 `alpha12-html/index.html` 為 Playwright 詳細報告。逐案媒體與追蹤檔可從總表的證據欄或 Playwright 詳細報告開啟。
 - 正式門檻為固定分母 100、至少 95 PASS，且所有 P0 PASS。部分自動斷言通過後，仍維持 `BLOCKED` 或 `NOT RUN`，直到原核准判準所需證據齊備。產品斷言不符記為 `FAIL`。
 
 ## 執行覆蓋
@@ -54,5 +62,5 @@ TC029、TC030、TC057、TC058、TC078–TC080 另需第三個帳號。TC099／TC
 下列命令只列出 100 個案例，無需帳號、瀏覽器或後端寫入。
 
 ```powershell
-node node_modules/@playwright/test/cli.js test --config=playwright.alpha12.config.ts --list --reporter=list
+node node_modules/@playwright/test/cli.js test --config=playwright.alpha12.config.ts --project=alpha12-acceptance --no-deps --list --reporter=list
 ```
