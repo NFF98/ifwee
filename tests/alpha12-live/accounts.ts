@@ -1,0 +1,39 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+
+export const alphaUrl = 'https://nff98.github.io/ifwee-alpha-preview/';
+export const alphaApi = 'https://qrvevcevnadlbytapakx.supabase.co';
+export type Account = { alias: string; email: string; password: string };
+
+export function parseAccounts(text: string): Account[] {
+  const values = parseEnv(text);
+  const accounts: Account[] = [];
+  for (const [index, alias] of [...'ABCDEFGHIJKLMNOPQRST'].entries()) {
+    const block = new RegExp(`^成員[ \\t]+(?:${alias}|${index + 1})[ \\t]*\\r?\\n電子郵件[ \\t]+([^\\r\\n]+)\\r?\\n密碼[ \\t]+([^\\r\\n]+)`, 'm').exec(text);
+    const email = values[`ALPHA12_${alias}_EMAIL`] ?? block?.[1].trim();
+    const password = values[`ALPHA12_${alias}_PASSWORD`] ?? block?.[2].trim();
+    if (!email && !password) continue;
+    if (!email || !/^[^\s@]+@[^\s@]+$/.test(email) || !password || password.length < 8) {
+      throw new Error(`成員 ${alias} 的測試帳號格式不完整。`);
+    }
+    accounts.push({ alias, email, password });
+  }
+  if (accounts.length < 2 || accounts.some(({ alias }, index) => alias !== 'ABCDEFGHIJKLMNOPQRST'[index]) ||
+      new Set(accounts.map(account => account.email.toLowerCase())).size !== accounts.length) {
+    throw new Error('需要相異的 Alpha 成員 A、B 測試帳號。');
+  }
+  return accounts;
+}
+
+export function loadAccounts() {
+  let text: string;
+  try { text = readFileSync('.env.alpha12-founder', 'utf8').replace(/^\uFEFF/, ''); }
+  catch { throw new Error('無法讀取本機 .env.alpha12-founder。'); }
+  if (/^https:\/\//m.test(text) && !text.split(/\r?\n/).includes(alphaUrl)) {
+    throw new Error('帳號檔指定的部署網址不符 Alpha 1.2。');
+  }
+  return {
+    accounts: parseAccounts(text),
+    rotated: parseEnv(text).ALPHA12_CREDENTIALS_ROTATED === 'true',
+  };
+}
