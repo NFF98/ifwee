@@ -1,5 +1,8 @@
 # 核心引擎工程鎖定 v0.8（Founder 授權進入工程實作）
 
+> 本輪唯一工程指令：[07 Codex 任務](../design/cooperation-mvp/07-codex-alpha-implementation.md) 最新 2026-12-12 段，依 [主動喬 SSOT](ON_DEMAND_COOPERATION.md)。保留 WIP/既有架構及證據，先無外部費用完整產品流程，再在授權下真 AI 測試；不重建、不部署正式環境。
+
+
 ## Alpha 1.2 最新工程順序
 2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
 Founder 停止原 CLI 工作後先保留本機 WIP（禁止 reset/clean），從 PR39 及 design/alpha-1.2-active-discovery 新版規格續接。唯一工程任務為 [07 Alpha 1.2](../design/cooperation-mvp/07-codex-alpha-implementation.md)，A01–A20；不重建聊天、舊 solver 或 UI。先凍結獨立數學／語意驗收再工程化，正式垂直閉環、泛化、真實 batch、容量與安全、隔離部署。保留 main/V6/B.1，僅 Founder 真人 UAT／批准／外部憑證需其參與。
