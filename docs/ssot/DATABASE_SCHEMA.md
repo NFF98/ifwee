@@ -1,24 +1,11 @@
-# IFWEE 資料庫規格 V0.3
-
-### Alpha 1.2 本機候選的遷移
-
-`20261210050404_alpha12_discovery_registry.sql` 加入私有探索策略版本、審批及發布指向。三表開啟 RLS，撤銷客戶端與 `service_role` 直接權限。資料庫管理功能核對候選內容與原檔雜湊，再記錄真人審查者及驗證報告雜湊。建立正式輪次時鎖定當時已批准的策略。撤回後停止使用該策略的探索，既有方案及履行紀錄依原版本保留。
-
-原 `ifwee_cooperation_round` 保留身分、群組成員、期限和版本的交易檢查。擴充的操作收據記錄問題回答與重送指紋。延後狀態僅存本人草稿，群組版本及其他人的畫面保持原值。
-
-## Alpha 1.2 邏輯資料契約（未遷移）
-2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
-§4 定義 semantic_rules、function_versions、discovery_rules、verification_evidence、approvals、publication_channels 與 group_instances 的目標邏輯欄位；先映射現有不可變 Registry 與批准版本，勿重建。個人 Promise、共享摘要、詢問授權、問題 actor/scope/answer domain/revision/deadline、拒答/延後、預算、停止原因與假設界需權威保存。D05 私人資料不進未授權群組計算；D08 私人問題及答案以 RLS/host actor 投影隔離，不能透過排序、通知或錯誤洩漏。假設不能當已確認資源。實例鎖定語意／功能／探索版本；CAS 撤回使相關未提交承諾失效；舊歷史不改。A20 必須真實 DB/RLS/雙帳號驗證。
-
----
-
-
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
-
-> 保留原DB/RLS安全及相容。D01–D12、統一求解結果、授權意願、承諾／履行與機器契約同步；不直接修改正式資料。
-
-狀態：可實作的設計，尚無 migration 或雲端資料庫。PostgreSQL/Supabase；uuid 使用資料庫或服務產生，時間 timestamptz UTC；revision/seq bigint 非負，對外限制 JS safe integer；所有金額為整數日圓，無浮點金錢。
-
+# Alpha 1.3 Database Schema
+既有 DB/SQL/RLS、Auth、group/messages、graph/typed/runtime、approved registry、cooperation_round 保留。以下新增邏輯型別須由 Codex 對照現有 schema/migrations 映射並提交回滾方案，未實作/部署。禁止建立第二套權威狀態或修改正式資料。
+## 新增資料契約
+- GoalDraft / AnalysisConsent / AnalysisJob：actor/group、selection IDs+revisions/hash、purpose/provider、author/subject consent scope/version、expiry、idempotency、budget reservation、status、private IR/evidence refs；RLS/可信 host 隔離，撤回阻止後續使用，原文最小化與有限保存，不進一般日誌。
+- RoundSnapshot：typed resource/predicate/conditional promise/preference/unknown domain、consent/actor、time、registry versions、goal/state/proposal revisions；已知/假設/拒答/延後/撤回分離。DecisionIntent 綁 recipient/predicate/domain/time window/cost/revision/visibility，私密答覆/延後不直接洩漏；只授權事實入群組求解。候選/見證/上下界/搜尋狀態/provenance。
+- SuccessCriteria/FulfillmentEvidence/SuccessConfirmation：goal revision、可觀測條件、期限、相關人本人確認；successRevision 與 proposal/state 分離；部分/異議不算達成。RewardIntent 綁 payer/round/successRevision/policyVersion/amount/currency/idempotency；測試意願不是真付款，真支付 disabled。
+- Approved Registry：版本化 operators、function/discovery/interaction、驗證證據、批准與發布；原 20261210050404 等既有策略版本及權限保留、撤銷阻止新用、歷史不改。新增語意與策略按 typed IR/CEGIS 映射。
+原子交易、UUID、UTC、整數金額/單位、server-derived actor、唯一索引與冪等指紋、RLS/權限矩陣、回滾與兩帳號/外人攻擊測試保持；同一 proposal 逐人確認不互相失效。任何新增欄位以 machine schema 與程式為準，文件不是 migration。詳見 [產品](ON_DEMAND_COOPERATION.md)、[核心](UNIFIED_MATHEMATICAL_CORE.md)、[API](API_CONTRACT.md)。
 ## 資料表（PK / FK / 唯一性）
 | 表 | 欄位與關聯 | 限制及索引 |
 |---|---|---|
@@ -69,6 +56,6 @@ IFWEE 專用 staging 已套用 20261206003515、20261206003920、20261206004616 
 
 `typed_versions` 鎖定已審規格雜湊、介面標籤、已審輸出清單及隱私審查報告雜湊。`typed_grants` 只授權規格版本，跨群重用由各群組各自建立實例。`typed_instances` 保存群組、填寫分配、成員世代、截止、版本、本人輸入及本次同意。`typed_operations` 以實例及操作 ID 去重，只保存提交者、命令雜湊和版本。RPC 沿用群組鎖，每次寫入重查成員世代及同版 CAS；群組結果只在已授權快照編譯。四張表位於私有 schema，啟用 RLS 並撤銷 API 角色的直接存取。詳 [型別化群組 Runtime](TYPED_GROUP.md)。
 
-## Alpha 1.2 探索知識版本與私人延後
+## 既有 Alpha 1.2 探索知識版本與私人延後（兼容）
 
 `cooperation_discovery_versions.spec` 的組合規格可附 `bundle`，內容由 SQL 驗證，納入原有 `content_hash`、核准、固定版本與撤銷流程。私有操作表沿用既有重送雜湊。服務專用 RPC 只查當前群組版本的延後操作，提供 Edge 篩選當次可詢問者。瀏覽器取得自己的問題及本人的條件。既有輪次資料及批准記錄保留原格式。
