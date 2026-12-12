@@ -1,5 +1,8 @@
 # IFWEE 商業計畫 V0.2
 
+> 2026-12-12 Founder 鎖定：Messenger × On-demand Cooperation；Conditional Promise × Gap Intelligence × Common Goal Achievement；主動喬。Free to Chat × Free to Try × Reward on Success。初期成功後自願打賞（Alpha 不扣款）；未來事先同意成功費，未完成不收成功費。下方舊定位、訂閱/價格假設及零即時 AI 成本為歷史，現行政策與成本歸因以 [主動喬 SSOT](ON_DEMAND_COOPERATION.md) §§1,5 為準。
+
+
 ## 2026-12-10 產品價值鎖定
 2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
 **Conditional Promise 主輸入 × Gap Intelligence 核心分析（Active Discovery 動態補輸入）→ Common Goal Achievement 最終輸出。** 使用者不需要自行找出誰能幫忙、填完整問卷或知道全部資源；IFWEE 依有限數學策略探索條件式合作，尊重隱私及本人承諾，實際完成才為 WOW。Approved Function Registry 的可重用語意／探索知識與數學驗證是潛在 MOAT，未以真人驗證前不宣稱已達成。
