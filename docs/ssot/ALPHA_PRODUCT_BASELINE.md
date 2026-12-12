@@ -1,5 +1,8 @@
 # IFWEE — V1.5 Alpha Product Baseline（Founder APPROVED）
 
+> 2026-12-12 Founder 新產品方向：[主動喬 SSOT](ON_DEMAND_COOPERATION.md) 為本輪產品政策單一權威。Messenger × On-demand Cooperation；主動選擇會話而非自動掃描，AI 草稿由相關人確認，履行達成後才有打賞／已約定成功費。保留 5 Engines + 7 LEGO + 1 Core。真實付費及私人資料未授權，main/V6/B.1 不動。
+
+
 ## 2026-12-10｜Alpha 1.2 設計更新（Founder 確認產品方向）
 **[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md)** 為本輪新增權威規格。Conditional Promise 是主要輸入（需求及供給可雙向）；Gap Intelligence 是核心分析；Active Discovery 是動態補充輸入（問誰、什麼、何時、停止）；Common Goal Achievement 是最終輸出。Hybrid Adaptive Input（開放式＋系統計算選項）、Verified Compositional Semantic Compiler、Registry Discovery Rules、有限 robust decision policy、個人安全投影均為 P0。Alpha 1.2 為測試迭代，架構仍 V1.5，不增加引擎或 LEGO。此更新優先於下方舊的範圍／流程描述；保留安全、相容及歷史證據。新增 A16–A20 未驗收，不能引用 PR35 分數宣稱完成。
 
