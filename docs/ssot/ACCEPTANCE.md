@@ -1,5 +1,8 @@
 # IFWEE 驗收標準 V0.2
 
+> 新增 [ODC-01～12](ON_DEMAND_COOPERATION.md)，全 NOT RUN。AC-03/11 舊自動建議期望由主動入口及盲測取代；AC-13 改驗普通聊天零 AI、既有功能及手動喬在 AI 停機時照常；歷史證據保留，安全閘門、A01–A20、六大技術各95%及原100案回歸維持。
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > Alpha採A01–A15，以下AC保留作既有回歸及安全/品質要求；Alpha READY與真人MVP PASS分開。

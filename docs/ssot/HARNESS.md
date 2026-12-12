@@ -1,5 +1,8 @@
 # IFWEE 開發規則 V0.2
 
+> 2026-12-12 硬性閘門更新：以 [主動喬 SSOT](ON_DEMAND_COOPERATION.md) §4 為唯一線上 AI 例外；僅明示選取、授權、服務端預算閘門成立的合作分析允許呼叫，平時聊天一律禁止掃描/推論。未核准付費、未授權資料、未確認承諾/付款仍 NO GO。
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > Codex在單次整合任務內完成實作、測試、證據、隔離Alpha網址，無需每階段Founder批准；仍遵守權限、成本、真實測試及禁止直接發布main。
@@ -18,7 +21,7 @@ main 是唯一正式規格來源。Runtime 與 Primitives 是共用能力的權�
 7. 失敗保留錯誤證據、修復後重跑；不得刪除測試逃避失敗。
 
 ## 硬性閘門
-不得即時呼叫雲端 AI；不得自動上傳私人聊天；不得執行未驗證任意程式；不得洩漏憑證；不得未確認即代人承諾或付款。任何違反均 NO GO。
+除本文件新增的主動喬明示授權例外，不得即時呼叫雲端 AI；不得自動上傳私人聊天；不得執行未驗證任意程式；不得洩漏憑證；不得未確認即代人承諾或付款。任何違反均 NO GO。
 新增 primitive 必須有獨立測試、型別、上限、權限、版本及相容性規則；只改模板不應修改 Runtime。AI 提議的任意程式碼不得直接上線。至少兩類互動經同一執行路徑才可宣稱 Runtime 通用性初步通過。
 ## 初始例外
 空 Repository 的第一個 README 直接初始化；V0.1 與 V0.2 SSOT 均以文件 PR 建立。初始尚無 CI 與產品程式碼，文件合併不等於驗收通過。後續程式 PR 必須實際建置 CI。不得修改 CKM 或複製其舊產品技術作 IFWEE 事實。

@@ -1,5 +1,8 @@
 # IFWEE 系統設計 V0.2
 
+> 新版入口、非同步分析 Worker、Semantic IR、SuccessCriteria、RewardIntent 與權威版本契約見 [主動喬 SSOT](ON_DEMAND_COOPERATION.md) §§4–6。重用既有 Auth/DB/RLS/Realtime/Runtime/A2UI；新增契約需與 schema/migration 同步，AI 及支付與聊天隔離，真支付 disabled。
+
+
 ## Alpha 1.2 系統架構
 2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
 聊天→本人提議及建立政策→E01 verified semantic compiler／approved registry→E02 雙向 Conditional Promise／Hybrid Adaptive Input→七 LEGO 已知候選＋假設 repair→統一核心 Gap/反事實→E03 robust inquiry（誰、什麼、何時、停止）→E04 actor-scoped 介面→本人同版承諾、履行。E05 批次 AI 工廠只發布語意、功能、探索、互動知識；所有正式 runtime 為 deterministic Non-AI，聊天與工廠、求解資源隔離。

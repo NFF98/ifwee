@@ -1,5 +1,8 @@
 # IFWEE — Chat-first × On-demand Cooperation MVP V1.5｜Founder APPROVED（待實作）
 
+> 2026-12-12 最新設計：[主動喬 SSOT（含新版四張整合圖）](../../ssot/ON_DEMAND_COOPERATION.md)，Messenger × On-demand Cooperation。下方四張舊圖保留作歷史相容參照；新版以主動選取、明示授權、相關人確認及履行成功後打賞為準。M00–M08 及五引擎保留。
+
+
 **Alpha 1.2（2026-12-10）**｜[Active Cooperation Discovery SSOT](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md) 為新增權威設計；5 Engines + 7 LEGO + 1 Unified Core 不變。Conditional Promise 主輸入 → Gap Intelligence → Active Discovery 動態補輸入 → Common Goal Achievement 最終輸出。零即時 AI；所有新能力仍待實作及 A16–A20 驗收。
 ## Alpha 1.2 設計索引（最新）
 [完整核心規格](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md)｜[四圖](#四張整合圖)｜[A01–A20](05-mvp-acceptance.md)｜[新工程任務](07-codex-alpha-implementation.md)。M03：本人 Conditional Promise 的 verified semantic compiler／Hybrid Adaptive Input；M05：Approved Registry DiscoveryRules 與已知/假設候選；M06：統一求解＋反事實＋最少主動詢問；M07：批次 AI 生成及批准重用；M08：actor-scoped 私密問題、獨立授權及停止。正常聊天始終獨立。M00–M08 既有模組保留。

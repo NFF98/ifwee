@@ -1,5 +1,8 @@
 # IFWEE 使用者體驗 V0.2
 
+> 新版 UX 權威：[主動喬 SSOT](ON_DEMAND_COOPERATION.md) §3。聊天室固定「喬一下」、多選或手動方向、授權預覽、私人草稿、共同確認、合作、履行、達成後可略過打賞；保留 V6 視覺及可及性。下方自動語意建議、從最近五則自動偵測均為歷史，不再實作。
+
+
 ## Alpha 1.2 Apple 級產品互動（P0）
 [Active Cooperation Discovery §§3,6](ACTIVE_COOPERATION_DISCOVERY.md) 優先於舊固定表單描述。Conditional Promise 為主要輸入：本人可說「如果有人免費接送，我就參加」或選取／修改系統計算的條件；自由表達與候選皆保留。Active Discovery 僅針對阻塞的未知條件提出必要的個人操作，可拒絕、稍後、其他條件、撤回；不預設固定角色、不強迫全員填表。已批准 V6 視覺、聊天入口及 A2UI compiler 保留。個人詢問由服務端授權，群組只看合法摘要；不省略分享及同版承諾。Apple 級為真人 UX 目標，未獲 Apple 認證；A18 待驗。
 

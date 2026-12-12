@@ -1,5 +1,8 @@
 # IFWEE
 
+> 2026-12-12 Founder 新方向（隔離 Alpha 設計，未部署）：**Messenger × On-demand Cooperation**；**Conditional Promise × Gap Intelligence × Common Goal Achievement**；主動喬。詳見 [最新主動喬 SSOT](docs/ssot/ON_DEMAND_COOPERATION.md)。下方原定位與階段說明保留為歷史。
+
+
 **Messenger × On-demand**
 
 **Conditional Promise × Gap Intelligence × Common Goal Achievement。**

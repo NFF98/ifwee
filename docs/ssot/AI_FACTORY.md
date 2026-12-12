@@ -1,5 +1,8 @@
 # IFWEE AI 工廠 V0.2
 
+> 新版 AI Trigger Policy 以 [主動喬 SSOT](ON_DEMAND_COOPERATION.md) §4 為準：平時聊天零分析；明示授權的選定會話採 Online AI First（Gemini 主力；DeepSeek/OpenAI 可選備援）。API 預設關閉，預算、資料同意及供應商條款先核對；無授權/無預算不呼叫。批次工廠及既有確定性執行維持。下方零即時 AI 絕對禁令及背景辨識屬舊政策。
+
+
 ## Alpha 1.2 AI / Non-AI（P0）
 依 [Active Cooperation Discovery §§2,4,7](ACTIVE_COOPERATION_DISCOVERY.md)，Founder 強 AI 僅離線批次生成／修訂 Semantic Rules、FunctionSpec、DiscoveryRules、InteractionSpec、反例與測試；不自行訓練模型，不增加付費 API。真人語意盲測、數學 Oracle、隱私安全及批准後才發布。正式產品全部日常聊天、有限語意解析、動態選項、Gap、問誰／什麼／何時／停止、求解、UI、承諾及履行為 deterministic Non-AI。AI 停機仍可使用已批准功能；未知需求只 abstain／本人選擇批次，無 online fallback。AI 理解一次，數學驗證一次，全球重用無數次。A19/A13 實際批次跨群證據待驗。
 

@@ -1,5 +1,8 @@
 # IFWEE 七天路線圖 V0.2
 
+> 2026-12-12 優先順序：保留現有 Alpha → 主動喬／資料授權／草稿／共同目標 → 既有確定性合作及版本修復 → 履行達成／測試打賞 → 線上語意授權測試 → 完整100案及真人 UAT。詳見 [主動喬 SSOT](ON_DEMAND_COOPERATION.md) §§8–9。舊七天排程不作新承諾。
+
+
 > **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 
 > 七天為目標非承諾，當前唯一工程任務見07-codex-alpha-implementation.md；不將舊研究任務視為前置門檻。

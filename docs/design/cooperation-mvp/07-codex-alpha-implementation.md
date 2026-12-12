@@ -1,5 +1,18 @@
 # CODEX — IFWEE V1.5 完整產品 Alpha 實作任務（唯一工程任務）
 
+## 2026-12-12 — 最新唯一工程任務：主動喬（D-032）
+Founder 已確認 Messenger × On-demand Cooperation；Conditional Promise × Gap Intelligence × Common Goal Achievement。完整規格、四圖、AI 授權、成功付費及 ODC-01～12 驗收：[ON_DEMAND_COOPERATION](../../ssot/ON_DEMAND_COOPERATION.md)。本段取代下方舊工程順序及零即時 AI、自動聊天建議規則；其餘安全、架構及既有驗收保留。
+1. 在現有 Windows Alpha worktree 先記錄 git status、diff、HEAD、未推送 benchmark；保留未提交成果及測試報告，不 reset/clean、不盲目切換分支。fetch design/on-demand-cooperation，從既有 implementation/alpha-1.2（已核對17eea3e）或其更新基線整合這次純文件提交；若本地有新成果，以安全 WIP 分支/commit 或人工合併保留，不覆蓋。不要直接改 main 或已部署版本。
+2. 核對真實 repo：標出聊天自動語意偵測與建議入口、現有 cooperation round、typed intent、RLS/版本事件、factory、UI；先凍結新舊驗收映射與完整產品基線。現有六大技術各95%要求維持；原30案16 PASS/13 FAIL/1 BLOCKED 及本地 benchmark 0/200 僅作待核對證據，不充當新成果。
+3. 先做完整無費 vertical slice：正常聊天零分析、固定「喬一下」、方向／多選／手動、授權預覽、可取消的私人草稿、相關人確認共同目標和成功判準。移除聊天自動語意掃描及自動建議入口，不移除已批准模板的手動入口。真 AI adapter feature flag 預設 OFF；用明示 mock 或手動資料進行產品流程，不冒充真 AI。
+4. E01 統一 Semantic IR（現有 parser adapter 與 Gemini adapter）；服務端驗證 consent、selection hash、版本、資料最小化與預算；非同步 worker 不阻塞聊天；provider fallback 需獨立同意。構造及拒絕 prompt injection、未授權作者、跨群、撤回、重放、版本過期反例。Gemini 模型 ID/價格/資料政策以官方文件鎖定；未獲 Founder 授權不得發付費 API 請求或送真私人對話。DeepSeek/OpenAI optional，不以多家競賽當 P0。
+5. E02–E05、7 LEGO、Unified Core、A2UI 重用；以同一權威 Runtime 接目標、本人條件、Gap、私密最少詢問、可行見證、同版承諾、履行。修 REVISION_CONFLICT，區分 state/goal/proposal revision、CAS、冪等事件；本人承諾與實際成功分離。TC003/TC041/TC051 查真因；不硬寫案例答案。
+6. 成功契約及打賞：實際履行＋相關人確認預先成功判準才 achieved；失敗/異議/部分/逾期不開成功費。只建 Alpha 測試打賞意願、可略過、明示不扣款、冪等、無代付，不建立真支付商帳號／交易；保留未來成功費的 versioned agreement 介面但 disabled。價格、真支付、退款及法律政策另行 Founder 批准。
+7. 完整產品 Playwright：ODC-01～12、A01～20、原有安全及功能回歸；先原30案再剩70案，更新 Excel Matrix，輸出 HTML、截圖、錄影、去敏感 trace 與 results.json。另完成獨立 gold 標註（200草案及8爭議需真人裁決，未取得列 BLOCKED）、同資料比較 local/online/hybrid，報 coverage、錯誤、費用、端到端 P95；沒有 API key/預算則完成所有無費工作並明確列真 AI BLOCKED。六大技術各≥95%不得平均抵銷，Founder 只測完整 APP。
+8. 交付整合分支及 PR、可回滾 migration、CI/產品測試證據、可執行本機入口、差異及未測項；保護 V6/main/B.1/現行 Alpha 部署。新的隔離部署與付費需相應授權。非必要選擇自行解決；不可無限循環、假造分數、重建既有基礎設施或停在單引擎研究。
+每次回報：實際完成/未完成、誰負責、下一步與精確阻礙。此文件為設計及工程任務，非已實作證明。
+
+
 **Alpha 1.2（2026-12-10）**｜[Active Cooperation Discovery SSOT](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md) 為新增權威設計；5 Engines + 7 LEGO + 1 Unified Core 不變。Conditional Promise 主輸入 → Gap Intelligence → Active Discovery 動態補輸入 → Common Goal Achievement 最終輸出。零即時 AI；所有新能力仍待實作及 A16–A20 驗收。
 ## 2026-12-10 最新唯一工程指令（優先於下方舊任務）
 Founder 決定停止原 CLI 任務，改為 Alpha 1.2。先保存本機未提交／未推送成果（git status、diff、獨立 WIP branch/commit）；不可 reset/clean 或覆蓋。核對 design/alpha-1.2-active-discovery 最新 commit，PR39 d6dab16 是已核對基線，不假設本地沒有新成果。另建整合實作分支或經安全比對合併新版設計至既有工程分支；不改 main、V6、B.1、正式資料。不要從零重做。

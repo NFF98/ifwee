@@ -1,5 +1,8 @@
 # IFWEE 決策紀錄 V0.2
 
+> D-032（2026-12-12，Founder 已確認方向）：選擇主動喬及成功後獎勵，取代 D-005/D-018 與 2026-12-10 的絕對零線上 AI 禁令及自動建議部分；不改五引擎、七積木與統一核心。替代方案：持續 Ambient AI／純本地；因品質、隱私與成本控制不採作入口。詳見 [主動喬 SSOT](ON_DEMAND_COOPERATION.md)；ODC-01～12 待驗。付費 API、正式資料傳送、真支付、定價未批准；不宣稱已實作。
+
+
 ## 2026-12-10 Founder 設計決策
 確認 [Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md)：Conditional Promise 主輸入、Gap 核心分析、Active Discovery 動態補輸入、Common Goal Achievement 最終輸出；Verified Compositional Semantic Compiler、Approved Function Registry/Discovery Rules、Hybrid Adaptive Input、零即時 AI、有限 robust decision policy、Apple 級 UX 目標；維持 5 Engines + 7 LEGO + 1 Unified Core。Alpha 1.2 下一迭代接續既有成果，實作與 A16–A20 未驗收，不改歷史成績。
 

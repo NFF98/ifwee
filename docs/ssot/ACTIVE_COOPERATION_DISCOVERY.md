@@ -1,4 +1,7 @@
 # IFWEE — Active Cooperation Discovery / Alpha 1.2（2026-12-10 Founder 產品方向確認）
+
+> 2026-12-12 更新：[主動喬 SSOT](ON_DEMAND_COOPERATION.md) 為最新入口/AI 政策/成功判準。Active Discovery 僅在相關人確認目標且建立政策成立的輪次內運作；保留確定性 E03、Registry、七原語及數學核心。§2 語意入口與 §7 絕對禁止線上 AI 由新版 §4 取代，禁止模型自行作出承諾或求解。
+
 狀態：當前目標設計；未實作／未驗證。Alpha 1.2 是下一次測試產品迭代名稱，不將 V1.5 產品架構降版。保留 PR35 c4b718d 研究證據、PR39 d6dab16 已整合成果、既有 V6/B.1 和已批准 Soft Pop V6 視覺。與舊規格矛盾時，本規格及同步後產品基線優先，原安全契約及通過的回歸不可降低。
 
 ## 1. 產品核心（LOCKED）
