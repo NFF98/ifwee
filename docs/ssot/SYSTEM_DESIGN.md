@@ -1,21 +1,6 @@
-# IFWEE 系統設計 V0.2
-
-> 新版入口、非同步分析 Worker、Semantic IR、SuccessCriteria、RewardIntent 與權威版本契約見 [主動喬 SSOT](ON_DEMAND_COOPERATION.md) §§4–6。重用既有 Auth/DB/RLS/Realtime/Runtime/A2UI；新增契約需與 schema/migration 同步，AI 及支付與聊天隔離，真支付 disabled。
-
-
-## Alpha 1.2 系統架構
-2026-12-10 Alpha 1.2｜[Active Cooperation Discovery SSOT](ACTIVE_COOPERATION_DISCOVERY.md) 為新版權威；以下舊契約保留作相容／安全／回歸，衝突依新版規格。架構 V1.5 不變，尚未實作或驗收。
-聊天→本人提議及建立政策→E01 verified semantic compiler／approved registry→E02 雙向 Conditional Promise／Hybrid Adaptive Input→七 LEGO 已知候選＋假設 repair→統一核心 Gap/反事實→E03 robust inquiry（誰、什麼、何時、停止）→E04 actor-scoped 介面→本人同版承諾、履行。E05 批次 AI 工廠只發布語意、功能、探索、互動知識；所有正式 runtime 為 deterministic Non-AI，聊天與工廠、求解資源隔離。
-
----
-
-
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
-
-> 目標架構：聊天→本人提議及建立同意→E01/E02、七LEGO候選→單一M06求解契約（內部直接/舊條件及PR35多步策略）→E03必要詢問、E04安全動態介面→承諾與履行→回聊天；E05工廠跨群重用。下方舊架構描述為基線。
-
-狀態：設計基線，尚未實作。第三方版本及 API 在實作前以官方文件核對並鎖版。
-
+# IFWEE Alpha 1.3 系統設計
+產品入口 [主動喬](ON_DEMAND_COOPERATION.md)，八機制 [統一核心](UNIFIED_MATHEMATICAL_CORE.md)，四圖 [設計索引](../design/cooperation-mvp/README.md)。
+正常聊天 ACK/Realtime 路徑獨立；主動選定/授權→非同步 server AI worker→私人草稿 Semantic IR→相關人確認→權威 RoundSnapshot/typed hypergraph→Gap、LEGO、solver、decision policy→actor-scoped A2UI→本人同版承諾→履行/成功→獨立 RewardIntent（不扣款）。AI job 與合作/支付狀態分離，版本、冪等、CAS、RLS、撤回及預算檢查。沿用既有 React PWA/Supabase/Runtime/Registry，新增欄位需遷移、保留回歸及回滾，不建立第二套權威狀態。
 ## 架構
 React PWA + TypeScript（手機瀏覽器）→ Supabase Auth / PostgreSQL / Realtime（身分、持久狀態、同步）。
 聊天：HTTPS 持久寫入 → PostgreSQL 交易成功 ACK → 私人 Realtime 通知 → 客戶端依訊息游標補回。ACK 只代表已存入伺服器，不代表收件者已讀。
@@ -25,7 +10,6 @@ Batch AI 獨立於即時流程；僅生成受限制的 JSON 規格、測試與�
 ## 技術責任
 | 模組 | 責任 |
 |---|---|
-| Local Intent Engine | 小型規則及有限上下文、本地建議，不擋聊天 |
 | A2UI renderer | 只渲染允許元件，動作交由宿主程式 |
 | Social Function Runtime | 共用事件處理、狀態轉移、原語執行及安全閘門 |
 | Primitives | 受控條件、公式、排名、集合、狀態、角色及事件等可組合能力 |
