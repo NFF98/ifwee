@@ -1,5 +1,8 @@
 # IFWEE 開發進度
 
+## Alpha 1.3（2026-12-13）
+Founder 已批准 D-032/D-033；本次設計分支僅文件，未修改產品程式、未執行新驗收。原10案全FAIL為 Founder 回報（待核原始trace），原100案及200語意基線保留，不繼承通過率。下一步唯一 [Codex Alpha 1.3 工程](docs/design/cooperation-mvp/07-codex-alpha-implementation.md)。以下是歷史紀錄，不是現行指令；舊自動偵測、零即時AI禁令與舊排程不再適用。
+
 ## V1.5 下一工作項（2026-12-09）
 **最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** Founder 已批准完整 Alpha 實作；[單次 Codex 任務](docs/design/cooperation-mvp/07-codex-alpha-implementation.md) 是當前工作入口。下方為原有進度及驗證歷史，不代表新版產品完成。實際 Alpha Coding 尚未開始；新任務由 Codex 執行並以真實 commit/CI 更新進度。
 
