@@ -1,6 +1,6 @@
-# IFWEE — On-demand Cooperation / 主動喬（2026-12-12）
+# IFWEE Alpha 1.3 — On-demand Cooperation / 主動喬（2026-12-13）
 
-狀態：Founder 已確認產品方向；工程實作及所有新增驗收尚未執行。此文件在隔離設計分支為最新產品政策的單一權威；main 正式規格與部署不因本分支自動變動。合併前保留已批准 Alpha 工程契約。僅取代舊版的主動聊天偵測、零即時 AI 絕對禁令、合作入口與收入模式；其他安全、權限、數學、容量、相容、歷史證據不降標。舊文件若有衝突，以本文件明示範圍為準。任何未明示的衝突列阻礙。
+Founder 已確認 D-032/D-033 產品與數學強化方向；本分支為 Alpha 1.3 產品政策權威，正式 main 及部署不變。所有新實作/驗收未完成。八大數學機制詳見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md)；無背景掃描、無未授權資料、無未核准付費。原安全與相容驗收保留。
 
 ## 1. 產品／商業（D-032）
 **Messenger × On-demand Cooperation**
@@ -34,76 +34,12 @@ S0 聊天 → S1 選方向/會話 → S2 資料範圍預覽（作者、用途、
 - 商業分析：發起數、目標確認率、可行率、實際達成率、達成後自願付費率、每次喬的 AI 成本、每次達成成本、實收淨額（扣退款/支付費後）。模擬/意願不是收入。定價、轉換率、成功率均待驗；不自行制定價格。
 
 ## 6. 工程架構與狀態
+八機制由同一權威核心實現，非新增引擎：[正式數學規格](UNIFIED_MATHEMATICAL_CORE.md)。E02/E03 與 Core 每次回答後更新供需圖、反事實求解及個別 DecisionIntent，E04 僅呈現合法下一步。
 沿用 Auth/DB/RLS/Realtime/Runtime/A2UI/已批准規格；E01 typed semantic compiler + server provider adapter；E02 本人條件；E03 deterministic gap-based inquiry；E04 既有 UI 動態編譯；E05 approved registry/factory；七原語與統一核心不變。
 建議新型別映射現有實際 schema（不建立第二套權威狀態）：GoalDraft、AnalysisConsent、AnalysisJob、SuccessCriteria、FulfillmentEvidence、RewardIntent。合作狀態：draft → goal_pending → active → feasible → committed → fulfilling → achieved；分支 rejected/cancelled/expired/infeasible/unknown/partial/disputed。AI job 狀態與合作狀態獨立。CAS 區分權威 state revision、goal revision、proposal revision、個人事件及成功 revision；無實質方案變更不使其他人的同版確認失效；版本變動依法重新確認。DB 原子交易+冪等、actor server-derived、RLS、重放/撤回/過期隔離。從已確認基線遷移，保留現有合作歷史與回歸；不得重建或破壞 V6/main/B.1。
 
-## 7. 四張新版整合圖（舊流程圖保留為歷史相容參照）
-### Sequence
-```mermaid
-sequenceDiagram
- participant U as 發起人
- participant C as Messenger
- participant A as 授權分析 Worker
- participant M as 其他相關人
- participant R as Runtime/Core
- U->>C: 普通聊天
- C-->>U: ACK 不等待 AI
- U->>C: 主動喬／選會話
- U->>C: 明示授權
- C->>A: 已驗證最少資料
- A-->>U: 私人 Semantic IR 草案
- U->>M: 發布已確認目標草案
- M->>R: 本人確認目標／個人條件
- R-->>U: 可行方案／差距
- U->>R: 同版承諾及履行回報
- M->>R: 同版承諾及達成確認
- R-->>U: 達成後可選打賞
-```
-### Business Flow
-```mermaid
-flowchart TD
- A[聊天] --> B[主動喬]
- B --> C{授權分析}
- C -->|同意| D[AI 私人草案]
- C -->|不同意或不可用| E[手動草案]
- D --> F[相關人確認目標]
- E --> F
- F --> G[差距與數學求解]
- G --> H[同版承諾]
- H --> I[履行]
- I --> J{確認達成}
- J -->|是| K[可選打賞或已約定費用]
- J -->|否| L[未完成／異議／重新規劃]
- K --> A
- L --> A
-```
-### Data Flow
-```mermaid
-flowchart LR
- C[私密聊天] -->|本人選取及授權| P[最小化資料／版本閘門]
- P --> W[獨立 AI Worker]
- W --> V[IR 驗證及私人草稿]
- V --> H[相關人明示確認]
- H --> R[Registry／Runtime／Core]
- R --> F[履行與成功判準]
- F --> S[成功紀錄]
- S --> T[獨立打賞意願]
- C --> N[聊天 ACK／Realtime]
-```
-### Screen Transition
-```mermaid
-flowchart LR
- S0[聊天] --> S1[喬一下]
- S1 --> S2[資料預覽／授權]
- S2 --> S3[私人草案]
- S3 --> S4[共同確認]
- S4 --> S5[合作卡／我的條件]
- S5 --> S6[方案確認]
- S6 --> S7[履行]
- S7 --> S8[結果／可選打賞]
- S8 --> S0
- S2 -->|手動| S3
-```
+## 7. 四張新版整合圖（索引）
+[Sequence、Business Flow、Data Flow、Screen Transition](../design/cooperation-mvp/README.md) 為唯一新版四圖，避免重複規格。
 
 ## 8. 新增產品驗收（ODC-01～12，全部 NOT RUN）
 | ID | 完整產品驗收 |
@@ -122,5 +58,5 @@ flowchart LR
 | ODC-12 | 預算硬停、用量歸因、禁止秘密進日誌、供應商備援授權、已批准工廠重用；真實費用／營收缺證據列 BLOCKED |
 保留 A01–A20、AC 安全、原100案及六大核心獨立95%要求；歷史自動觸發／全面禁止線上 AI 的期待改為 ODC-01–04/07/12 且記錄原因，不可刪失敗或把舊案偷算通過。重跑原30案，處理 TC003/TC041/TC051 及版本衝突，再剩餘70案；更新 Excel Matrix、Playwright HTML、截圖/錄影/JSON trace（去敏感資料），記 commit、命令、環境、PASS/FAIL/BLOCKED。Founder 只驗收完整產品，非單引擎。真 AI、人審、付費、真人手機及商業成果無證據不得 PASS。
 
-## 9. Codex 交付順序
+## 9. Codex Alpha 1.3 交付順序
 先保存本機 WIP（含未提交 benchmark），比較本設計與 Alpha，不 reset/clean、不覆蓋。按 07 最新工程指令執行。先完成無付費、無外部私人資料的完整產品垂直路徑，再測真 AI（需明示預算及授權）。保護 main、V6、B.1、現行隔離部署；新隔離發布及真實服務需另外核對授權。所有新規格均是工程設計，不是已完成證據。
