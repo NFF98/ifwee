@@ -1,6 +1,6 @@
-# IFWEE v0.7 — 型別化語意判斷實驗
+# 歷史證據：IFWEE v0.7 型別化語意實驗
+本文件只保留原實測及可重現證據；不再作工程指令。Alpha 1.3 主動授權 Gemini/手動 typed IR、Q01 及原本地規則 baseline 比較以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 與 [驗收](ACCEPTANCE.md) 為準。
 
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
 狀態：隔離原型，Conditional GO；AC-23 未通過正式驗收。沿用 v0.6 原模型，不再訓練，62,396 bytes（不含執行環境）。此實驗不是完整的 MISP/PICARD 或神經符號程式合成。
 ## 修正原理
 1. 分離 companionship 與 aggregate goal：有共同活動不等於共同目標，須有聚合運算語意及目標證據；個人排名/共同目標各自有否定條件。
@@ -31,8 +31,6 @@
 - #72 大家都能來的時間和最多票的日期都想當最後決定：CLARIFY→availability（未辨識隱式投票＋規則衝突）
 - #74 上次預算跟這次預算要比，還是買東西省多少？：CLARIFY→budget（未辨識不同解釋和問句）
 兩個歧義錯誤 MATCH 及兩個支援需求錯誤 MATCH 不可接受。新支援正確率達提議90%但 precision 93.94% 未達95%；正式 AC-23、真人盲測、未授權/重大錯誤 gate、真 Runtime/A2UI/雙帳號、UI 美學皆未通過驗收。不能因原60全對宣布產品成功。
-## 下一輪
-先改為 clause-level predicate/argument/polarity 表示與多候選集合，明示合取、析取、否定、作用域和未知語意。遇到不同解釋，使用差異見證的澄清題，非直接 MATCH。以新的獨立測試驗證（本輪100已成回歸集）；優先消除錯誤匹配，不用針對同一句的關鍵字補丁聲稱泛化。實際人類確認與內容語意仍需驗證。
 ## 原始證據
 對話交付 IFWEE_Proof_v07.zip，含 semantic.py、evaluate.py、evaluation.json（全320筆預測）、freeze.sha256、README、舊模型/結果。未將原始 zip 或模型放入 repo。SHA-256:
 - semantic.py bbc4074fd38497d5276f27534b603f707274573868b63d803f8ebf8234757e78
@@ -42,5 +40,3 @@
 重現：解壓信任附件，Python/numpy/joblib/scikit-learn 1.8.0，sha256sum -c freeze.sha256 後 python evaluate.py。重跑覆寫結果且延遲變動，先保留首輪原始數據。不載入未知 joblib。無正式 APP/SQL/部署/付費變更。
 
 
-## v0.8 決策（取代本文件「下一輪」的優先級）
-保留全部歷史結果。L1 語意研究停止作為 P0 主線；AI_FACTORY 已有 L3 Batch AI 生成，核心工程按 ENGINEERING_EXECUTION.md 執行。
