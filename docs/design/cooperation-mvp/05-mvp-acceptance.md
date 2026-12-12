@@ -1,25 +1,14 @@
-# 05 — 最小 MVP 工程及驗收契約
-
-**Alpha 1.2（2026-12-10）**｜[Active Cooperation Discovery SSOT](../../ssot/ACTIVE_COOPERATION_DISCOVERY.md) 為新增權威設計；5 Engines + 7 LEGO + 1 Unified Core 不變。Conditional Promise 主輸入 → Gap Intelligence → Active Discovery 動態補輸入 → Common Goal Achievement 最終輸出。零即時 AI；所有新能力仍待實作及 A16–A20 驗收。
-## Alpha 1.2 增補驗收（P0；全部初始 NOT RUN）
-A01–A15 原安全及功能閘保留，以下為追加而非取代。A05 已確認候選與假設候選分開；A12 五引擎必須涵蓋本次規格，A13 與 A19 聯動，A14 需真人 Conditional Promise → Active Discovery → 實際完成。
-| Gate | 判準（詳細指標與失敗邊界見核心 SSOT §8） |
+# 05 — Alpha 1.3 完整產品驗收契約
+[主動喬](../../ssot/ON_DEMAND_COOPERATION.md)｜[數學核心](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Q及AC](../../ssot/ACCEPTANCE.md)。A01–15/C01–08原安全與功能回歸保留；ODC-01–12及Q01–08全部待驗。下列A16–20採新版算法與授權政策。
+| Gate | 判準 |
 |---|---|
-| A16 | Verified semantic compiler；獨立真人 gold labels/盲測，否定、條件、多語、未知、錯誤直接接受、coverage/abstain；不以 schema 通過冒充理解。 |
-| A17 | 零資訊、對稱、公平或 opt-in、唯一提供者在最後、雙向供需、互補、多步、拒答/稍後、停止、容量；獨立 exhaustive oracle 與問卷/順序/PR35/全資訊基準。 |
-| A18 | Hybrid Adaptive Input；實機自由表達及動態選項、正確理解、操作次數、時間、無不必要詢問、可及性；原視覺保留。 |
-| A19 | 真實 AI 批次生成 semantic/function/discovery/interaction、獨立驗證、真人批准、跨群重用、版本／回滾、工廠停機及 runtime model calls=0。 |
-| A20 | 個人詢問/通知/排序不洩漏私人資料，授權、CAS、拒答／撤回、同版承諾、真實兩帳號全流程。 |
-新版資料契約須包含 PromiseSpec、DiscoveryRule、InquiryDecision（recipient/scope/predicate/answer domain/cost/revision/deadline/stop reason）、假設／已確認候選與 certified bounds。原 CandidateBuilder 只根據確認資料產生可執行候選；新的 hypothesis builder 只供 E03 探索，不得當方案見證。驗收須凍結獨立測試域與預算；95%/50% 等候選目標非目前成績。Alpha READY 需新舊工程硬閘，真人項目如未驗列明，MVP PASS 需全部通過。
-
-
-**最終架構：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 統一合作求解入口、版本化資料契約、合法授權、數學見證及結果狀態；簡單活動沿用經驗證的直接計算／條件枚舉策略，複雜合作以 PR35 多步規劃、Gap 修復及必要詢問為核心。兩種策略是同一數學核心內部實作，不是兩套產品或權威狀態；舊語意等價驗證後才移除重複實作。 [統一數學核心 SSOT](../../ssot/UNIFIED_MATHEMATICAL_CORE.md)｜[Alpha 實作任務](07-codex-alpha-implementation.md)。
-[索引](README.md)｜V1.5 Alpha 工程規格；Founder 已批准產品與統一架構，交 Codex 一次整合。不重跑96分研究，不為七能力建七套 APP。
-
-**Messenger × On-demand；Conditional Promise × Gap Intelligence × Common Goal Achievement。** E01找對功能、E02客製內容、E03最少確認、E04精美介面、E05工廠基礎設施共同使用七大LEGO與數學核心；WOW為實際使用者價值，不是單項技術分數。
-
+| A16 | Q01 verified Semantic IR；獨立真人 gold，必要/充分、歧義、未知、coverage/abstain；不能以 schema 合法冒充語意正確。 |
+| A17 | Q02–04；零資訊對稱、唯一提供者、雙向供需、互補、多步、拒答、稍後、動態變更、停止；獨立 exhaustive oracle、固定問卷/順序/貪婪/舊策略比較。 |
+| A18 | Q07；自由表達、動態個人選項/問題/確認、可及性、操作次數、時間及真人真機，保留V6。 |
+| A19 | Q05；真批次 AI、獨立反例、人審、跨群重用、版本回滾；普通聊天及已批准確定性執行0模型呼叫，AI停機仍正常。 |
+| A20 | Q06、ODC；私密投影、授權/CAS、撤回/重送/並行、同版承諾、成功判定、打賞不扣款，真實兩帳號及第三外人。 |
 ## 一套最小共用資料模型
-- GoalDraft: groupId, proposer, type/version, confirmedGoal, hardConstraints, deadline, revision, status。先有聊天內 proposal（creation policy/version/eligible members/explicit votes/expiry），僅成立時原子建立 active round；未成立不收集合作資料、不求解；完成/取消/到期轉歷史。聊天獨立。
+- GoalDraft: groupId, proposer, type/version, confirmedGoal, hardConstraints, deadline, revision, status。主動喬及資料授權／手動草稿後才有聊天內 proposal（creation policy/version/eligible members/explicit votes/expiry），僅成立時原子建立 active round；未成立不收集合作資料、不求解；完成/取消/到期轉歷史。聊天獨立。
 - MemberInput: actor（由服務端推導）, need, resource(type/unit/amount/reserve), timeWindows, willingness（含本人明示條件式意願及其前置條件）, allowedOperations, explicitShareScope, revision。未知、拒絕、未回覆各自區分；意願不等於承諾。
 - CapabilitySpec: id/version, typed input, preconditions, effects, allowed mappings, consent requirements, candidate bounds, positive/negative tests。只宣告映射到既有安全原語；新增 primitive 要另審，不執行任意程式。
 - CandidateBuilder: 由已確認資料按版本化規則生成基本操作（不是完整方案）。檢查資源類型/單位/數量、相容性、時段、本人許可，產生 provenance。超限返回 UNKNOWN 而非截斷後宣稱最優／無解。
@@ -53,8 +42,8 @@ A01–A15 原安全及功能閘保留，以下為追加而非取代。A05 已確
 | A05 合作數學 | C01–C08全部通過；原PR35固定測試全部回歸；超限 unknown；已知可行與有條件可行明確區分。 |
 | A06 方案與履行 | 同版所有受影響人確認、拒絕／過期／變更失效；無假承諾；履行回報獨立；完成歷史。 |
 | A07 追蹤與聊天 | 無目標的正常一對一／群組聊天、重連；等待及合作中仍可聊天，結束後回原聊天。追蹤是選配；建立合作、追蹤建立政策、本人承諾分開；沒有追蹤亦可完成合作。 |
-| A08 安全 | 真實授權宿主／RLS／CAS／重放／並發／時限／私密投影測試；無即時 LLM、無外部支付、無隱私越權。 |
-| A09 UI | 保留既有批准配色與版面風格；S00–S27（含S13A提議卡）主流程、返回/取消/等待/錯誤均可用；Chromium E2E＋iPhone Safari/Android Chrome真機由Founder驗收。 |
+| A08 安全 | 真實授權宿主／RLS／CAS／重放／並發／時限／私密投影測試；普通聊天無LLM，僅主動授權分析例外；無真外部支付、無隱私越權。 |
+| A09 UI | 保留既有批准配色與版面風格；新版 Screen Transition 完整主流程主流程、返回/取消/等待/錯誤均可用；Chromium E2E＋iPhone Safari/Android Chrome真機由Founder驗收。 |
 | A10 證據 | capability → code → test → commit → CI → UAT，所有未驗證項目如實列出。以真實兩帳號端到端流程為 release gate；不能用研究96分替代。 |
 | A11 容量 | 12/20/30/50/100/200人分級壓測，100人代表性問題與核心p95≤200ms為候選目標；不任意拆群/排除必要人員；全域驗證、超限UNKNOWN、原回歸、聊天不中斷。公開實測支援範圍。 |
 | A12 五引擎 | E01正確匹配與組合、E02兩群不同內容及合法偏好、E03必要詢問與本人同意、E04動態可操作UI、E05版本／驗證／權威執行，逐項出具真實端到端證據。 |
@@ -62,14 +51,9 @@ A01–A15 原安全及功能閘保留，以下為追加而非取代。A05 已確
 | A14 WOW | 以真人生活情境對照手動聊天/既有協調方式：記錄原方案或基準、全部硬限制、發現的新合作組合、操作/詢問次數、耗時、履行結果及本人評價；至少一個原方案不成立而新組合有效且實際完成的真實案例。若無可靠基準不宣稱改善。另記負例、拒絕、無解及未完成；不能把技術測試等同WOW或市場驗證。 |
 | A15 統一數學核心 | 活動條件／費用及PR35多步策略經同一正式求解入口與共用權威資料、結果契約、確認及安全投影；舊語意與PR35完整回歸；不維護兩套產品流程；測超限、變更、未知及全域見證，遷移後才清理重複實作。 |
 
-A14 是Founder產品驗收候選門檻，不是已取得真人證據；中期30組首次/重用配對與必問欄位中位減少50%為另階段目標。五引擎逐項驗收與整體WOW皆必須保留，不以其中一項代替另一項。
+A14 是Founder產品驗收門檻，不是已取得真人證據；30組首次/重用配對與必問欄位中位減少50%仍須驗證。五引擎逐項驗收與整體WOW皆必須保留，不以其中一項代替另一項。
 
-Alpha READY 不等於 MVP PASS：工程與安全硬閘、實際隔離部署及雙帳號端到端 E2E 必須有證據；A14真人及真機Founder UAT、真人批准的A13如未完成需明列待驗，不虛報。Founder 不需操作 JSON、研究Lab或Engine測試，只使用正式Alpha介面。
+Alpha 1.3 READY 不等於 MVP PASS：工程與安全硬閘、實際隔離部署及雙帳號端到端 E2E 必須有證據；A14真人及真機Founder UAT、真人批准的A13如未完成需明列待驗，不虛報。Founder 不需操作 JSON、研究Lab或Engine測試，只使用正式Alpha介面。
 
-## Codex 一次工程交付（不開多輪獨立研究）
-1. 建獨立 integration branch，核對 base、PR33/35 的依賴及差異；合併策略先用可追蹤的整合分支，不直接 merge main。PR36僅測試資產。檢查已有 Auth、DB、RLS、Realtime、UI，不重寫能用的部件。
-2. 凍結上述契約、C01–C08 及 A01–A15；以一份 typed capability registry/候選生成薄層接統一數學核心，保留PR35與舊條件相容策略，不再優化無關研究分數。用有限模型，人工結構化輸入為核心；不先做通用 NLP。
-3. 對應現有 Runtime、Auth、權威DB/CAS、安全投影與同步，補缺的 endpoint/schema/migration（隔離環境驗證）。做一條垂直端到端流程，擴展至所有7能力共用畫面。
-4. 使用原 UI 視覺元件重組 S00–S27（含S13A提議卡）（可共用畫面/面板，不需28個獨立路由）；接帳號／群組／目標／結果／確認／履行／歷史；可選追蹤及聊天重用；五引擎與LEGO擴充證明為P0，批次便利性為P1，不重建工廠。
-5. 凍結回歸與新測試，跑本機/CI；維持原始安全閘；提交一份整合草稿 PR、驗收清單、可重現命令與 Founder 測試入口；在已核對隔離環境、憑證及免費範圍後交付Alpha測試網址；不得部署正式環境或購買服務。真人及真機 UAT 由 Founder 使用產品進行。
-Token 節省：不做新研究長文、不新增七套引擎、不重做已通過的PR35算法、不開全新AI工廠、不做獨立Dashboard產品、不做公開市場、複雜好友搜尋、通話、支付、外部資料搜尋、原生雙端、通用語言解析或背景推送。遇到真實阻礙保留未完成項；不降標、不為追分重複生成報告。
+
+唯一工程任務 [07](07-codex-alpha-implementation.md)。舊結果留 Git 與測試報告，不繼承分數。

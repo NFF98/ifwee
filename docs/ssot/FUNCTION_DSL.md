@@ -1,6 +1,6 @@
 # IFWEE 功能 DSL V0.3
 
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+> Alpha 1.3：本文件為既有元件、Runtime 或型別相容契約；產品政策以 [主動喬](ON_DEMAND_COOPERATION.md)、數學與互動決策以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 為準。保留已通過能力及安全界線，依實測遷移，不重建。
 
 模板不是程式碼，而是有限的事件與積木組合。機器契約：schemas/function-template.schema.json；命令及結果另有 schema。資料類型、數量及事件順序受限制；語意檢查（事件群完整、UI 事件存在、metric key 唯一、條件上下限、資源限制）須在發布與執行時一併進行，單靠 JSON Schema 不足以保證安全。
 

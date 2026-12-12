@@ -1,6 +1,8 @@
-# IFWEE 社交功能積木 V0.2
+# IFWEE 底層 Runtime Primitives（Alpha 1.3 兼容）
 
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+七個合作 LEGO 為 SHARE/SWAP/SPLIT/MERGE/SUBSTITUTE/RESCHEDULE/DELEGATE；不是下方底層執行 primitives 的替換清單。其 typed operator 契約見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) §3。
+
+> Alpha 1.3：本文件為既有元件、Runtime 或型別相容契約；產品政策以 [主動喬](ON_DEMAND_COOPERATION.md)、數學與互動決策以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 為準。保留已通過能力及安全界線，依實測遷移，不重建。
 
 > 七合作LEGO為高層可組合能力，既有typed原語是實作基礎；不是七套runtime或七個固定功能。新增能力需有版本、型別、授權、前置效果及證據。
 
@@ -22,7 +24,7 @@
 | Trigger | 事件觸發 | 使用者操作引發有限計算及狀態轉移；GO；任意自動外部行動 HOLD |
 | Permission | 保護私人資料 | 成員、本人與宿主授權政策；GO；模板不得提升權限 |
 
-GO 是規格目標，不代表已交付。不要為了完整積木表而在七天內做十二個獨立引擎。Role、Permission、Trigger 等屬 Runtime 內建宿主能力，非 AI 可自由改動的規則。
+GO 是規格目標，不代表已交付。七個合作 LEGO 與底層 runtime primitives 分層；不另建獨立引擎。Role、Permission、Trigger 等屬 Runtime 內建宿主能力，非 AI 可自由改動的規則。
 
 ## 2. 組合與限制
 | Use Case | 組合 | 狀態 |
