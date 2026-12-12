@@ -1,4 +1,7 @@
-# IFWEE 決策紀錄 V0.2
+# IFWEE 決策紀錄 — Alpha 1.3
+
+## D-033（2026-12-13，Founder 核准設計及工程）
+Alpha 1.3 採 Adaptive Multi-Agent Cooperation Optimization：八大數學機制（動態供需超圖、MUS/MCS、符號規劃、多目標最佳化、反事實、多輪決策、個別 A2UI、CEGIS）共用 5 Engines + 7 LEGO + 1 Core。取代有限二元詢問作通用目標、固定問卷/卡片、自動聊天偵測及舊唯一工程任務；保留已驗證算法、基礎設施及歷史測試。D-032 主動授權 AI 與成功後獎勵不變。以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md)、[主動喬](ON_DEMAND_COOPERATION.md)、[驗收](ACCEPTANCE.md) 為當前契約。設計獲准，不代表實作或 PhD/MOAT 證明。以下舊決策僅為歷史紀錄，與 D-032/D-033 衝突者已失效，不作新工程指令。
 
 > D-032（2026-12-12，Founder 已確認方向）：選擇主動喬及成功後獎勵，取代 D-005/D-018 與 2026-12-10 的絕對零線上 AI 禁令及自動建議部分；不改五引擎、七積木與統一核心。替代方案：持續 Ambient AI／純本地；因品質、隱私與成本控制不採作入口。詳見 [主動喬 SSOT](ON_DEMAND_COOPERATION.md)；ODC-01～12 待驗。付費 API、正式資料傳送、真支付、定價未批准；不宣稱已實作。
 
@@ -21,7 +24,7 @@
 | D-002 | Conditional Action × Social Function Creation × A2UI | V0.1 歷史決策；V0.2 由 D-015 擴大，條件式能力保留 |
 | D-003 | 獨立 Messenger、LINE 邀請分享 | 自主產品及社交網路；LINE Bot 核心 NO GO |
 | D-004 | 朋友及運動社群條件式活動為 MVP | 市場切入點保留；V0.2 依 D-017 增加同場景競賽薄型驗證 |
-| D-005 | 即時雲端 AI 0；批次 AI 生成與改善 | 避免 Token、延遲及 AI 停機依賴；GO |
+| D-005 | 已失效：絕對零即時雲端 AI；批次工廠保留 | D-032 取代；正常聊天仍零 AI |
 | D-006 | React PWA、TypeScript、Supabase、PostgreSQL、IndexedDB | 單人跨平台 MVP；版本及費用實作前確認 |
 | D-007 | A2UI 1.0 目標＋安全 JSON DSL、確定性引擎 | 介面與業務規則分離；官方版本及 schema 待核對 |
 | D-008 | 2–12 人有限條件枚舉、版本確認 | 七天可測試的範圍；初始設計假設 |
@@ -40,7 +43,7 @@
 | D-015 | UGF Programmable Messenger；新品牌理念 Don't just chat. Create together. | Founder 確認方向；取代只以共識為定位的 D-002，保留獨立 Messenger |
 | D-016 | 通用 Social Function Runtime × Primitives × A2UI | Founder 確認方向；Conditional Action 為子引擎，拒絕每場景各寫一套或即時 AI |
 | D-017 | 同一 MVP 市場驗證兩種功能：條件式活動及運動競賽 | 文件設計選擇，非市場驗證；US-10 / AC-16、17。十種場景不全部開發 |
-| D-018 | L1 本地規則及功能索引；L2 輕量語意搜尋後續候選；L3 Batch AI | 零即時雲端推論原則延續；低信心不觸發，人工入口；AC-11、13 |
+| D-018 | L1 本地規則及功能索引；L2 輕量語意搜尋後續候選；L3 Batch AI | 已失效：D-032 改為主動授權語意分析；AC-11、13 更新 |
 | D-019 | Runtime 版本、原語白名單及事件/狀態通用契約 | 初始技術設計，需測試；新增原語由開發者審查，不由 AI 自行發布 |
 | D-020 | 七天時程及預算維持；若第二場景未完成不得宣稱通用引擎驗收 | 先證明共用運行能力，非完整十場景商用產品 |
 影響文件：README、AGENTS、全部 SSOT。V0.2 只更新規格，無程式、部署、測試通過或付費。
