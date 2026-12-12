@@ -1,6 +1,2 @@
-# User navigation revision
-
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
-
-> V1.5 S00–S27含S13A為現行導航，正常聊天預設，合作按需啟動及結束；無研究Lab或求解器選擇。
-Founder staging feedback: separate group directory, conversation, shared function directory, one selected function detail, new function request and group settings. No automatic opening existing cards in navigated workspace. Internal factory language replaced with function suggestions and application; no claim of immediate AI generation. Archive is per account/group/browser, reversible local list preference only; does NOT delete a shared record, revoke access or synchronize across devices. Server-wide deletion/termination needs a separate authorization/lifecycle contract. Existing runtime, A2UI, consent, pending-operation state and backend are unchanged. Existing fixtures retain standalone component mode. CI required; Founder mobile UAT pending.
+# Alpha 1.3 User Navigation
+以 [Screen Transition](../design/cooperation-mvp/04-screen-transition.md) 為唯一新版導航。正常對話預設，固定「喬一下」／長按多選／手動，授權後私人草稿、共同目標、個別下一步、同版確認、履行、成功後可略過打賞、歷史及回聊天。沒有合作也能聊天；不自動打開卡片、不掃描文字。保留群組列表、設定、功能庫、合法追蹤/競賽。Archive 為本人本地列表偏好，不刪共享狀態或撤銷授權；終止共享合作仍需權威生命周期。V6視覺、返回/重連/取消/等待/錯誤、可及性依UX驗收。無研究Lab或演算法選單。
