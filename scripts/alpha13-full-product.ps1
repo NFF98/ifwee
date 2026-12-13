@@ -1,7 +1,8 @@
 [CmdletBinding()]
-param([switch]$Full,[switch]$Recovery,[ValidateSet(0,2,3,5,8,12,20,30,50,100)][int]$Tier=0,[switch]$ListOnly,[switch]$NoOpen)
+param([switch]$Full,[switch]$Recovery,[switch]$Remaining,[ValidateSet(0,2,3,5,8,12,20,30,50,100)][int]$Tier=0,[switch]$ListOnly,[switch]$NoOpen)
 $ErrorActionPreference='Stop'
-if($Recovery -and ($Full -or $Tier -ne 0)){throw 'Recovery is a separate targeted run; do not combine with -Full or -Tier.'}
+if(($Recovery -or $Remaining) -and ($Full -or $Tier -ne 0 -or ($Recovery -and $Remaining))){throw 'Select one targeted recovery mode, without -Full or -Tier.'}
+$awake=$false
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $env:IFWEE_ALPHA13_LIVE='1'
@@ -99,6 +100,20 @@ try {
             $secret=$null;$raw=$null;$entry=$null;$keys=$null
         }
     }
+    # Keep the host awake only while this process runs, without changing system power policy.
+    if(-not ('IFWEE.TestWake' -as [type])){
+        Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+namespace IFWEE {
+    public static class TestWake {
+        [DllImport("kernel32.dll")]
+        public static extern uint SetThreadExecutionState(uint flags);
+    }
+}
+'@
+    }
+    $awake=([IFWEE.TestWake]::SetThreadExecutionState([uint32]2147483649) -ne 0)
+    if(!$awake){Write-Warning 'Sleep inhibition unavailable; keep the PC powered and awake during the run.'}
     $env:IFWEE_ALPHA13_ACCOUNTS_FILE=$file
     # Verify format/count without emitting identity data or secrets.
     $check="import {loadAccounts} from './tests/alpha12-live/accounts.ts'; const x=loadAccounts(); if(!x.rotated||x.accounts.length!==100)throw Error('100 valid private accounts required'); console.log('Private pool format: 100 identities');"
@@ -119,6 +134,7 @@ try {
         # Recorded 2026-12-13 run: preserve the nine prior PASS and avoid 19 known missing-feature cases.
         $smokeArgs+=@('--grep','Q06-(030|050|100)-01\b|FP-A(01|03|14)\b|FP-M(01|02|03|04|05|08|18)\b')
     }
+    if($Remaining){$smokeArgs+=@('--grep','Q06-(050|100)-01\b')}
     & node node_modules/@playwright/test/cli.js @smokeArgs
     $exitCode=$LASTEXITCODE
     $result=Join-Path $root 'full-product-results.json'
@@ -131,12 +147,13 @@ try {
     # Original 11 previously blocked multiplayer cases, independent report. No rerun of 75 PASS.
     if($Tier -eq 0){
         $env:IFWEE_ALPHA12_RUN_ID=$runId+'-original'
-        & node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-live.config.ts --grep 'TC(029|030|057|058|078|079|080|099|100)\b|A13-00[12]\b'
+        $originalPattern=if($Remaining){'TC(080|099|100)\b'}else{'TC(029|030|057|058|078|079|080|099|100)\b|A13-00[12]\b'}
+        & node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-live.config.ts --grep $originalPattern
         $originalExit=$LASTEXITCODE
         $originalFile=Join-Path (Get-Location) "test-results/alpha13-live-runs/$env:IFWEE_ALPHA12_RUN_ID/alpha13-result/results.json"
         if(Test-Path $originalFile){
             $o=Get-Content $originalFile -Raw -Encoding UTF8 | ConvertFrom-Json
-            $original=[ordered]@{source=$o.source;gate=$o.gate;deploymentError=$o.deploymentError;rows=@($o.rows|Where-Object {$_.id -match '^TC(029|030|057|058|078|079|080|099|100)$'});supplemental=@($o.supplemental|Where-Object {$_.id -match '^A13-00[12]$'})}
+            $original=[ordered]@{source=$o.source;gate=$o.gate;deploymentError=$o.deploymentError;rows=@($o.rows|Where-Object {($_.id+' ') -match $originalPattern});supplemental=@($o.supplemental|Where-Object {($_.id+' ') -match $originalPattern})}
         }
         if($originalExit -ne 0){$exitCode=$originalExit}
     }
@@ -154,13 +171,14 @@ try {
         Write-Warning 'At least one smoke/original multiplayer case did not pass. 30-case load deliberately not started; inspect evidence first.'
         $exitCode=1
     }
-    $bundle=[ordered]@{recovery=[bool]$Recovery;priorReport=if($Recovery){'full-20261213-090619-784-b9cd2cf1'}else{$null};smoke=$smoke;originalMultiplayer=$original;extendedCapacity=$extended;formalAcceptance=$false}
+    $bundle=[ordered]@{recovery=[bool]$Recovery;remaining=[bool]$Remaining;priorReport=if($Remaining){'full-20261213-114504-651-b8cb3696'}elseif($Recovery){'full-20261213-090619-784-b9cd2cf1'}else{$null};smoke=$smoke;originalMultiplayer=$original;extendedCapacity=$extended;formalAcceptance=$false}
     $download=Join-Path $HOME "Downloads/IFWEE-Alpha13-FullProduct-$runId.txt"
     $bundle|ConvertTo-Json -Depth 100|Set-Content $download -Encoding UTF8
     Write-Host "Full product report: $download"
     if(!$NoOpen){Invoke-Item (Join-Path $root 'full-html/index.html');explorer.exe /select,$download}
     exit $exitCode
 } finally {
+    if($awake){[void][IFWEE.TestWake]::SetThreadExecutionState([uint32]2147483648)}
     Remove-Item Env:IFWEE_FULL_PRODUCT,Env:IFWEE_FULL_TRIALS,Env:IFWEE_FULL_TIER,Env:IFWEE_ALPHA13_LIVE,Env:IFWEE_ALPHA13_ACCOUNTS_FILE,Env:IFWEE_ALPHA13_RELEASE_SHA,Env:IFWEE_TEST_ADMIN_KEY -ErrorAction SilentlyContinue
     Pop-Location
 }
