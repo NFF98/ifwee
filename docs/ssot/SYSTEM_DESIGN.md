@@ -1,4 +1,7 @@
 # IFWEE Alpha 1.3 系統設計
+
+> **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。
+
 產品入口 [主動喬](ON_DEMAND_COOPERATION.md)，八機制 [統一核心](UNIFIED_MATHEMATICAL_CORE.md)，四圖 [設計索引](../design/cooperation-mvp/README.md)。
 正常聊天 ACK/Realtime 路徑獨立；主動選定/授權→非同步 server AI worker→私人草稿 Semantic IR→相關人確認→權威 RoundSnapshot/typed hypergraph→Gap、LEGO、solver、decision policy→actor-scoped A2UI→本人同版承諾→履行/成功→獨立 RewardIntent（不扣款）。AI job 與合作/支付狀態分離，版本、冪等、CAS、RLS、撤回及預算檢查。沿用既有 React PWA/Supabase/Runtime/Registry，新增欄位需遷移、保留回歸及回滾，不建立第二套權威狀態。
 ## 架構
@@ -46,3 +49,6 @@ Auth + RLS，所有公開 API 表先預設拒絕再授權；僅群組成員可�
 
 ## Experience Compiler v0.3（待審核）
 EXPERIENCE_COMPILER.md 補足生成系統的八階段、雙表面、Outcome/Task Graph、Result Graph、layout grammar、獨立品質閘門與增量狀態更新；Function graph/semantic UI 仍以 DYNAMIC_GENERATION_ENGINE.md 為基礎。PWA/現有資料庫及零即時雲端推論原則不變。
+
+
+D036–D037：權威交易＋outbox＋delta delivery/cursor replay、跨實例 single-flight/lease/fencing/CAS、actor projection、bounded admission/queues 與 chat/solver/factory 資源預算。現用 Supabase adapter，未來可換配送/DB/worker；不新增第二真相來源。
