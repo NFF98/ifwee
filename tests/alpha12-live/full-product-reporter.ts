@@ -4,7 +4,7 @@ import {join,relative} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {loadAccounts,releaseSource} from './accounts';
 import {runDirectory} from './run-paths';
-type Row={id:string;title:string;status:string;actual:string;durationMs:number|null;evidence:string[];measurements:unknown[]};
+type Row={id:string;title:string;status:string;actual:string;durationMs:number|null;evidence:string[];measurements:unknown[];diagnostics?:unknown[]};
 export default class FullProductReporter implements Reporter{
  rows=new Map<string,Row>();error=false;
  safe(s:string){
@@ -21,7 +21,11 @@ export default class FullProductReporter implements Reporter{
   row.durationMs=r.duration;
   row.evidence=r.attachments.flatMap(a=>a.path?[relative(runDirectory,a.path).replaceAll('\\','/')]:[]);
   const trace=r.attachments.find(a=>a.name==='已淨化操作追蹤'&&a.path);
-  if(trace?.path)try{row.measurements=JSON.parse(readFileSync(trace.path,'utf8')).measurements??[];}catch{}
+  if(trace?.path)try{
+   const payload=JSON.parse(readFileSync(trace.path,'utf8'));
+   row.measurements=payload.measurements??[];
+   row.diagnostics=(payload.events??[]).filter((e:{event:string;status?:number;state?:string})=>e.state==='中斷'||e.event.includes('requestfailed:')||(typeof e.status==='number'&&e.status>=400)).slice(-30).map((e:{user:string;event:string;status?:number;ms:number})=>({user:this.safe(e.user),event:this.safe(e.event),status:e.status,ms:e.ms}));
+  }catch{}
  }
  onEnd(result:FullResult){
   const receipt=spawnSync(process.execPath,['scripts/alpha12-acceptance-preflight.mjs'],{timeout:20000});
