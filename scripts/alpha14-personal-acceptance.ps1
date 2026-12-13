@@ -16,7 +16,7 @@ try {
     if(!$ListOnly){
         if(!(Test-Path -LiteralPath $file)){throw 'Existing private test pool unavailable. No accounts created and no admin key requested.'}
         $env:IFWEE_ALPHA13_ACCOUNTS_FILE=$file
-        $check="import {loadAccounts} from './tests/alpha12-live/accounts.ts'; const x=loadAccounts(); if(!x.rotated||x.accounts.length<31||x.accounts.some(a=>!/^ifwee-qa-[^@]+@example\.com$/i.test(a.email)))throw Error('Existing isolated QA pool (at least 31 identities) required'); console.log('Existing isolated test pool verified; no identities printed or created');"
+        $check="import {loadAccounts} from './tests/alpha12-live/accounts.ts'; const x=loadAccounts(); if(!x.rotated||x.accounts.length<33||x.accounts.some(a=>!/^ifwee-qa-[^@]+@example\.com$/i.test(a.email)))throw Error('Existing isolated QA pool (at least 33 identities) required'); console.log('Existing isolated test pool verified; no identities printed or created');"
         & node --no-warnings --experimental-strip-types --input-type=module -e $check
         if($LASTEXITCODE -ne 0){throw 'Existing QA pool verification failed.'}
         if(!$env:PLAYWRIGHT_BROWSERS_PATH){
