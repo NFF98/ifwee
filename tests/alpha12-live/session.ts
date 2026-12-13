@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type Response, type TestInfo } from '@playwright/test';
-import { alphaApi, alphaUrl, localAcceptance, type Account } from './accounts';
+import { alphaApi, alphaUrl, localAcceptance, alpha14Live, type Account } from './accounts';
 import {bridgeLocalRealtime} from './local-realtime';
 import type { RoundView } from '../../packages/social-function-runtime/cooperation-round-host';
 import type { ProposalCard } from '../../packages/social-function-runtime/cooperation-host';
@@ -77,6 +77,8 @@ export class Live {
   actor(user: User) { return this.actors.get(user.account.alias)!; }
   realtime(user: User, event: 'message' | 'cooperation') { return this.broadcasts.get(`${user.account.alias}:${event}`) ?? 0; }
   marks() { return this.events.length; }
+  rememberSecret(value:string){this.secrets.add(value);}
+  networkCounts(since:number){const events=this.events.slice(since);return {chatReads:events.filter(e=>e.event==='ifwee_list_messages'&&e.status!==undefined).length,chatWrites:events.filter(e=>e.event==='ifwee_send_message'&&e.status!==undefined).length,roundReads:events.filter(e=>e.event==='cooperation_round_get'&&e.status!==undefined).length,proposalReads:events.filter(e=>e.event==='cooperation_list'&&e.status!==undefined).length,serviceErrors:events.filter(e=>e.status!==undefined&&e.status>=500).length,rateLimited:events.filter(e=>e.status===429).length};}
   measure(label: string, values: Record<string, number>) { this.measurements.push({ label, values }); }
   metrics(since: number) {
     const events = this.events.slice(since);
@@ -166,7 +168,7 @@ export class Live {
       // Fail closed for auth/invite screens in recorded contexts, even if auth expires mid-case.
       await this.step(account.alias, '設定錄影遮蔽', () => context.addInitScript(groups => {
         const sheet = new CSSStyleSheet();
-        sheet.replaceSync('form:has(#email,#password,#new-password), .invite-box, .group-row:not([data-acceptance-group]) { visibility: hidden !important; }');
+        sheet.replaceSync('form:has(#email,#password,#new-password,input[type=password],input[type=email]), .invite-box, .group-row:not([data-acceptance-group]), section.panel:has(h1) > p:has(code), section.panel:has(h1) > p:not([role=status]) { visibility: hidden !important; }');
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
         const hideUnrelated = () => {
           for (const row of document.querySelectorAll('.group-row')) {
@@ -202,7 +204,7 @@ export class Live {
       if (rpcActions.has(rpc)) this.record(user, rpc, response.status());
     });
     if (record) this.recordings.push(user);
-    if (record || process.env.IFWEE_FULL_PRODUCT==='1') {
+    if (record || process.env.IFWEE_FULL_PRODUCT==='1' || alpha14Live) {
       page.on('websocket', socket => {
         if (new URL(socket.url()).origin !== alphaRealtime) return;
         socket.on('framereceived', ({ payload }) => {
@@ -277,7 +279,7 @@ export class Live {
       const user = await this.open(account, options.widths?.[index] ?? 390, options.zones?.[index] ?? 'Asia/Tokyo');
       await this.authenticate(user);
       this.users.push(user);
-      if(fullProduct && index+1<count)await new Promise(resolve=>setTimeout(resolve,750));
+      if(fullProduct && index+1<count)await new Promise(resolve=>setTimeout(resolve,alpha14Live?1500:750));
     }
     if (new Set(this.actors.values()).size !== count) throw new Blocked('Alpha Auth 未建立所需的獨立帳號會話。');
     return this.newGroup(this.users,options.members??count);
@@ -516,7 +518,7 @@ export async function refresh(user: User) {
 
 export async function observe<T>(user: User, action: string, trigger: () => Promise<unknown>, roundId?: string) {
   const polling = action === 'cooperation_list' || action === 'cooperation_round_get';
-  const retry = polling ? setInterval(() => { void refresh(user).catch(() => {}); }, fullProduct?2500:750) : undefined;
+  const retry = polling && !alpha14Live ? setInterval(() => { void refresh(user).catch(() => {}); }, fullProduct?2500:750) : undefined;
   try {
     const [response] = await Promise.all([user.page.waitForResponse(r => isRuntime(r, action, roundId), { timeout: fullProduct?30_000:15_000 }), trigger()]);
     return runtimeData<T>(response);
@@ -532,7 +534,16 @@ export async function list(user: User) {
 export async function snapshot(user: User, title: string) {
   const proposal = (await list(user)).find(entry => entry.title === title);
   expect(Boolean(proposal?.roundId), '合作提議有已啟動的輪次').toBe(true);
-  return observe<RoundView>(user, 'cooperation_round_get', () => refresh(user), proposal!.roundId!);
+  let view=await observe<RoundView>(user, 'cooperation_round_get', () => refresh(user), proposal!.roundId!);
+  if(alpha14Live){
+    // Pending is a real shared-computation state, not evidence of infeasibility.
+    const deadline=Date.now()+15_000;
+    while(view.stage==='pending'&&Date.now()<deadline){
+      await new Promise(resolve=>setTimeout(resolve,1200));
+      view=await observe<RoundView>(user,'cooperation_round_get',()=>refresh(user),proposal!.roundId!);
+    }
+  }
+  return view;
 }
 
 export async function sendChat(sender: User, receiver: User, text: string) {
