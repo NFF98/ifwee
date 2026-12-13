@@ -28,6 +28,14 @@ jobs:
           node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-live.config.ts --list --reporter=list > alpha13-live-test-list.txt
           cat alpha13-live-test-list.txt
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const t=readFileSync("alpha13-live-test-list.txt","utf8"); const ids=[...t.matchAll(/› (TC\d{3}|A13-\d{3}) /g)].map(m=>m[1]); const expected=[...Array.from({length:100},(_,i)=>"TC"+String(i+1).padStart(3,"0")),...Array.from({length:5},(_,i)=>"A13-"+String(i+1).padStart(3,"0"))]; if(ids.length!==105||expected.some(id=>!ids.includes(id))||!t.includes("共用流程閘門"))throw Error("Invalid live acceptance test inventory");'
+      - name: Verify full-product matrix enumeration without live access
+        env:
+          IFWEE_ALPHA13_LIVE: '1'
+          IFWEE_FULL_PRODUCT: '1'
+          IFWEE_FULL_TRIALS: '30'
+        run: |
+          node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-full.config.ts --list --reporter=list > full-product-list.txt
+          node --input-type=module -e 'import {readFileSync} from "node:fs";const s=readFileSync("full-product-list.txt","utf8");const ids=[...s.matchAll(/› (Q06-\d{3}-\d{2}|FP-[AM]\d{2}) /g)].map(m=>m[1]);if(ids.length!==302||new Set(ids).size!==302)throw Error("Full product inventory mismatch");for(const n of [2,3,5,8,12,20,30,50,100])if(ids.filter(id=>id.startsWith("Q06-"+String(n).padStart(3,"0")+"-")).length!==30)throw Error("Tier count mismatch");console.log("270 capacity + 32 account/messenger cases enumerated; no live acceptance performed");'
       - name: Alpha core capacity and witness checks
         run: node --experimental-strip-types scripts/benchmark-alpha-capacity.mjs
       - name: Alpha 1.3 adaptive policy comparison
