@@ -1,14 +1,15 @@
 import {expect,test,type Browser,type TestInfo,type Page} from '@playwright/test';
-import {alphaApi,alphaUrl,loadAccounts} from './accounts';
+import {alphaApi,alphaUrl,loadAccounts,alpha14Live} from './accounts';
 import {action,activity,composition,cost,edit,jst,mix,noPlan,openRound,plan,resource,seats,startRound,time,tomorrow} from './flows';
 import {Blocked,button,Live,list,refresh,round,sendChat,snapshot,type User} from './session';
 import {randomUUID} from 'node:crypto';
 
-const tiers=[2,3,5,8,12,20,30,50,100];
+const tiers=alpha14Live?[2,3,5,8,12,20,30]:[2,3,5,8,12,20,30,50,100];
 const trials=Number(process.env.IFWEE_FULL_TRIALS??1);
 const tier=Number(process.env.IFWEE_FULL_TIER??0);
 if(![1,30].includes(trials)||!(tier===0||tiers.includes(tier)))throw Error('Invalid acceptance scope');
 const onlyCapacity=process.env.IFWEE_FULL_CAPACITY_ONLY==='1';
+const modulesOnly=process.env.IFWEE_ALPHA14_MODULES_ONLY==='1';
 function pending(info:TestInfo,reason:string,kind='BLOCKED'){
  info.annotations.push({type:kind,description:reason});test.skip(true,reason);
 }
@@ -93,12 +94,13 @@ async function allChat(live:Live){
  live.measure('all member sends and all receiver ordered histories',{participants:n,sent:n,receivers:n,latencySamples:n,p95UiSendMs:p95});
  return p95;
 }
-for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
+for(const n of tiers.filter(n=>!modulesOnly&&(!tier||tier===n)))for(let t=0;t<trials;t++){
  const family=t%6;
  const label=['資源互補與保留','資源不足及補足','不等額預算上限','全員共同時窗','多人循環交換','條件供給與主動詢問'][family];
  test('Q06-'+String(n).padStart(3,'0')+'-'+String(t+1).padStart(2,'0')+' '+label,async({browser},info)=>{
   test.setTimeout(45*60_000);
   await group(browser,info,n,async live=>{
+   const networkStart=live.marks();
    const chatP95=await allChat(live);
    const title='群體驗收 '+n+' '+(t+1);
    const repeat=Math.floor(t/6);
@@ -171,6 +173,7 @@ for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
    }
    await verifyAll(live,title,n);
    await verifyCommit(live,title);
+   live.measure('full APP network request counts',live.networkCounts(networkStart));
    if(n>=30)expect(chatP95,'UI send-to-recipient P95; investigate environment vs product if missed').toBeLessThanOrEqual(2000);
   });
  });
@@ -304,6 +307,89 @@ if(!onlyCapacity){
   await expect(live.a.page.getByRole('list',{name:'聊天訊息'}).getByText('第二裝置訊息',{exact:true})).toBeVisible();
   await expect(live.b.page.getByRole('list',{name:'聊天訊息'}).getByText('第二裝置訊息',{exact:true})).toBeVisible();
  });});});
+
+ if(alpha14Live){
+  test('FP-A08 本人暱稱更新及重新載入',async({browser},info)=>{await group(browser,info,2,async live=>{
+   const page=live.a.page;await button(page,'‹ 群組').click();await button(page,'我的帳號').click();
+   const input=page.getByLabel('暱稱');await expect(input).toBeEnabled();const old=await input.inputValue();const name='QA-'+randomUUID().slice(0,8);
+   try{await input.fill(name);await button(page,'儲存暱稱').click();await expect(page.getByText('暱稱已更新。',{exact:true})).toBeVisible();
+    await page.reload();await button(page,'我的帳號').click();await expect(page.getByLabel('暱稱')).toHaveValue(name);
+   }finally{await page.getByLabel('暱稱').fill(old);await button(page,'儲存暱稱').click();await expect(page.getByText('暱稱已更新。',{exact:true})).toBeVisible();}
+  });});
+  test('FP-M09 群主移交雙方同意及權限變更',async({browser},info)=>{await group(browser,info,2,async live=>{
+   const a=live.a.page,b=live.b.page;await button(a,'設定').click();await button(b,'設定').click();
+   const row=(page:Page,id:string)=>page.locator('li').filter({hasText:id.slice(0,8)});
+   await expect(row(a,live.actor(live.a))).toContainText('群主');await expect(row(a,live.actor(live.b))).toContainText('成員');
+   a.once('dialog',d=>d.accept());await button(row(a,live.actor(live.b)),'提出移交').click();
+   await expect(a.getByText(/已提出移交/)).toBeVisible();
+   await button(b,'更新成員').click();b.once('dialog',d=>d.accept());await button(b,'接受群主移交').click();
+   await expect(row(b,live.actor(live.b))).toContainText('群主');await button(a,'更新成員').click();await expect(row(a,live.actor(live.a))).toContainText('成員');
+   await b.reload();await live.enter(live.b,live.group);await button(b,'設定').click();await expect(button(b,'建立 24 小時邀請連結')).toBeVisible();
+  });});
+  test('FP-M10 成員移除與存取撤銷',async({browser},info)=>{await group(browser,info,3,async live=>{
+   const a=live.a.page,b=live.b.page,c=live.c.page;const key=await alphaKey(live.a),id=await groupId(live,key);
+   // Non-owner must not be able to remove another member via the actual authenticated API.
+   const forbidden=await api(live.b,key,'/rest/v1/rpc/ifwee_group_governance',{p_group:id,p_action:'remove',p_target:live.actor(live.c)});
+   expect([401,403]).toContain(forbidden.status);
+   await button(a,'設定').click();const row=a.locator('li').filter({hasText:live.actor(live.b).slice(0,8)});
+   a.once('dialog',d=>d.accept());await button(row,'移除成員').click();await expect(row).toHaveCount(0);
+   const denied=await api(live.b,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:id,p_after_seq:0,p_limit:10});expect([401,403]).toContain(denied.status);
+   await button(a,'返回聊天').click();await sendChat(live.a,live.c,'移除後剩餘成員仍可收訊');
+   await b.reload();await expect(b.getByRole('heading',{name:'我的群組'})).toBeVisible();await expect(b.locator('.groups .group-row').filter({hasText:live.group})).toHaveCount(0);
+  });});
+  test('FP-M14 群內搜尋與群外拒絕',async({browser},info)=>{await group(browser,info,3,async live=>{
+   const key=await alphaKey(live.a),id=await groupId(live,key);const text='QA-search-'+randomUUID().slice(0,8);await sendChat(live.a,live.b,text);
+   const page=live.b.page;await page.getByText(/搜尋訊息與未讀設定/).click();await page.getByLabel('搜尋這個群組的訊息').fill(text);
+   await button(page,'搜尋').click();await expect(page.locator('details[open]').getByText(text,{exact:true})).toBeVisible();
+   const denied=await api(live.c,key,'/rest/v1/rpc/ifwee_search_messages',{p_group:id,p_query:text,p_before:9007199254740992});expect([401,403]).toContain(denied.status);
+  },2);});
+  test('A14-001 30／31名成員並行加入及權威上限',async({browser},info)=>{
+   test.setTimeout(45*60_000);
+   await group(browser,info,31,async live=>{
+    const a=live.a.page;await button(a,'設定').click();const guests=live.users.slice(29);
+    await button(a,'建立 24 小時邀請連結').click();const invite=a.locator('#invite-link');await expect(invite).toBeVisible();
+    const link=new URL(await invite.inputValue());const token=link.hash.slice('#invite='.length);live.rememberSecret(token);
+    expect(/^[a-f0-9]{64}$/.test(token)).toBe(true);
+    try{
+     for(const guest of guests){await guest.page.evaluate(t=>{location.hash='invite='+t;},token);await expect(button(guest.page,'確認加入')).toBeVisible();}
+     const outcomes=await Promise.all(guests.map(async guest=>{
+      const [response]=await Promise.all([guest.page.waitForResponse(r=>r.url()===alphaApi+'/rest/v1/rpc/ifwee_redeem_invite'),button(guest.page,'確認加入').click()]);
+      return {guest,ok:response.ok(),status:response.status(),limit:!response.ok()&&String((await response.json().catch(()=>null))?.message??'').includes('GROUP_MEMBER_LIMIT')};
+     }));
+     expect(outcomes.filter(o=>o.ok)).toHaveLength(1);expect(outcomes.filter(o=>o.limit)).toHaveLength(1);
+     const winner=outcomes.find(o=>o.ok)!.guest,loser=outcomes.find(o=>!o.ok)!.guest;
+     await expect(winner.page.getByRole('heading',{name:live.group,exact:true})).toBeVisible();
+     await expect(loser.page.getByText(/個人群組最多 30 位有效成員/)).toBeVisible();
+     await button(a,'更新成員').click();await expect(a.locator('section').filter({has:a.getByRole('heading',{name:'成員',exact:true})}).locator('ul.groups > li')).toHaveCount(30);
+     live.measure('race-safe active membership limit',{prior:29,attempted:2,accepted:1,rejected:1,finalMembers:30});
+    }finally{await button(a,'撤銷此邀請').click();await expect(invite).toBeHidden();}
+   },29);
+  });
+  test('A14-002 真實並行訊息配送及讀取放大量',async({browser},info)=>{await group(browser,info,3,async live=>{
+   for(const u of live.users)await expect(u.page.getByText('即時已連線',{exact:true})).toBeVisible();
+   await new Promise(resolve=>setTimeout(resolve,1500));
+   const texts=live.users.map((_,i)=>'QA-burst-'+i+'-'+randomUUID().slice(0,8));
+   for(const [i,u] of live.users.entries())await u.page.getByRole('textbox',{name:'訊息',exact:true}).fill(texts[i]);
+   const mark=live.marks(),begin=performance.now();
+   await Promise.all(live.users.map(u=>button(u.page,'送出').click()));
+   for(const u of live.users)for(const text of texts)await expect(u.page.getByRole('list',{name:'聊天訊息'}).getByText(text,{exact:true})).toHaveCount(1);
+   const first=await live.a.page.getByRole('list',{name:'聊天訊息'}).locator('li > p').allTextContents();
+   expect([...first].sort()).toEqual([...texts].sort());
+   for(const u of live.users)await expect(u.page.getByRole('list',{name:'聊天訊息'}).locator('li > p')).toHaveText(first);
+   const count=live.networkCounts(mark);live.measure('burst delivery and actual browser read amplification',{...count,members:3,messages:3,elapsedMs:Math.round(performance.now()-begin)});
+   expect(count.chatWrites).toBe(3);expect(count.serviceErrors).toBe(0);expect(count.rateLimited).toBe(0);
+   expect(count.chatReads,'No one full-list read per receiver per message during this controlled burst').toBeLessThan(9);
+  });});
+  test('A14-003 部分成員分享，未分享者不承諾',async({browser},info)=>{await group(browser,info,3,async live=>{
+   const title=await startRound(live,seats(2,'器材'),'部分成員','owner_only');await resource(live.a,title,1);await resource(live.b,title,1);
+   const p=await plan(live.a,title);expect(p.assignments.map(a=>a.actor).sort()).toEqual([live.actor(live.a),live.actor(live.b)].sort());
+   expect(p.participants.includes(live.actor(live.c))).toBe(false);
+   const v=await snapshot(live.c,title);expect(v.mine?.shared??false).toBe(false);expect(v.canConfirm).toBe(false);
+   await action(live.a,title,'select');await action(live.a,title,'confirm');await action(live.b,title,'confirm');
+   expect((await snapshot(live.a,title)).stage).toBe('committed');expect((await snapshot(live.c,title)).canFulfill).toBe(false);
+  });});
+ }
+
  const missing=[
  ['FP-A05','註冊和實際收信','需合法可收信測試郵箱'],
  ['FP-A06','密碼重設寄達及完成','需合法可收信測試郵箱；既有寄送未確認'],
@@ -325,5 +411,5 @@ if(!onlyCapacity){
  ['FP-M16','已讀','基線明示ACK非已讀'],
  ['FP-M17','未讀推播靜音','待功能與真機通知'],
  ];
- for(const [id,name,reason] of missing)test.skip(id+' '+name,{annotation:{type:'BLOCKED',description:reason}},()=>{});
+ for(const [id,name,reason] of missing){if(alpha14Live&&['FP-A08','FP-M09','FP-M10','FP-M14'].includes(id))continue;test.skip(id+' '+name,{annotation:{type:'BLOCKED',description:alpha14Live?'Alpha 1.4 尚須獨立驗證完整功能或外部證據：'+name:reason}},()=>{});}
 }
