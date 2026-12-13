@@ -5,6 +5,7 @@ import {CooperationProposals,type ProposalSource} from './CooperationProposals';
 import {FunctionCards} from './FunctionCards';
 import {GraphFactoryChat} from './GraphFactoryChat';
 import {TypedRuntimeChat} from './TypedRuntimeChat';
+import {MessageTools} from './MessageTools';
 import {readArchive,writeArchive,type FunctionPage,type FunctionNavigation} from './function-navigation';
 
 export interface PendingMessage {id:string;body:string}
@@ -22,6 +23,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  const [source,setSource]=useState<{id:string;draft:ChatDraft|null}|null>(null);
  const [graphSource,setGraphSource]=useState<{id:string;text:string}|null>(null);
  const [functionSignal,setFunctionSignal]=useState(0);
+ const [cooperationSignal,setCooperationSignal]=useState(0);
  const [proposalSource,setProposalSource]=useState<ProposalSource|null>(null);
  const [page,setPage]=useState<FunctionPage>('chat');
  const [archived,setArchived]=useState<string[]>(()=>readArchive(userId,groupId));
@@ -31,11 +33,39 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  const navigation=(kind:'legacy'|'graph'|'typed'):FunctionNavigation=>({view:page==='new'?'create':page==='archive'?'archive':page===kind?'detail':page==='functions'?'list':'hidden',archived,onArchive:archive,onOpen:()=>navigate(kind),onBack:()=>navigate('functions'),onCreated:()=>navigate(kind)});
  const cursor=useRef(0);
  const syncRef=useRef<()=>void>(()=>{});
+ const receiveRef=useRef<(message:Message)=>void>(()=>{});
+ const pendingRef=useRef(pending);
+ pendingRef.current=pending;
+ const onPendingRef=useRef(onPending);
+ onPendingRef.current=onPending;
  const sendLock=useRef(false);
+ const chatRead=useRef<ReturnType<typeof messageApi.list>|null>(null);
+ const cooperationCursor=useRef(0);
  useEffect(()=>{
   if(!backend||!online){setConnected(false);return;}
   const client=backend;
   let alive=true, running=false, again=false;
+  const buffered=new Map<number,Message>();
+  function receive(message:Message,authoritativePage=false){
+   if(!alive||message.group_id!==groupId||!Number.isSafeInteger(message.seq)||message.seq<=cursor.current)return;
+   if(!authoritativePage&&message.seq!==cursor.current+1){
+    if(buffered.size<100)buffered.set(message.seq,message);
+    if(!running)void sync();
+    return;
+   }
+   const entries=[message];
+   buffered.delete(message.seq);
+   cursor.current=message.seq;
+   while(buffered.has(cursor.current+1)){
+    cursor.current++;
+    entries.push(buffered.get(cursor.current)!);
+    buffered.delete(cursor.current);
+   }
+   setMessages(prev=>[...prev,...entries]);
+   if(entries.some(row=>row.author_id===userId&&row.client_message_id===pendingRef.current?.id)){
+    onPendingRef.current(null);setSendError('');
+   }
+  }
   async function sync(){
    if(!alive)return;
    if(running){again=true;return;}
@@ -44,48 +74,69 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
     do{
      again=false;
      let more=true;
-     while(alive&&more){
-      const page=await messageApi.list(groupId,cursor.current);
+     for(let pageNumber=0;alive&&more&&pageNumber<10;pageNumber++){
+      const after=cursor.current;
+      const current=chatRead.current;
+      if(current)await current.catch(()=>{});
       if(!alive)return;
-      if(page.hasMore&&page.nextCursor<=cursor.current)throw new Error('INVALID_CURSOR');
-      cursor.current=page.nextCursor;
-      setMessages(prev=>{
-       const bySeq=new Map(prev.map(m=>[m.seq,m]));
-       for(const m of page.messages)bySeq.set(m.seq,m);
-       return [...bySeq.values()].sort((a,b)=>a.seq-b.seq);
-      });
+      const request=messageApi.list(groupId,after);
+      chatRead.current=request;
+      const page=await request.finally(()=>{if(chatRead.current===request)chatRead.current=null;});
+      if(!alive)return;
+      if(page.hasMore&&page.nextCursor<=after)throw new Error('INVALID_CURSOR');
+      // A page can be superseded by deltas while the request is in flight.
+      for(const message of page.messages)receive(message,true);
       more=page.hasMore;
      }
      setReady(true);setError('');
     }while(alive&&again);
    }catch(e){
-    if(alive){setError(readableError(e));if(typeof e==='object'&&e!==null&&'code' in e&&e.code==='42501'){cursor.current=0;setMessages([]);setReady(false);}}
+    if(alive){setError(readableError(e));if(typeof e==='object'&&e!==null&&'code' in e&&e.code==='42501'){cursor.current=0;buffered.clear();setMessages([]);setReady(false);}}
    }finally{running=false;}
   }
   syncRef.current=()=>void sync();
-  const channel=client.channel('group:'+groupId,{config:{private:true}})
-   .on('broadcast',{event:'message'},()=>void sync())
-   .on('broadcast',{event:'function'},()=>{if(alive)setFunctionSignal(n=>n+1);})
-   .on('broadcast',{event:'cooperation'},()=>{if(alive)setFunctionSignal(n=>n+1);})
+  receiveRef.current=receive;
+  const delta=client.channel('message-delta:'+groupId)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'group_id=eq.'+groupId},
+    event=>receive(event.new as Message))
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'ifwee_cooperation_events',filter:'group_id=eq.'+groupId},
+    ({new:change})=>{
+     if(!alive||change.event_version!==1||!Number.isSafeInteger(change.seq)||change.seq<=cooperationCursor.current)return;
+     cooperationCursor.current=change.seq;
+     // A snapshot catches up to the highest revision even if deltas arrived with a gap.
+     setCooperationSignal(n=>n+1);
+    })
    .subscribe(status=>{
     if(!alive)return;
     setConnected(status==='SUBSCRIBED');
-    if(status==='SUBSCRIBED'){void sync();setFunctionSignal(n=>n+1);}
+    if(status==='SUBSCRIBED'){void sync();setCooperationSignal(n=>n+1);}
    });
-  void sync();
-  const timer=window.setInterval(()=>void sync(),15000);
+  const channel=client.channel('group:'+groupId,{config:{private:true}})
+   .on('broadcast',{event:'function'},()=>{if(alive)setFunctionSignal(n=>n+1);})
+   .subscribe(status=>{
+    if(!alive)return;
+    if(status==='SUBSCRIBED'){setFunctionSignal(n=>n+1);setCooperationSignal(n=>n+1);}
+   });
+  const fallback=window.setTimeout(()=>void sync(),1000);
+  const timer=window.setInterval(()=>void sync(),30000+Math.random()*15000);
   const focus=()=>void sync();
   window.addEventListener('focus',focus);
-  return()=>{alive=false;syncRef.current=()=>{};window.clearInterval(timer);window.removeEventListener('focus',focus);void client.removeChannel(channel);};
- },[groupId,online]);
+  return()=>{alive=false;syncRef.current=()=>{};receiveRef.current=()=>{};window.clearTimeout(fallback);window.clearInterval(timer);window.removeEventListener('focus',focus);void client.removeChannel(delta);void client.removeChannel(channel);};
+ },[groupId,userId,online]);
  async function transmit(p:PendingMessage){
   if(!online||sendLock.current)return;
   sendLock.current=true;setSending(true);setSendError('');
   try{
-   await messageApi.send(groupId,p.id,p.body);
+   const ack=await messageApi.send(groupId,p.id,p.body);
+   receiveRef.current({id:ack.messageId, group_id:groupId, author_id:userId, client_message_id:p.id,
+    body:p.body, seq:ack.seq, created_at:ack.createdAt});
    onPending(null);
-   syncRef.current();
-  }catch(e){setSendError(readableError(e));}
+  }catch(e){
+   setSendError(readableError(e));
+   if(typeof e==='object'&&e!==null&&'code' in e&&['42501','22023'].includes(String(e.code))){
+    onPending(null);setDraft(p.body);
+   }
+  }
   finally{sendLock.current=false;setSending(false);}
  }
  function submit(e:FormEvent){
@@ -106,6 +157,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   <div className="section-head"><h2>聊天</h2><small role="status">{!online?'離線':connected?'即時已連線':'同步中／定期補回'}</small></div>
   {!ready&&<p className="small">尚未讀取訊息。</p>}
   {error&&<p role="alert" className="warning">{error} <button className="text-button" onClick={()=>syncRef.current()}>重試讀取</button></p>}
+  {ready&&<MessageTools groupId={groupId} online={online} lastVisible={messages.at(-1)?.seq??0}/>}
   <button type="button" className="text-button" aria-pressed={selecting} onClick={()=>{
    setSelecting(!selecting);setSelected([]);
   }}>{selecting?'取消選取':'選取訊息'}</button>
@@ -123,9 +175,10 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
     :<button type="button" className="text-button" onClick={()=>proposeFromMessages([m.id])}>從這則訊息提議合作</button>)}</li>)}
   </ol>
   {pending&&<div className="warning"><p>{pending.body}</p><small>{sending?'傳送中，尚未收到 ACK':sendError?'尚未確認送達：'+sendError:'待送／尚未收到 ACK'}</small><button disabled={!online||sending} onClick={()=>void transmit(pending)}>以相同識別碼重試</button></div>}
+  {!pending&&sendError&&<p role="alert" className="warning">{sendError}</p>}
   <form className="inline" onSubmit={submit}><label className="sr-only" htmlFor="message-body">訊息</label><input id="message-body" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={4000} placeholder="輸入訊息"/><button disabled={!!pending||sending||!draft.trim()}>送出</button></form>
   <p className="small">成功存入伺服器不代表已讀。未送訊息暫存在本次登入的記憶體，重新整理或登出會清除。</p>
-  <CooperationProposals groupId={groupId} userId={userId} online={online} signal={functionSignal} source={proposalSource}
+  <CooperationProposals groupId={groupId} userId={userId} online={online} signal={cooperationSignal} source={proposalSource}
    onSourceUsed={()=>setProposalSource(null)} onUnsupported={()=>{setSource(null);setGraphSource(null);navigate('new');}}/>
 
  </section><section className="panel function-page" hidden={page==='chat'} aria-label="功能頁面">

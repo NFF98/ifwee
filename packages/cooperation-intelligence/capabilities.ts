@@ -159,8 +159,17 @@ export function buildCooperationCandidates(request: CandidateRequest,dependencie
    accounts.push({id:row.id,owner:row.owner,type:row.type,unit:row.unit,amount:0,reserve:0});
    goal.push({id:row.id,amount:row.amount});
   }
-  const eligible=supplies.filter(s=>s.willingness!=='no' && s.amount>s.reserve);
-  const match=needs.map(need=>({need,sources:eligible.filter(s=>sameResource(s,need)&&request.canTransfer?.(s,need)!==false)}));
+  const byResource=new Map<string,ResourceSupply[]>();
+  const resourceSignature=({type,unit}:ResourceKind)=>JSON.stringify([type,unit]);
+  for(const supply of supplies){
+   if(supply.willingness==='no'||supply.amount<=supply.reserve)continue;
+   const key=resourceSignature(supply);
+   const sources=byResource.get(key);
+   if(sources)sources.push(supply);
+   else byResource.set(key,[supply]);
+  }
+  const match=needs.map(need=>({need,sources:(byResource.get(resourceSignature(need))??[])
+   .filter(s=>sameResource(s,need)&&request.canTransfer?.(s,need)!==false)}));
   const neighbors=new Map<string,Set<string>>();
   for(const {need,sources} of match)for(const supply of sources){
    if(supply.owner===need.owner||(!supply.divisible&&(supply.reserve>0||supply.amount>need.amount)))continue;
@@ -214,7 +223,7 @@ export function buildCooperationCandidates(request: CandidateRequest,dependencie
   for(const recipe of request.recipes){
    if(recipe.inputs.length!==1||recipe.outputs.length!==1)throw invalid;
    const before=recipe.inputs[0]!,after=recipe.outputs[0]!;
-   const sources=eligible.filter(supply=>sameResource(before,supply)&&before.amount<=supply.amount-supply.reserve&&
+   const sources=(byResource.get(resourceSignature(before))??[]).filter(supply=>sameResource(before,supply)&&before.amount<=supply.amount-supply.reserve&&
     request.canSubstitute?.(supply)!==false);
    const targets=needs.map(need=>({need,allowed:sameResource(after,need)&&after.amount<=need.amount&&request.acceptsSubstitute?.(need)!==false}));
    bucket('convert:'+recipe.id,[recipe,sources,targets],emit=>{

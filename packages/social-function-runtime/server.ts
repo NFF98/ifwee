@@ -9,13 +9,17 @@ import {handleCooperationAnalysis} from './cooperation-analysis.ts';
 export interface RuntimeDependencies{
  identify(token:string):Promise<string|null>;
  rpc(name:string,args:Record<string,unknown>):Promise<unknown>;
+ admit?(action:string,group:string):()=>void;
+ trace?(sample:{action:string;requestId:string;operationId?:string;authMs:number;dbMs:number;dbCalls:number;
+  totalMs:number;outcome:string}):void;
 }
 type Obj=Record<string,unknown>;
 const rec=(x:unknown):x is Obj=>typeof x==='object'&&x!==null&&!Array.isArray(x);
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Expose-Headers':'Retry-After','Cache-Control':'no-store'};
 const codes:Record<string,number>={INVALID_INPUT:400,UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,REVISION_CONFLICT:409,OPERATION_CONFLICT:409,EXPIRED:410,TEMPLATE_REVOKED:410,UNSUPPORTED_EVENT:422,UNSUPPORTED_VERSION:422,LIMIT_EXCEEDED:422,RATE_LIMITED:429,INTERNAL_ERROR:500};
-function response(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json; charset=utf-8'}});}
+function response(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...cors,
+ 'Content-Type':'application/json; charset=utf-8',...(status===429?{'Retry-After':'1'}:{})}});}
 function err(code:string,operationId?:string){return response({ok:false,code,message:code,...(operationId?{operationId}:{})},codes[code]??500);}
 function reject(code:string):never{throw new Error(code);}
 function exact(o:Obj,keys:string[]){if(Object.keys(o).length!==keys.length||keys.some(k=>!Object.hasOwn(o,k)))reject('INVALID_INPUT');}
@@ -29,10 +33,36 @@ async function json(req:Request):Promise<unknown>{
 }
 async function sha256(s:string){const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 type Loaded={state:Instance;members:AuthContext['members'];now:number;prior:null|{actor:string;hash:string;result:Result}};
-export async function handleRuntimeRequest(req:Request,deps:RuntimeDependencies):Promise<Response>{
+export async function handleRuntimeRequest(req:Request,dependencies:RuntimeDependencies):Promise<Response>{
+ const started=performance.now();
+ const requestId=dependencies.trace?crypto.randomUUID():'';
+ const metrics={action:'unknown',authMs:0,dbMs:0,dbCalls:0,operationId:undefined as string|undefined};
+ const deps:RuntimeDependencies={
+  async identify(token){
+   const time=performance.now();
+   try{return await dependencies.identify(token);}
+   finally{metrics.authMs+=performance.now()-time;}
+  },
+  async rpc(name,args){
+   const time=performance.now();
+   metrics.dbCalls++;
+   try{return await dependencies.rpc(name,args);}
+   finally{metrics.dbMs+=performance.now()-time;}
+  },
+  admit(action,group){
+   return dependencies.admit?.(action,group)??(()=>{});
+  },
+ };
+ const result=await routeRuntimeRequest(req,deps,metrics);
+ dependencies.trace?.({...metrics,requestId,totalMs:performance.now()-started,outcome:String(result.status)});
+ return result;
+}
+
+async function routeRuntimeRequest(req:Request,deps:RuntimeDependencies,metrics:{action:string;operationId?:string}):Promise<Response>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(req.method!=='POST')return response({ok:false,code:'INVALID_INPUT',message:'INVALID_INPUT'},405);
  let operationId:string|undefined;
+ let release:(()=>void)|undefined;
  try{
   const auth=req.headers.get('Authorization')??'';
   const match=/^Bearer ([^\s]{1,16384})$/i.exec(auth);
@@ -40,6 +70,16 @@ export async function handleRuntimeRequest(req:Request,deps:RuntimeDependencies)
   const actor=await deps.identify(match[1]);
   if(!uuid(actor))return err('UNAUTHENTICATED');
   const body=await json(req);if(!rec(body))return err('INVALID_INPUT');
+  if(typeof body.action==='string'){
+   // Use bounded categories so arbitrary client action strings never get logged.
+   const lane=body.action.startsWith('cooperation_analysis_')?'analysis':
+    body.action.startsWith('cooperation_round_')?'round':body.action.startsWith('cooperation_')?'proposal':
+    body.action.startsWith('graph_')?'factory':body.action.startsWith('typed_')?'typed':'runtime';
+   metrics.action=lane;
+   const op=body.operationId??(rec(body.command)?body.command.operationId:undefined);
+   if(uuid(op))metrics.operationId=op;
+   release=deps.admit?.(lane,uuid(body.groupId)?body.groupId:'unscoped');
+  }
   if(typeof body.action==='string'&&body.action.startsWith('cooperation_analysis_'))
    return response({ok:true,data:await handleCooperationAnalysis(actor,body,deps.rpc)});
   if(typeof body.action==='string'&&body.action.startsWith('cooperation_round_'))return response({ok:true,data:await handleCooperationRound(actor,body,deps.rpc)});
@@ -106,5 +146,7 @@ export async function handleRuntimeRequest(req:Request,deps:RuntimeDependencies)
  }catch(e){
   const code=e instanceof Error&&Object.hasOwn(codes,e.message)?e.message:'INTERNAL_ERROR';
   return err(code,operationId);
+ }finally{
+  release?.();
  }
 }

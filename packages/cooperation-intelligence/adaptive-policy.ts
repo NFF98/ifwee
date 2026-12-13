@@ -90,6 +90,7 @@ export function optimizeDecision(input:Input):DecisionIntent {
    const after=new Set([...asked,question.id]);
    let worstLower=empty;
    let worstUpper=empty;
+   const transitions=new Set<string>();
    for(const answer of question.answers){
     const remaining=outcomes.flatMap(outcome=>{
      const test=outcome.requirements.find(req=>req.question===question.id);
@@ -98,6 +99,11 @@ export function optimizeDecision(input:Input):DecisionIntent {
       ? [{...outcome,requirements:outcome.requirements.filter(req=>req!==test)}] : [];
     });
     const amount=capacity?.amounts.get(question.id)?.[answer]??0;
+    // Answers with the same residual possibilities and capacity have identical
+    // continuations. Keep the original answer choices in the published policy.
+    const transition=JSON.stringify([amount,remaining]);
+    if(transitions.has(transition))continue;
+    transitions.add(transition);
     const value=evaluate(remaining,after,time+duration,left-1,budget-question.cost,collected+amount);
     worstLower=max(worstLower,value.lower);
     worstUpper=max(worstUpper,value.upper);

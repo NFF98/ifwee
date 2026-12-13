@@ -20,7 +20,7 @@ type Person = {id:string;name:string;roles:string[]};
 type Assignment = {actor:string;amount:number};
 type Plan = {digest:string;participants:string[];assignments:Assignment[];scheduled?:{start:number;end:number};
  steps?:CompositionPlan['steps']};
-type Stage = 'collecting'|'conditional'|'unknown'|'bounded-infeasible'|'feasible'|'confirming'|'committed'|'completed'|'disputed';
+type Stage = 'pending'|'collecting'|'conditional'|'unknown'|'bounded-infeasible'|'feasible'|'confirming'|'committed'|'completed'|'disputed';
 type DiscoveryPolicy = {semanticVersion:typeof promiseSemanticVersion;maxQuestions:number;questionCost:number;openOptions:number;minRemainingMinutes:number;bundle?:PromiseKnowledge};
 const defaultDiscovery:DiscoveryPolicy={semanticVersion:promiseSemanticVersion,maxQuestions:24,questionCost:1,openOptions:3,minRemainingMinutes:0};
 type KnowledgeVersion = {id:string;version:number;sourceHash:string;contentHash:string};
@@ -129,6 +129,51 @@ function availableDiscovery(round:StoredRound){
   round.now+policy.minRemainingMinutes*60000<round.deadline?policy:null;
 }
 
+function previewWindow(round:StoredRound){
+ const boundaries=[round.deadline];
+ if(round.discoveryPolicy)boundaries.push(round.deadline-round.discoveryPolicy.minRemainingMinutes*60000);
+ if(round.goal.kind==='composition'&&round.goal.tasks.length)
+  boundaries.push(Math.ceil(round.now/60000)*60000+1);
+ for(const input of Object.values(round.shared)){
+  if(input.kind==='resource'&&input.intent==='conditional'){
+   if(input.questionNotBefore!==undefined)boundaries.push(input.questionNotBefore);
+   if(input.questionNotAfter!==undefined)boundaries.push(input.questionNotAfter);
+  }
+  if(input.kind==='composition'&&input.inquiry){
+   const offer=input.inquiry;
+   if(offer.notBefore!==undefined)boundaries.push(offer.notBefore);
+   if(offer.notAfter!==undefined)boundaries.push(offer.notAfter);
+   if(offer.kind==='task'&&round.goal.kind==='composition'){
+    const task=round.goal.tasks[offer.task];
+    if(task)boundaries.push((Math.min(task.end,offer.end)-task.duration)*60000+1);
+   }
+  }
+ }
+ return Math.min(...boundaries.filter(time=>time>round.now));
+}
+
+type PreviewLease={state:'claimed';generation:number}|{state:'ready';result:Preview}|{state:'pending'};
+async function sharedPreview(round:StoredRound,scope:RoundScope,actor:string,rpc:RPC):Promise<Preview>{
+ const validUntil=previewWindow(round);
+ if(!Number.isFinite(validUntil))return {stage:'pending',plan:null};
+ // Only shared inputs and scope metadata enter this key or its persisted result.
+ const attempts=round.inquiryAttempts??round.inquiryAnswers??0;
+ const key=await digest(['alpha14-preview-1',scope.groupId,scope.roundId,round.revision,round.deadline,validUntil,
+  round.goal,round.proposer,round.members.map(({id,roles})=>[id,roles]),round.knowledgeVersion?.contentHash??null,
+  round.discoveryPolicy,attempts,[...round.deferredActors??[]].sort(),Object.entries(round.shared).sort(([a],[b])=>a.localeCompare(b))]);
+ const args={p_actor:actor,p_group:scope.groupId,p_round:scope.roundId,p_revision:round.revision,p_attempts:attempts,
+  p_knowledge:round.knowledgeVersion?.id??null,p_key:key,p_valid_until:validUntil};
+ const read=await rpc('ifwee_round_preview',{...args,p_generation:null,p_result:null}) as PreviewLease;
+ if(read.state==='ready')return read.result;
+ if(read.state==='pending')return {stage:'pending',plan:null};
+ const start=performance.now();
+ const result=await preview(round,scope);
+ const saved=await rpc('ifwee_round_preview',{...args,p_generation:read.generation,p_result:result}) as PreviewLease;
+ console.info(JSON.stringify({metric:'round_preview',revision:round.revision,kind:round.goal.kind,
+  elapsedMs:Math.round(performance.now()-start),outcome:saved.state,solverStatus:result.stage}));
+ return saved.state==='ready'?saved.result:{stage:'pending',plan:null};
+}
+
 type RoundScope = {groupId:string;roundId:string};
 type Preview = {stage:Stage;plan:Plan|null;questionOwner?:string;partialAmount?:number;
  alternatives?:Plan[];frontierComplete?:boolean;compositionQuestion?:CompositionQuestion;inquiryAvailableAt?:number};
@@ -185,6 +230,8 @@ async function preview(state:StoredRound,scope:RoundScope):Promise<Preview> {
      state.inquiryAttempts??state.inquiryAnswers??0,new Set(state.deferredActors));
     if(decision.kind==='ask')return {stage:'conditional',plan:null,questionOwner:decision.question.actor,compositionQuestion:decision.prompt};
     if(decision.kind==='wait')return {stage:'conditional',plan:null,inquiryAvailableAt:decision.until};
+    if(decision.kind==='stop'&&['world-limit','proof-incomplete','work-limit'].includes(decision.reason))
+     return {stage:'unknown',plan:null};
    }
    return {stage:result.status==='invalid-input'?'unknown':
     result.status==='conditional'||(result.status==='bounded-infeasible'&&pending)?'collecting':result.status,plan:null};
@@ -193,7 +240,7 @@ async function preview(state:StoredRound,scope:RoundScope):Promise<Preview> {
    digest:await digest([scope.groupId,scope.roundId,state.deadline,goal,2,participants,[],null,steps]),participants,assignments:[],steps,
   });
   const plan=await materialize(result.plan);
-  if(!goal.tradeoffs)return {stage:'feasible',plan};
+  if(!goal.tradeoffs)return {stage:'feasible',plan,...(result.frontierComplete===false?{frontierComplete:false}:{})};
   const materialized=await Promise.all((result.alternatives??[]).slice(0,32).map(materialize));
   const unique=new Map(materialized.filter(option=>option.digest!==plan.digest).map(option=>[option.digest,option]));
   const alternatives=[...unique.values()].slice(0,12);
@@ -353,10 +400,10 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   keys(body,base);
   const round=await call('load') as StoredRound;
   const {plan,stage,questionOwner,partialAmount,alternatives,frontierComplete,compositionQuestion,inquiryAvailableAt}:Preview=round.plan?{plan:round.plan,stage:round.status==='completed'?'completed':
-   round.disputed?'disputed':round.plan.participants.length===round.confirmed.length?'committed':'confirming',questionOwner:undefined,partialAmount:undefined} as const:await preview(round,scope);
+   round.disputed?'disputed':round.plan.participants.length===round.confirmed.length?'committed':'confirming',questionOwner:undefined,partialAmount:undefined} as const:await sharedPreview(round,scope,actor,rpc);
   const involved=Boolean(plan?.participants.includes(actor));
   const ownShared=round.shared[actor];
-  const discovery=compositionQuestion||inquiryAvailableAt?undefined:openDiscovery(round,actor,stage,scope);
+  const discovery=stage==='pending'||compositionQuestion||inquiryAvailableAt?undefined:openDiscovery(round,actor,stage,scope);
   const bundle=round.goal.kind==='composition'&&round.discoveryPolicy?round.discoveryPolicy.bundle:undefined;
   const finishingTime=Math.max(plan?.scheduled?.end??0,...(plan?.steps??[]).flatMap(step=>step.kind==='delegate'?[step.end]:[]));
   const view:RoundView={
@@ -396,7 +443,8 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   const request={operationId,expectedRevision,privateRevision,inquiry:answered?'answer':'defer',...(answered?{answer:body.answer}:{})};
   if(round.revision!==expectedRevision||round.mine?.privateRevision!==privateRevision)return call('replayinquiry',request);
   if(own?.kind==='composition'&&published?.kind==='composition'&&published.inquiry&&!round.plan&&sameSharedComposition(round,actor)){
-   const {questionOwner,compositionQuestion}=await preview(round,scope);
+   const {stage,questionOwner,compositionQuestion}=await sharedPreview(round,scope,actor,rpc);
+   if(stage==='pending')throw new Error('RATE_LIMITED');
    if(questionOwner!==actor||!compositionQuestion)throw new Error('FORBIDDEN');
    if(!answered)return call('input',{...request,mode:'private',value:own});
    if((typeof answer!=='number'&&typeof answer!=='boolean')||!compositionQuestion.answers.includes(answer))return invalid();
@@ -404,7 +452,8 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   }
   if(own?.kind!=='resource'||published?.kind!=='resource'||published.intent!=='conditional'||!published.allowQuestion||round.plan)
    throw new Error('FORBIDDEN');
-  const {questionOwner,partialAmount}=await preview(round,scope);
+  const {stage,questionOwner,partialAmount}=await sharedPreview(round,scope,actor,rpc);
+  if(stage==='pending')throw new Error('RATE_LIMITED');
   if(questionOwner!==actor||own.deferredRevision===round.revision)throw new Error('FORBIDDEN');
   if(answered){
    if(typeof answer==='number'&&answer!==partialAmount)return invalid();
@@ -434,7 +483,8 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   case 'cooperation_round_select': {
    const round=await call('load') as StoredRound;
    if(round.revision!==expectedRevision)return call('select',command);
-   const current=await preview(round,scope);
+   const current=await sharedPreview(round,scope,actor,rpc);
+   if(current.stage==='pending')throw new Error('RATE_LIMITED');
    const plan=[current.plan,...current.alternatives??[]].find(plan=>plan?.digest===body.digest);
    if(!plan)throw new Error('REVISION_CONFLICT');
    return call('select',{...command,plan});

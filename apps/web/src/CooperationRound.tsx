@@ -1,12 +1,14 @@
-import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useRef,useState,type FormEvent} from 'react';
 import type {RoundView} from '../../../packages/social-function-runtime/cooperation-round-host.ts';
 import {cooperationApi,runtimeError,RuntimeError} from './runtime-api';
 import {CompositionInputFields} from './CooperationComposition';
 import {compilePromise} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
+import {useCooperationRead} from './use-cooperation-read';
 
 type InputMode = 'private'|'share'|'withdraw';
 type Operation = {action:string;body:Record<string,unknown>};
 const stageText:Record<RoundView['stage'],string>={
+ pending:'正在產生這一版共用方案。',
  collecting:'等待更多成員分享條件。',
  conditional:'有條件可能達成，仍需確認參與意願。',
  unknown:'目前無法確認是否可行。',
@@ -18,8 +20,8 @@ const stageText:Record<RoundView['stage'],string>={
  disputed:'有人對履行提出異議，合作尚未達成。',
 };
 
-export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
- groupId:string;roundId:string;online:boolean;signal:number;onChanged:()=>void;
+export function CooperationRound({groupId,roundId,userId,online,signal,onChanged}:{
+ groupId:string;roundId:string;userId:string;online:boolean;signal:number;onChanged:()=>void;
 }){
  const [view,setView]=useState<RoundView>();
  const [refresh,setRefresh]=useState(0);
@@ -32,31 +34,19 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  const [suggestion,setSuggestion]=useState<{item:number;count:number}|{task:number}>();
  const [dismissedDiscovery,setDismissedDiscovery]=useState(false);
  const writing=useRef(false);
- useEffect(()=>{
-  if(!online)return;
-  let active=true;
-  let reading=false;
-  async function read(){
-   if(reading)return;
-   reading=true;
-   try{
-    const snapshot=await cooperationApi.round(groupId,roundId);
-    if(active){setView(snapshot);setReadError('');}
-   }catch(error){
-    if(active){
-     if(error instanceof RuntimeError&&['FORBIDDEN','EXPIRED','UNAUTHENTICATED'].includes(error.code))setView(undefined);
-     setReadError(runtimeError(error));
-    }
-   }finally{
-    reading=false;
+ const stale=useCooperationRead(userId+':'+groupId+':'+roundId,online,signal,refresh,
+  async ()=>{
+   const snapshot=await cooperationApi.round(groupId,roundId);
+   if(snapshot.stage==='pending'){
+    throw new RuntimeError('RATE_LIMITED',true,750);
    }
-  }
-  void read();
-  const timer=window.setInterval(()=>void read(),15000);
-  const focus=()=>void read();
-  window.addEventListener('focus',focus);
-  return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',focus);};
- },[groupId,roundId,online,signal,refresh]);
+   return snapshot;
+  },
+  snapshot=>{setView(snapshot);setReadError('');},
+  error=>{
+   if(error instanceof RuntimeError&&['FORBIDDEN','EXPIRED','UNAUTHENTICATED'].includes(error.code))setView(undefined);
+   setReadError(error instanceof RuntimeError&&error.code==='RATE_LIMITED'?'':runtimeError(error));
+  });
 
  async function send(operation:Operation){
   if(!online||writing.current)return;
@@ -65,7 +55,7 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
    await cooperationApi.roundCommand(groupId,roundId,operation.action,operation.body);
    setPending(undefined);setEditing(false);onChanged();
   }catch(error){
-   if(error instanceof RuntimeError&&error.definite)setPending(undefined);
+   if(error instanceof RuntimeError&&error.definite&&error.code!=='RATE_LIMITED')setPending(undefined);
    setWriteError(runtimeError(error));
   }finally{
    writing.current=false;setBusy(false);setRefresh(count=>count+1);
@@ -85,7 +75,7 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
   void send({action:answer===undefined?'defer':'answer',body:{operationId:crypto.randomUUID(),expectedRevision:view.revision,
    privateRevision:view.mine?.privateRevision??0,...(answer!==undefined?{answer}:{})}});
  }
- const disabled=busy||!online||Boolean(pending)||Boolean(readError);
+ const disabled=busy||!online||stale||Boolean(pending)||Boolean(readError);
  if(!view)return <p className="small" role="status">{readError||(!online?'連線後可查看合作。':'正在讀取合作…')}</p>;
  const finished=view.stage==='completed';
  const committed=view.stage==='committed'||view.stage==='disputed';
@@ -96,7 +86,7 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  const offerLabel=goal.kind==='composition'&&offer?
   (offer.kind==='resource'?goal.items[offer.item]?.label:goal.tasks[offer.task]?.label):undefined;
  return <section aria-label="合作詳情">
-  <p role="status">{stageText[view.stage]}</p>
+  <p role="status">{stale?'正在同步最新合作版本…':stageText[view.stage]}</p>
   <p>{view.goal.kind==='resource'?`共同需要 ${view.goal.amount} 份「${view.goal.name}」`:
    view.goal.kind==='meeting'?`找出全員都能出席的 ${view.goal.duration} 分鐘`:
    view.goal.kind==='composition'?`協調 ${view.goal.items.length} 項資源及 ${view.goal.tasks.length} 件工作`:

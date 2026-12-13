@@ -85,12 +85,19 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
  const [notAfter,setNotAfter]=useState(initialInquiry?.notAfter?localDate(initialInquiry.notAfter/60_000):'');
  const [statement,setStatement]=useState('');
  const [reviewedStatement,setReviewedStatement]=useState('');
+ const [memberId,setMemberId]=useState(initial?.condition?.taskRequirement?.actor??'');
  const [condition,setCondition]=useState(initial?.condition);
  const [semanticStatus,setSemanticStatus]=useState('');
  const [showFields,setShowFields]=useState(Boolean(initial||suggestion||!goal.items.length||knowledge?.interaction.entry==='fields-first'));
  const detailsId=useId();
  const edit=(i:number,patch:Partial<typeof rows[number]>)=>setRows(rows=>rows.map((row,index)=>i===index?{...row,...patch}:row));
  const needsReview=statement.trim()!==''&&statement!==reviewedStatement;
+ const requiredActor=condition?.taskRequirement?.actor;
+ const staleMember=Boolean(requiredActor&&!members.some(member=>member.id===requiredActor));
+ const draftSemantic=statement.trim()?compilePromise(statement,goal.items,knowledge?.semantic):null;
+ const draftTask=draftSemantic?.status==='understood'&&draftSemantic.spec.when?.kind==='task-completion'
+  ?draftSemantic.spec.when:undefined;
+ const requiresMember=draftTask?.member!==undefined;
  const [inquiryKind,inquiryIndex]=inquiry.split(':');
  const target=Number(inquiryIndex);
  const inquiryTargetValid=!inquiry||(inquiryKind==='resource'?Number(rows[target]?.supply)===0:skills.length===0);
@@ -98,9 +105,9 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
  const readyInquiry=inquiryKind==='resource'?{kind:'resource' as const,item:target,count:inquiryCount,...inquiryWindow}:
   inquiryKind==='task'?{kind:'task' as const,task:target,start:Date.parse(taskStart)/60_000,end:Date.parse(taskEnd)/60_000,...inquiryWindow}:undefined;
  function previewStatement(){
-  const parsed=compilePromise(statement,goal.items,knowledge?.semantic);
-  if(parsed.status!=='understood'){
-   setSemanticStatus(parsed.status==='ambiguous'?'這句話有多種解讀，請修改原句或使用下方欄位。':
+  const parsed=draftSemantic;
+  if(parsed?.status!=='understood'){
+   setSemanticStatus(parsed?.status==='ambiguous'?'這句話有多種解讀，請修改原句或使用下方欄位。':
     '目前無法辨識這句話。可修改原句，或清空後使用下方欄位。');
    return;
   }
@@ -108,7 +115,11 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
   const task=spec.when?.kind==='task-completion'?spec.when:undefined;
   const candidates=task?goal.tasks.flatMap(({label,duration},index)=>
    label.normalize('NFKC')===task.label.normalize('NFKC')&&duration===task.duration?[index]:[]):[];
-  const actor=task?(task.member===undefined?null:members[task.member-1]?.id):undefined;
+  const actor=task?(memberId?members.find(member=>member.id===memberId)?.id:requiresMember?undefined:null):undefined;
+  if(task&&actor===undefined){
+   setSemanticStatus('請從目前成員清單選擇指定的人，再預覽條件。');
+   return;
+  }
   const taskRequirement=actor!==undefined&&candidates.length===1?{task:candidates[0]!,actor}:undefined;
   const alternatives=taskRequirement?[[]]:spec.when?receiptAlternatives(spec.when):undefined;
   const participation=spec.actions.some(action=>action.kind==='participate');
@@ -132,7 +143,7 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
  }
  function submit(event:FormEvent){
   event.preventDefault();
-  if(needsReview||!inquiryTargetValid)return;
+  if(needsReview||staleMember||!inquiryTargetValid)return;
   const value:CompositionInput={kind:'composition',
    supplies:rows.flatMap((row,i)=>Number(row.supply)>0?[{item:i,count:Number(row.supply),reserve:Number(row.reserve),
     divisible:row.divisible,acceptEquivalent:row.acceptEquivalent}]:[]),
@@ -153,6 +164,14 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
      placeholder={goal.items.some(item=>item.service)?'例如：如果有人免費接送，我就參加':undefined}
      onChange={event=>{setStatement(event.target.value);setSemanticStatus('');}} />
    </label>
+   {draftTask&&<label>誰必須完成這項工作？
+    <select value={memberId} onChange={event=>{
+     setMemberId(event.target.value);setReviewedStatement('');setSemanticStatus('');
+    }}>
+     <option value="">{requiresMember?'請選擇指定成員':'任何符合條件的成員'}</option>
+     {members.map(member=><option key={member.id} value={member.id}>{member.name} · {member.id}</option>)}
+    </select>
+   </label>}
    <button type="button" className="text-button" disabled={disabled||!statement.trim()} onClick={previewStatement}>預覽我說的條件</button>
    <p className="small" role="status">{semanticStatus}</p>
   </>}
@@ -161,8 +180,8 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
     ?condition.implication==='necessary'?'符合下列條件才願意參加':'符合下列條件，我願意參加'
     :'至少符合下列一組條件'}</legend>
    {condition.taskRequirement&&<p>
-    {members.find(person=>person.id===condition.taskRequirement?.actor)?.name??'可協助的成員'}
-    {condition.taskRequirement.actor?.slice(0,6)} 完成「{goal.tasks[condition.taskRequirement.task]?.label}」後才提供。
+    {staleMember?'指定成員已不在名單中。請重新選擇並預覽。':
+     `${members.find(person=>person.id===requiredActor)?.name??'可協助的成員'}${requiredActor?` · ${requiredActor}`:''} 完成「${goal.tasks[condition.taskRequirement.task]?.label}」後才提供。`}
    </p>}
    <ul>{condition.alternatives.filter(branch=>branch.length>0).map((branch,index)=><li key={index}>
     {branch.map(({item,count})=>`我收到至少 ${count} 份「${goal.items[item]?.label}」${goal.items[item]?.service?'（無須支付乘車費）':''}`).join('，且')}
@@ -230,6 +249,6 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
   </fieldset>}
   <label><input className="intent-toggle" type="checkbox" checked={sharing} onChange={e=>setSharing(e.target.checked)}/> 分享以上條件，供群組產生方案</label>
   <p className="small">分享後方案可能顯示你要交接的資源、數量、工作及時段。你可以在選定方案後自行決定是否承諾。</p>
-  <button disabled={disabled||needsReview||!inquiryTargetValid}>{sharing?'確認分享':'僅保存給自己'}</button>
+  <button disabled={disabled||needsReview||staleMember||!inquiryTargetValid}>{sharing?'確認分享':'僅保存給自己'}</button>
  </form>;
 }

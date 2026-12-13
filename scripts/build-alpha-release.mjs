@@ -28,5 +28,5 @@ for(const file of ['index.html','manifest.webmanifest','sw.js','offline.html','i
  if(!existsSync(join(dest,file)))throw Error('Alpha 建置缺少 '+file);
 }
 if(existsSync(join(dest,'test-fixtures')))throw Error('Alpha 建置含有測試程式。');
-writeFileSync(join(dest,'deployment.json'),JSON.stringify({version:'alpha-1.3',source,project,base},null,2)+'\n');
+writeFileSync(join(dest,'deployment.json'),JSON.stringify({version:'alpha-1.4',source,project,base,formalAcceptance:false},null,2)+'\n');
 writeFileSync(join(dest,'.nojekyll'),'');

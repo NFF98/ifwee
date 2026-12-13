@@ -1,0 +1,4 @@
+project_id = "ifwee-alpha"
+
+[functions.ifwee-runtime]
+verify_jwt = true

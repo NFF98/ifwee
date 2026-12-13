@@ -154,7 +154,8 @@ const itemId=(i:number)=>'item-'+i;
 const taskId=(i:number)=>'task-'+i;
 const unit='piece';
 export type CompositionScope = {groupId:string;roundId:string;revision:number;now:number;deadline:number;
- dependencies?:CandidateDependencies; reservationOperator?:ReservationOperator; objectiveActors?:readonly string[]};
+ dependencies?:CandidateDependencies; reservationOperator?:ReservationOperator; objectiveActors?:readonly string[];
+ branchWorkLimit?:number; branchTimeLimitMs?:number};
 export function solveComposition(goal:CompositionGoal,inputs: [string,CompositionInput][],owner:string,members:string[],scope:CompositionScope):CompositionOutcome {
  if(inputs.some(([,input])=>!validateCompositionBindings(goal,input,members)))return {status:'invalid-input'};
  const ordered=[...inputs].sort(([a],[b])=>a<b?-1:a>b?1:0);
@@ -162,21 +163,36 @@ export function solveComposition(goal:CompositionGoal,inputs: [string,Compositio
  const optional=ordered.filter(([,input])=>input.condition);
  const shared=ordered.filter(([,input])=>!input.condition);
  if(!optional.length)return solveCompositionBranch(goal,shared,owner,members,scope);
- const branches=optional.reduce((count,[,input])=>count*(1+input.condition!.alternatives.length),1);
  // 每位提供者可被略過，或選一條經本人提供的條件分支。
  const base=solveCompositionBranch(goal,shared,owner,members,scope);
  if(base.status==='feasible'&&!goal.tradeoffs&&!optional.some(([,input])=>input.condition?.participation))return base;
- if(branches>16)return base.status==='feasible'?(goal.tradeoffs?{...base,frontierComplete:false}:base):{status:'unknown'};
  let unknown=base.status==='unknown';
- let combinations:[string,CompositionInput][][]=[[]];
- for(const [actor,input] of optional){
-  const options=input.condition!.alternatives.map(branch=>{
+ const optionsByActor=optional.map(([actor,input])=>{
+  const options=new Map<string,[string,CompositionInput]>();
+  for(const branch of input.condition!.alternatives){
    const exact=new Set(branch.map(receipt=>receipt.item));
    const needs=mergeReceipts([...input.needs,...branch]).map(receipt=>({...receipt,
     acceptReplacement:!exact.has(receipt.item)&&Boolean(input.needs.find(row=>row.item===receipt.item)?.acceptReplacement)}));
-   return [actor,{...input,needs,condition:{...input.condition!,alternatives:[branch]}}] satisfies [string,CompositionInput];
-  });
-  combinations=combinations.flatMap(earlier=>[earlier,...options.map(option=>[...earlier,option])]);
+   const candidate={...input,needs,condition:{...input.condition!,alternatives:[branch]}};
+   options.set(JSON.stringify(candidate),[actor,candidate]);
+  }
+  return Array.from(options.values());
+ });
+ const workLimit=Math.min(1024,Math.max(1,scope.branchWorkLimit??256));
+ const stopAt=performance.now()+Math.min(500,Math.max(1,scope.branchTimeLimitMs??120));
+ let work=0;
+ let cut=false;
+ const used:[string,CompositionInput][]=[];
+ function* combinations(index:number):Generator<[string,CompositionInput][]>{
+  if(++work>workLimit||performance.now()>=stopAt){cut=true;return;}
+  if(index===optionsByActor.length){if(used.length)yield [...used];return;}
+  yield* combinations(index+1);
+  for(const option of optionsByActor[index]!){
+   if(cut)return;
+   used.push(option);
+   yield* combinations(index+1);
+   used.pop();
+  }
  }
  let best:Extract<CompositionOutcome,{status:'feasible'}>|undefined=base.status==='feasible'?base:undefined;
  let participationCount=0;
@@ -192,7 +208,7 @@ export function solveComposition(goal:CompositionGoal,inputs: [string,Compositio
   }else if(result.status!=='bounded-infeasible')frontierComplete=false;
  }
  if(goal.tradeoffs)record(base);
- for(const used of combinations.slice(1)){
+ for(const used of combinations(0)){
   const welcomed=used.filter(([,input])=>input.condition?.participation).length;
   if(!goal.tradeoffs&&base.status==='feasible'&&welcomed<=participationCount)continue;
   const result=solveCompositionBranch(goal,[...shared,...used],owner,members,scope);
@@ -211,11 +227,12 @@ export function solveComposition(goal:CompositionGoal,inputs: [string,Compositio
   if(result.status==='unknown')unknown=true;
  }
  if(goal.tradeoffs){
+  frontierComplete&&=!cut;
   if(front.length)return {status:'feasible',plan:front[0]!,alternatives:front.slice(1),frontierComplete};
   return {status:frontierComplete?'bounded-infeasible':'unknown'};
  }
- if(best)return best;
- return {status:unknown?'unknown':base.status==='conditional'?'conditional':'bounded-infeasible'};
+ if(best)return cut||unknown?{...best,frontierComplete:false}:best;
+ return {status:unknown||cut?'unknown':base.status==='conditional'?'conditional':'bounded-infeasible'};
 }
 
 function solveCompositionBranch(goal:CompositionGoal,inputs: [string,CompositionInput][],owner:string,members:string[],scope:CompositionScope):CompositionOutcome {

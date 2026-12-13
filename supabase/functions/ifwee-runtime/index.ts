@@ -1,6 +1,8 @@
 // Deno Edge host。每個 request 以 Auth /user 驗證使用者；service key 永遠不回傳或傳到瀏覽器。
 import {handleRuntimeRequest} from '../../../packages/social-function-runtime/server.ts';
+import {createAdmission} from './admission.ts';
 const env=(name:string)=>Deno.env.get(name)??'';
+const admit=createAdmission(env('IFWEE_RUNTIME_ADMISSION'));
 function getKey(name:string,legacy:string):string{
  const raw=env(name);
  if(raw){try{const keys=JSON.parse(raw);if(typeof keys.default==='string'&&keys.default)return keys.default;}catch{/* fallback */}}
@@ -11,6 +13,10 @@ Deno.serve(async req=>{
  const publishable=getKey('SUPABASE_PUBLISHABLE_KEYS','SUPABASE_ANON_KEY');
  const service=getKey('SUPABASE_SECRET_KEYS','SUPABASE_SERVICE_ROLE_KEY');
  return handleRuntimeRequest(req,{
+  admit,
+  trace(sample){
+   if(env('IFWEE_RUNTIME_TIMING')==='1')console.info(JSON.stringify({metric:'runtime_request',...sample}));
+  },
   async identify(token){
    if(!url||!publishable)return null;
    const res=await fetch(url+'/auth/v1/user',{headers:{apikey:publishable,Authorization:'Bearer '+token}});

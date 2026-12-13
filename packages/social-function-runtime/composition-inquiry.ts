@@ -42,10 +42,12 @@ export function planCompositionInquiry(goal:CompositionGoal,inputs:[string,Compo
   availableAt:offer.notBefore??scope.now,availableUntil:offer.notAfter,
  }));
  const outcomes:ReachableOutcome[]=[];
+ const budgetEnds=performance.now()+(scope.branchTimeLimitMs??120);
  const times=[...new Set([scope.now,...questions.map(question=>question.availableAt)])].sort((a,b)=>a-b);
  function evaluateWorld(shared:[string,CompositionInput][],requirements:ReachableOutcome['requirements']):boolean {
   let validThrough:number|undefined;
   for(const now of times){
+   if(performance.now()>=budgetEnds)return false;
    const result=solveComposition(feasibilityGoal,shared,owner,members,{...scope,now});
    if(result.status==='unknown'||result.status==='invalid-input')return false;
    if(result.status!=='feasible')break;

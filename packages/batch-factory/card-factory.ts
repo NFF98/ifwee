@@ -11,6 +11,9 @@ type Semantic=Spec['results'][number]['semantic'];
 type Candidate={metricKey:string;spec:Spec};
 type Approval={hash:string;reviewerId:string;approvedAt:number;scope:'global';revoked?:boolean};
 type RegistryRecord={candidate:Candidate;approval:Approval};
+const compiledRegistry=new Map<string,{rawHash:string;candidate:Candidate}>();
+const registryIndex=new WeakMap<RegistryRecord[],Map<string,RegistryRecord[]>>();
+const signature=(metric:string,unit:string,outputs:readonly string[])=>JSON.stringify([metric,unit,[...new Set(outputs)].sort()]);
 type Context={actor:string;groupId:string;members:string[];now:number;groupApprovers?:string[]};
 type Memory={hash:string;slotId:string;value:number;scope:'group'|'personal';groupId:string;approvedBy:string;ownerId?:string;consented:boolean;expiresAt:number;revoked?:boolean};
 type Draft={schemaVersion:'0.2';metricKey:string;unit:Unit;required:Semantic[];forbidden:Semantic[];slots:Record<string,number>;deadline:number|null;unresolved:string[]};
@@ -109,11 +112,30 @@ export async function reviewCandidate(raw:unknown){
 export async function loadApprovedRegistry(records:RegistryRecord[],policy:{reviewers:string[];now:number}){
  check(Array.isArray(records)&&records.length<=256&&num(policy.now)&&policy.reviewers.every(uuid),'INVALID_REGISTRY');
  const seen=new Set<string>(),out:RegistryRecord[]=[];
+ const index=new Map<string,RegistryRecord[]>();
  for(const record of records){
-  const candidate=validateCandidate(record.candidate),approval=record.approval;
-  check(approval.scope==='global'&&!approval.revoked&&policy.reviewers.includes(approval.reviewerId)&&num(approval.approvedAt,0,policy.now)&&approval.hash===await digest(candidate),'UNAPPROVED_OR_CHANGED');
-  check(!seen.has(approval.hash),'DUPLICATE_APPROVAL');seen.add(approval.hash);out.push({candidate,approval:structuredClone(approval)});
+  const approval=record.approval;
+  check(approval.scope==='global'&&!approval.revoked&&policy.reviewers.includes(approval.reviewerId)&&num(approval.approvedAt,0,policy.now),'UNAPPROVED_OR_CHANGED');
+  check(!seen.has(approval.hash),'DUPLICATE_APPROVAL');
+  check(boundedJson(record.candidate),'INVALID_CANDIDATE');
+  const compilerKey='graph-0.2:1:'+approval.hash;
+  const rawHash=await digest(record.candidate);
+  const stored=compiledRegistry.get(compilerKey);
+  const parsed=stored?.rawHash===rawHash?stored.candidate:validateCandidate(record.candidate);
+  check(stored?.rawHash===rawHash||approval.hash===await digest(parsed),'UNAPPROVED_OR_CHANGED');
+  compiledRegistry.delete(compilerKey);
+  compiledRegistry.set(compilerKey,{rawHash,candidate:parsed});
+  if(compiledRegistry.size>128)compiledRegistry.delete(compiledRegistry.keys().next().value!);
+  seen.add(approval.hash);
+  const candidate=structuredClone(parsed);
+  const entry={candidate,approval:structuredClone(approval)};
+  const key=signature(candidate.metricKey,candidate.spec.metric.unit,candidate.spec.results.map(item=>item.semantic));
+  const matches=index.get(key);
+  if(matches)matches.push(entry);
+  else index.set(key,[entry]);
+  out.push(entry);
  }
+ registryIndex.set(out,index);
  return out;
 }
 
@@ -207,7 +229,9 @@ export function planProduction(raw:unknown,library:RegistryRecord[],memory:Memor
   p.questions=[...d.unresolved.map((label,i)=>({id:'unresolved_'+i,label})),...(d.required.some(x=>d.forbidden.includes(x))?[{id:'conflict',label:'這項結果同時被要求與禁止，請確認。'}]:[])];return p;
  }
  // Hard gate before RRF. Exact subject identity, unit and output set: no excess disclosure or silent semantics.
- const matches=library.filter(r=>{const s=r.candidate.spec;const outputs=new Set(s.results.map(x=>x.semantic));
+ const index=registryIndex.get(library);
+ const candidates=index?index.get(signature(d.metricKey,d.unit,d.required))??[]:library;
+ const matches=candidates.filter(r=>{const s=r.candidate.spec;const outputs=new Set(s.results.map(x=>x.semantic));
   return !r.approval.revoked&&r.candidate.metricKey===d.metricKey&&s.metric.unit===d.unit&&outputs.size===d.required.length&&d.required.every(x=>outputs.has(x))&&!d.forbidden.some(x=>outputs.has(x))&&Object.keys(d.slots).every(k=>s.slots.some(x=>x.id===k));
  });
  if(!matches.length){p.status='needs_batch';return p;}

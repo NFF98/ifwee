@@ -145,21 +145,93 @@ function solveActivity(round: ActivityRound): ActivityOutcome {
  }
  const eligible = round.members.filter(member => willing(round.conditions[member.id])).map(member => member.id).sort();
  let work = 0;
- // 大小由大到小，組合依穩定識別碼排序。第一個有效方案保留舊排序。
+ const roles=new Map(round.members.map(member=>[member.id,member.roles??[]]));
+ let exhausted=false;
  for (let count = Math.min(eligible.length, config.maxParticipants); count >= config.minParticipants; count--) {
-  const position = Array.from({length: count}, (_, i) => i);
-  for (;;) {
-   if (work >= workLimit) return {status: 'unknown', solution: null, complete: false, work};
-   work++;
-   const ids = position.map(i => eligible[i]!);
-   const solution={ids,costs:costAssignments(round,ids)};
-   if (verifyActivityWitness(round, solution)) return {status: 'feasible', solution, complete: true, work};
-   let last = count - 1;
-   while (last >= 0 && position[last] === eligible.length - count + last) last--;
-   if (last < 0) break;
-   position[last]!++;
-   for (let i = last + 1; i < count; i++) position[i] = position[i - 1]! + 1;
+  const floorCost=config.costPolicy==='within_caps'?0:Math.floor(config.totalCost/count);
+  let candidates=eligible.filter(id=>(round.conditions[id]?.minParticipants??0)<=count&&
+   (round.conditions[id]?.maxCost??Infinity)>=floorCost);
+  // Removing a member also makes any chain of hard dependents ineligible.
+  for(;;){
+   const ids=new Set(candidates);
+   const possibleRoles=new Set(candidates.flatMap(id=>roles.get(id)!));
+   const next=candidates.filter(id=>{
+    const condition=round.conditions[id]!;
+    return (condition.requiredMemberId===undefined||ids.has(condition.requiredMemberId))&&
+     (condition.requiredRole===undefined||possibleRoles.has(condition.requiredRole));
+   });
+   if(next.length===candidates.length)break;
+   candidates=next;
   }
+  const indices=new Map(candidates.map((id,index)=>[id,index]));
+  const suffixCap=new Float64Array(candidates.length+1);
+  for(let i=candidates.length-1;i>=0;i--)
+   suffixCap[i]=Math.max(suffixCap[i+1]!,round.conditions[candidates[i]!]?.maxCost??config.totalCost);
+  const selected:string[]=[];
+  const selectedIds=new Set<string>();
+  function visit(start:number,capacity:number):ActivitySolution|undefined{
+   if(work>=workLimit){exhausted=true;return;}
+   work++;
+   const remaining=count-selected.length;
+   if(candidates.length-start<remaining)return;
+   // Capacity is the allocation subproblem. This upper bound ignores roles
+   // and dependencies, so every extension of a pruned prefix fails allocation.
+   if(config.costPolicy==='within_caps'&&capacity+remaining*suffixCap[start]!<config.totalCost)return;
+   const required=new Set(selected.flatMap(id=>{
+    const dependency=round.conditions[id]!.requiredMemberId;
+    return dependency!==undefined&&!selectedIds.has(dependency)?[dependency]:[];
+   }));
+   if(required.size>remaining||[...required].some(id=>(indices.get(id)??-1)<start))return;
+   if(remaining===0){
+    const ids=[...selected];
+    const witness={ids,costs:costAssignments(round,ids)};
+    return verifyActivityWitness(round,witness)?witness:undefined;
+   }
+   for(let i=start;i<=candidates.length-remaining&&!exhausted;i++){
+    const id=candidates[i]!;
+    if(config.costPolicy!=='within_caps'&&(round.conditions[id]?.maxCost??Infinity)<share(config.totalCost,selected.length,count))continue;
+    selected.push(id);selectedIds.add(id);
+    const witness=visit(i+1,capacity+(round.conditions[id]?.maxCost??config.totalCost));
+    selected.pop();selectedIds.delete(id);
+    if(witness)return witness;
+   }
+  }
+  if(candidates.length<count)continue;
+  if(config.costPolicy==='within_caps'&&candidates.every(id=>{
+   const condition=round.conditions[id]!;
+   return condition.requiredRole===undefined&&condition.requiredMemberId===undefined;
+  })){
+   // The separator between a prefix and suffix is the remaining seat count.
+   // Each independent participant contributes an integer interval [0, cap].
+   // For exactly k seats the union of attainable totals is [0, maxCapacity].
+   const suffix=Array.from({length:candidates.length+1},()=>new Float64Array(count+1).fill(-Infinity));
+   suffix[candidates.length]![0]=0;
+   for(let i=candidates.length-1;i>=0;i--){
+    const cap=round.conditions[candidates[i]!]?.maxCost??config.totalCost;
+    suffix[i]![0]=0;
+    for(let seats=1;seats<=Math.min(count,candidates.length-i);seats++){
+     if(work>=workLimit)return {status:'unknown',solution:null,complete:false,work};
+     work++;
+     suffix[i]![seats]=Math.max(suffix[i+1]![seats]!,cap+suffix[i+1]![seats-1]!);
+    }
+   }
+   if(suffix[0]![count]!<config.totalCost)continue;
+   const ids:string[]=[];
+   let outstanding=config.totalCost;
+   for(let i=0;i<candidates.length&&ids.length<count;i++){
+    const id=candidates[i]!;
+    const cap=round.conditions[id]?.maxCost??config.totalCost;
+    if(cap+suffix[i+1]![count-ids.length-1]!<outstanding)continue;
+    ids.push(id);
+    outstanding-=cap;
+   }
+   const solution={ids,costs:costAssignments(round,ids)};
+   if(verifyActivityWitness(round,solution))return {status:'feasible',solution,complete:true,work};
+   return {status:'unknown',solution:null,complete:false,work};
+  }
+  const solution=visit(0,0);
+  if(solution)return {status:'feasible',solution,complete:true,work};
+  if(exhausted)return {status:'unknown',solution:null,complete:false,work};
  }
  return {status: 'bounded-infeasible', solution: null, complete: true, work};
 }

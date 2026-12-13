@@ -3,6 +3,9 @@ import type { Session } from '@supabase/supabase-js';
 import { backend, groupApi, readableError, type Group, type Invitation, type InvitePreview } from './backend';
 
 import {Chat,type PendingMessage} from './Chat';
+import {AccountSettings} from './AccountSettings';
+import {GroupMembers} from './GroupMembers';
+import {Contacts} from './Contacts';
 
 const appHome=()=>new URL(import.meta.env.BASE_URL,location.origin).href;
 const tokenPattern=/^[a-f0-9]{64}$/;
@@ -16,6 +19,13 @@ function takeInvite():string {
   const saved=sessionStorage.getItem('ifwee-invite')||'';
   return tokenPattern.test(saved)?saved:'';
 }
+function takeAuthError():string {
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const search=new URLSearchParams(location.search);
+ if(!fragment.has('error_code')&&!search.has('error_code'))return '';
+ history.replaceState(null,'',location.pathname);
+ return '這個登入或復原連結無法使用，請重新申請。';
+}
 function Frame({children}:{children:React.ReactNode}){
   return <main className="shell"><header className="brand"><span className="logo">ifw<span>ee</span></span><span className="tag">朋友 · 群組</span></header>{children}<footer>邀請制測試版 · 目前未提供端對端加密</footer></main>;
 }
@@ -24,7 +34,7 @@ export function App(){
   const [recovering,setRecovering]=useState(false);
   const [initializing,setInitializing]=useState(Boolean(backend));
   const [inviteToken,setInviteToken]=useState(takeInvite);
-  const [notice,setNotice]=useState('');
+  const [notice,setNotice]=useState(takeAuthError);
   const [online,setOnline]=useState(navigator.onLine);
   useEffect(()=>{
     const update=()=>setOnline(navigator.onLine);
@@ -58,7 +68,7 @@ function Auth({pending,online}:{pending:boolean;online:boolean}){
     try{
       if(mode==='reset'){
         const res=await backend.auth.resetPasswordForEmail(email.trim(),{redirectTo:appHome()});
-        if(res.error)throw res.error;
+        if(res.error&&res.error.status!==400&&res.error.status!==404)throw res.error;
         setMessage('若此信箱有可復原的帳號，請查收密碼重設連結。');
         return;
       }
@@ -115,6 +125,8 @@ function Workspace({session,token,clearInvite,online,notify}:{session:Session;to
   const [error,setError]=useState('');
   const [selected,setSelected]=useState<string|null>(null);
   const [settings,setSettings]=useState(false);
+  const [account,setAccount]=useState(false);
+  const [contacts,setContacts]=useState(false);
   const [invite,setInvite]=useState<Invitation|null>(null);
   const [preview,setPreview]=useState<InvitePreview|null>(null);
   const [previewError,setPreviewError]=useState('');
@@ -124,11 +136,17 @@ function Workspace({session,token,clearInvite,online,notify}:{session:Session;to
   async function run(fn:()=>Promise<void>){if(busy||!online)return;setBusy(true);setError('');notify('');try{await fn();}catch(e){setError(readableError(e));}finally{setBusy(false);}}
   const group=token?undefined:groups.find(g=>g.id===selected);
   const link=invite?appHome()+'#invite='+invite.token:'';
+  if(account&&!token)return <AccountSettings session={session} online={online} close={()=>setAccount(false)}/>;
+  if(contacts&&!token)return <Contacts userId={session.user.id} online={online} close={()=>setContacts(false)}
+   openDirect={async id=>{await reload();setSelected(id);setSettings(false);setContacts(false);}}/>;
   return <>{!group&&<><div className="workspace-head"><div><span className="eyebrow">你的空間</span><h1>群組</h1></div><button className="secondary" disabled={busy} onClick={()=>void run(async()=>{if(Object.values(outbox).some(Boolean)&&!window.confirm('仍有未確認的訊息，登出會清除本地待送資料。確定登出？'))return;const r=await backend!.auth.signOut();if(r.error)throw r.error;clearInvite();notify('已登出。');})}>登出</button></div>
+  <div className="inline"><button className="text-button" onClick={()=>setAccount(true)}>我的帳號</button>
+   <button className="text-button" onClick={()=>setContacts(true)}>好友</button></div>
   {token&&<section className="panel"><h2>朋友的邀請</h2>{preview?<><p>加入「{preview.name}」？你可以自行決定。</p><button disabled={busy||!online} onClick={()=>void run(async()=>{const id=await groupApi.redeem(token);clearInvite();await reload();setSelected(id);setSettings(false);notify('已加入群組。');})}>確認加入</button></>:<p role="status">{previewError||'正在確認邀請…'}</p>}<button className="text-button" disabled={busy} onClick={clearInvite}>略過邀請</button></section>}
   <section className="panel"><h2>建立新群組</h2><form className="inline" onSubmit={e=>{e.preventDefault();void run(async()=>{const id=await groupApi.create(name.trim());setName('');await reload();setSelected(id);setSettings(false);setInvite(null);notify('群組已建立。');});}}><label className="sr-only" htmlFor="group-name">群組名稱</label><input id="group-name" placeholder="例如：週末羽球" value={name} maxLength={80} required onChange={e=>setName(e.target.value)}/><button disabled={busy||!online||!name.trim()}>建立</button></form></section>
   <section className="panel"><div className="section-head"><h2>我的群組</h2><button className="text-button" disabled={busy||!online} onClick={()=>void run(reload)}>重新整理</button></div>{!loaded?<p role="status">讀取群組…</p>:groups.length===0?<p className="small">還沒有群組。建立群組或接受朋友的邀請。</p>:<ul className="groups">{groups.map(g=><li key={g.id}><button className="group-row" aria-pressed={selected===g.id} disabled={busy} onClick={()=>{setSelected(g.id);setSettings(false);setInvite(null);}}><span className="avatar">{g.name.slice(0,1)}</span><span>{g.name}<small>{g.owner_id===session.user.id?'建立者':'成員'}</small></span><span aria-hidden="true">›</span></button></li>)}</ul>}</section>
-  </>}{group&&<><div className="group-page-head"><button className="secondary" onClick={()=>{setSelected(null);setSettings(false);setInvite(null);}}>‹ 群組</button><h1>{group.name}</h1><button className="text-button" onClick={()=>setSettings(x=>!x)}>{settings?'返回聊天':'設定'}</button></div><div hidden={settings}><Chat key={group.id} groupId={group.id} userId={session.user.id} online={online} pending={outbox[group.id]||null} onPending={p=>setOutbox(prev=>({...prev,[group.id]:p}))}/></div></>}
+  </>}{group&&<><div className="group-page-head"><button className="secondary" onClick={()=>{setSelected(null);setSettings(false);setInvite(null);}}>‹ 群組</button><h1>{group.name}</h1>{group.conversation_kind==='direct'?<button className="text-button" onClick={()=>setContacts(true)}>好友</button>:<button className="text-button" onClick={()=>setSettings(x=>!x)}>{settings?'返回聊天':'設定'}</button>}</div><div hidden={settings}><Chat key={group.id} groupId={group.id} userId={session.user.id} online={online} pending={outbox[group.id]||null} onPending={p=>setOutbox(prev=>({...prev,[group.id]:p}))}/></div></>}
   {group&&settings&&<section className="panel"><span className="eyebrow">群組設定</span><h2>{group.name}</h2><p className="small">管理群組及邀請。</p>{group.owner_id===session.user.id?<><button disabled={busy||!online} onClick={()=>void run(async()=>{setInvite(await groupApi.invite(group.id));})}>建立 24 小時邀請連結</button>{invite&&<div className="invite-box"><label htmlFor="invite-link">分享給朋友（連結如同加入憑證）</label><input id="invite-link" readOnly value={link} onFocus={e=>e.target.select()}/><button className="secondary" disabled={busy} onClick={()=>void run(async()=>{await navigator.clipboard.writeText(link);notify('已複製邀請連結。');})}>複製連結</button><button className="text-button" disabled={busy||!online} onClick={()=>void run(async()=>{await groupApi.revoke(invite.invite_id);setInvite(null);notify('邀請已撤銷。');})}>撤銷此邀請</button></div>}</>:<button className="secondary" disabled={busy||!online} onClick={()=>void run(async()=>{if(outbox[group.id]){setError('請先處理未確認訊息，再離開群組。');return;}if(!window.confirm('確定離開這個群組？'))return;await groupApi.leave(group.id);setSelected(null);setSettings(false);await reload();notify('已離開群組。');})}>離開群組</button>}</section>}
+  {group&&settings&&<section className="panel"><GroupMembers key={group.id} groupId={group.id} userId={session.user.id} online={online} onChange={reload}/></section>}
   {error&&<p className="warning" role="alert">{error}</p>}</>;
 }

@@ -80,7 +80,7 @@ export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,na
    }
    if(alive.current){setPending(null);syncRef.current();}
   }catch(e){
-   if(alive.current){setError(runtimeError(e));if(e instanceof RuntimeError&&e.definite){setPending(null);if(['FORBIDDEN','UNAUTHENTICATED','TEMPLATE_REVOKED','REVISION_CONFLICT'].includes(e.code)){setFresh(false);setSession(null);syncRef.current();}}}
+   if(alive.current){setError(runtimeError(e));if(e instanceof RuntimeError&&e.definite&&e.code!=='RATE_LIMITED'){setPending(null);if(['FORBIDDEN','UNAUTHENTICATED','TEMPLATE_REVOKED','REVISION_CONFLICT'].includes(e.code)){setFresh(false);setSession(null);syncRef.current();}}}
   }finally{lock.current=false;if(alive.current)setBusy(false);}
  }
  function act(action:unknown){
@@ -90,7 +90,8 @@ export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,na
  }
  const assessment=useMemo(()=>source?assessGraphRequest(source.text,catalog.capabilities):null,[source,catalog.capabilities]);
  const typedIntent=assessment?.intent;
- const rendered=snapshot?compileExperience(snapshot.id,snapshot.projection,{viewerId:userId,width,fontScale:1,mode}):null;
+ const rendered=useMemo(()=>snapshot&&detail?compileExperience(snapshot.id,snapshot.projection,{viewerId:userId,width,fontScale:1,mode}):null,
+  [snapshot,detail,userId,width,mode]);
  const blocked=!online||busy||!!pending;
  // Old deployed Edge lacks graph API: fail closed without disabling existing messenger.
  if(!available)return null;

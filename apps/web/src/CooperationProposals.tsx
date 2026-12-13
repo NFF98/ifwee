@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
+import {useCooperationRead} from './use-cooperation-read';
 import type {CooperationAction, CooperationGoal, CreationPolicy, ProposalCard, ProposalDraft, ProposalMember, ProposalStatus} from '../../../packages/social-function-runtime/cooperation-host.ts';
 import {cooperationAnalysisApi, cooperationApi, RuntimeError, runtimeError} from './runtime-api';
 import type {AnalysisView} from '../../../packages/social-function-runtime/cooperation-analysis.ts';
@@ -140,36 +141,12 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
   onSourceUsed();
  },[source,pending,onSourceUsed,groupId]);
 
- useEffect(() => {
-  if (!online) return;
-  let active = true;
-  let reading = false;
-  async function read() {
-   if (reading) return;
-   reading = true;
-   try {
-    const next = await cooperationApi.list(groupId);
-    if (!active) return;
-    setCards(next);
-    setReadError('');
-   } catch (error) {
-    if (!active) return;
-    if (error instanceof RuntimeError && ['FORBIDDEN', 'UNAUTHENTICATED'].includes(error.code)) setCards([]);
-    setReadError(runtimeError(error));
-   } finally {
-    reading = false;
-   }
-  }
-  void read();
-  const timer = window.setInterval(() => void read(), 15000);
-  const onFocus = () => void read();
-  window.addEventListener('focus', onFocus);
-  return () => {
-   active = false;
-   window.clearInterval(timer);
-   window.removeEventListener('focus', onFocus);
-  };
- }, [groupId, online, signal, refresh]);
+ useCooperationRead(userId+':'+groupId+':proposals',online,signal,refresh,()=>cooperationApi.list(groupId),
+  next=>{setCards(next);setReadError('');},
+  error=>{
+   if(error instanceof RuntimeError&&['FORBIDDEN','UNAUTHENTICATED'].includes(error.code))setCards([]);
+   setReadError(runtimeError(error));
+  });
 
  function prepare(event: FormEvent) {
   event.preventDefault();
@@ -237,7 +214,7 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
    }
    setPending(undefined);
   } catch (error) {
-   if (error instanceof RuntimeError && error.definite) setPending(undefined);
+   if (error instanceof RuntimeError && error.definite && error.code!=='RATE_LIMITED') setPending(undefined);
    setWriteError(runtimeError(error));
   } finally {
    writing.current = false;
@@ -389,7 +366,7 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
     setDismissed(current => current.includes(card.id) ? current.filter(id => id !== card.id) : [...current, card.id])
    }>{dismissed.includes(card.id) ? '重新查看提議' : '稍後決定'}</button>}
    {selectedRound===card.roundId&&card.roundId&&
-    <CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} online={online} signal={signal}
+    <CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online} signal={card.revision}
      onChanged={()=>setRefresh(version=>version+1)}/>}
   </article>)}
   {!!history.length && <button type="button" className="text-button" aria-expanded={showHistory} onClick={() => setShowHistory(show => !show)}>合作紀錄（{history.length}）</button>}
@@ -401,8 +378,8 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
     <button type="button" className="text-button"
      onClick={()=>setSelectedHistoryRound(selectedHistoryRound===card.roundId?undefined:card.roundId!)}>
      {selectedHistoryRound===card.roundId?'收起完成紀錄':'查看完成紀錄'}</button>
-    {selectedHistoryRound===card.roundId&&<CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} online={online}
-     signal={signal} onChanged={()=>setRefresh(version=>version+1)}/>}
+    {selectedHistoryRound===card.roundId&&<CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online}
+     signal={card.revision} onChanged={()=>setRefresh(version=>version+1)}/>}
    </>}
   </article>)}
  </div>;

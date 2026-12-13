@@ -10,12 +10,15 @@ function publicKey(value:string|undefined):boolean {
 }
 const localFixture=import.meta.env.MODE==='alpha13-local'&&url==='http://127.0.0.1:4195'&&key==='sb_publishable_browser_fixture';
 export const backend=url&&(/^https:\/\//.test(url)||localFixture)&&publicKey(key)?createClient(url,key!):null;
-export interface Group {id:string;name:string;owner_id:string;created_at:string}
+export interface Group {id:string;name:string;owner_id:string;created_at:string;conversation_kind?:'group'|'direct'}
 export interface Invitation {invite_id:string;token:string;expires_at:string}
 export interface InvitePreview {id:string;name:string}
 export function readableError(e:unknown):string {
   const m=typeof e==='object'&&e!==null&&'message' in e?String(e.message):'';
   if(m.includes('INVITE_INVALID'))return '邀請無效、已過期或已撤銷。';
+  if(m.includes('GROUP_MEMBER_LIMIT'))return '個人群組最多 30 位有效成員。成員名額空出後可重新加入。';
+  if(m.includes('GROUP_ENROLLMENT_DISABLED'))return '這個群組目前無法接受新成員。';
+  if(m.includes('RATE_LIMITED'))return '操作太頻繁，請稍後再試。';
   if(m.includes('OPERATION_CONFLICT'))return '訊息識別碼與既有內容衝突，請勿修改重試內容。';
   if(m.includes('INVALID_INPUT'))return '請確認輸入內容及長度。';
   if(m.includes('FORBIDDEN'))return '你沒有執行此操作的權限。';
@@ -25,7 +28,7 @@ export function readableError(e:unknown):string {
   if(m.includes('Email not confirmed'))return '請先完成電子郵件驗證。';
   return '操作未完成，請確認網路及設定後重試。';
 }
-async function rpc<T>(fn:string,args:Record<string,unknown>={}):Promise<T> {
+export async function rpc<T>(fn:string,args:Record<string,unknown>={}):Promise<T> {
   if(!backend)throw new Error('NOT_CONFIGURED');
   const {data,error}=await backend.rpc(fn,args);
   if(error)throw error;
@@ -34,7 +37,7 @@ async function rpc<T>(fn:string,args:Record<string,unknown>={}):Promise<T> {
 export const groupApi={
   async list():Promise<Group[]>{
     if(!backend)throw new Error('NOT_CONFIGURED');
-    const {data,error}=await backend.from('groups').select('id,name,owner_id,created_at').order('created_at',{ascending:false});
+    const {data,error}=await backend.from('groups').select('id,name,owner_id,created_at,conversation_kind').order('created_at',{ascending:false});
     if(error)throw error;
     return data as Group[];
   },

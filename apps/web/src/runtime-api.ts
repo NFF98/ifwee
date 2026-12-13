@@ -12,7 +12,9 @@ export type Catalog={templates:{id:string;spec:Template}[];instances:{id:string;
 export type Snapshot={id:string;groupId:string;ownerId:string;deadline:number;template:Template;projection:Projection;myCondition:{intent:string;maxCost?:number;minParticipants?:number;requiredMemberId?:string;requiredRole?:string}|null};
 export type CreateRequest={groupId:string;templateVersionId:string;instanceId:string;deadline:number};
 export type DerivedRequest=CreateRequest&{title:string;config:Template['config']};
-export class RuntimeError extends Error{code:string;definite:boolean;constructor(code:string,definite=false){super(code);this.code=code;this.definite=definite;}}
+export class RuntimeError extends Error{
+ constructor(public code:string,public definite=false,public retryAfterMs=0){super(code);}
+}
 const known=new Set(['INVALID_INPUT','UNAUTHENTICATED','FORBIDDEN','NOT_FOUND','REVISION_CONFLICT','OPERATION_CONFLICT','EXPIRED','TEMPLATE_REVOKED','UNSUPPORTED_EVENT','UNSUPPORTED_VERSION','LIMIT_EXCEEDED','RATE_LIMITED','INTERNAL_ERROR']);
 async function request<T>(body:Record<string,unknown>):Promise<T>{
  if(!backend)throw new RuntimeError('NOT_CONFIGURED',true);
@@ -20,12 +22,17 @@ async function request<T>(body:Record<string,unknown>):Promise<T>{
  if(error||!data.session)throw new RuntimeError('UNAUTHENTICATED',true);
  // 只從既有登入 session 取 access token；Edge /user 再次驗證。無服務金鑰、無 actor。
  const response=await fetch(import.meta.env.VITE_SUPABASE_URL!.trim().replace(/\/$/,'')+'/functions/v1/ifwee-runtime',{
-  method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY!.trim(),Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(body)
+  method:'POST',cache:'no-store',
+  ...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(12000)}:{}),
+  headers:{'Content-Type':'application/json',apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY!.trim(),Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(body)
  });
- const result=await response.json();
+ const result=await response.json().catch(()=>null);
  if(!response.ok||result?.ok!==true){
-  const code=known.has(result?.code)?String(result.code):response.status===401?'UNAUTHENTICATED':response.status===403?'FORBIDDEN':'INTERNAL_ERROR';
-  throw new RuntimeError(code,response.status>=400&&response.status<500&&known.has(code));
+  const code=known.has(result?.code)?String(result.code):response.status===401?'UNAUTHENTICATED':response.status===403?'FORBIDDEN':response.status===429?'RATE_LIMITED':'INTERNAL_ERROR';
+  const retry=response.headers.get('Retry-After');
+  const wait=retry===null?0:/^\d+$/.test(retry)?Number(retry)*1000:Date.parse(retry)-Date.now();
+  throw new RuntimeError(code,Boolean(result?.code&&known.has(result.code)&&response.status>=400&&response.status<500),
+   Number.isFinite(wait)?Math.max(0,wait):0);
  }
  return (body.action==='command'?result:result.data) as T;
 }
