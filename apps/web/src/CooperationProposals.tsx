@@ -283,7 +283,7 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
    <label htmlFor="cooperation-title">想一起完成什麼？</label>
    <input id="cooperation-title" required maxLength={100} value={title} onChange={e => setTitle(e.target.value)} placeholder="例如：安排週末接送" />
    <label htmlFor="cooperation-summary">要達到的目標與必要條件</label>
-   <textarea id="cooperation-summary" required maxLength={500} value={summary} onChange={e => {setSummary(e.target.value);setIdeaStatus('');}} placeholder="例如：需要六個座位，星期日上午到達" />
+   <textarea id="cooperation-summary" required maxLength={500} value={summary} onChange={e => {if(analysisJob.current)resetAnalysis();setSummary(e.target.value);setIdeaStatus('');}} placeholder="例如：需要六個座位，星期日上午到達" />
    <button type="button" className="text-button" disabled={!summary.trim()} onClick={draftFromIdea}>從描述填入目標</button>
    {ideaStatus&&<p className="small" role="status">{ideaStatus}</p>}
    <p className="small">目標和條件會顯示在群組聊天，請先保留個人資料。</p>

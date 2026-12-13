@@ -239,6 +239,19 @@ try{
   privateRevision:fallback.mine.privateRevision,answer:false});
  assert.equal((await alternate.get('a')).plan,null);
  console.log('PASS Alpha inquiry availability and private deferral: eligible alternative, no assumed resource or group revision');
+ const partial=await setup({kind:'resource',name:'可分配資源',amount:5});
+ await partial.input('a','share',{kind:'resource',intent:'accept',amount:2,reserve:0},await partial.get('a'));
+ await partial.input('b','share',{kind:'resource',intent:'conditional',amount:10,reserve:1,allowQuestion:true},await partial.get('b'));
+ const offerView=await partial.get('b');
+ assert.deepEqual(offerView.myQuestion,{amount:10,reserve:1,partialAmount:3});
+ assert.equal((await partial.get('a')).myQuestion,null);
+ const partialAnswer={operationId:randomUUID(),expectedRevision:offerView.revision,privateRevision:offerView.mine.privateRevision,answer:3};
+ await partial.command('b','answer',{...partialAnswer,answer:4},400);
+ await partial.command('b','answer',partialAnswer);
+ const partialPlan=(await partial.get('a')).plan;
+ assert.deepEqual(partialPlan.assignments,[{actor:a,amount:2},{actor:b,amount:3}]);
+ assert.equal((await partial.get('b')).canFulfill,false);
+ console.log('PASS Alpha 1.3 multi-valued inquiry uses verified deficit and keeps willingness separate from commitment');
 
  const promises=await setup({kind:'composition',items:[
   {label:'器材',count:1,equivalentTo:null},{label:'耗材',count:0,equivalentTo:null}],tasks:[]});
