@@ -77,11 +77,22 @@ const severe=phase=>{
 const fullEnv={IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_FULL_CAPACITY_ONLY:'1'};
 try{
  if(!existsSync(cli))throw Error('Existing Playwright dependency missing; no installation performed.');
+ // Enumerate and validate the full inventory before sending any live request.
+ for(const [config,env,kind] of [['playwright.alpha13-live.config.ts',{},'original'],['playwright.alpha13-full.config.ts',{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'30',IFWEE_FULL_TIER:'0'},'personal']]){
+  const p=spawnSync(process.execPath,[cli,'test','--config='+config,'--list','--reporter=list'],{env:{...base,...env},encoding:'utf8',timeout:60000,maxBuffer:4*1024*1024});
+  if(p.status!==0)throw Error('Case enumeration failed: '+config+'\n'+String(p.stderr??'').slice(0,2000));
+  const out=p.stdout??'';
+  const ids=[...out.matchAll(/› (TC\d{3}|A13-\d{3}|Q06-\d{3}-\d{2}|FP-[AM]\d{2}|A14-\d{3}) /g)].map(m=>m[1]);
+  const expected=kind==='original'?[...Array.from({length:100},(_,i)=>'TC'+String(i+1).padStart(3,'0')),...Array.from({length:5},(_,i)=>'A13-'+String(i+1).padStart(3,'0'))]:[
+   ...tiers.flatMap(n=>Array.from({length:30},(_,i)=>'Q06-'+String(n).padStart(3,'0')+'-'+String(i+1).padStart(2,'0'))),
+   ...Array.from({length:14},(_,i)=>'FP-A'+String(i+1).padStart(2,'0')),
+   ...Array.from({length:18},(_,i)=>'FP-M'+String(i+1).padStart(2,'0')),
+   ...Array.from({length:5},(_,i)=>'A14-'+String(i+1).padStart(3,'0'))];
+  if(ids.length!==expected.length||new Set(ids).size!==expected.length||expected.some(id=>!ids.includes(id))||(kind==='original'&&!out.includes('共用流程閘門')))throw Error('Unexpected '+kind+' test inventory: '+ids.length+' / '+expected.length);
+  console.log('Verified '+kind+' inventory: '+ids.length+' distinct cases (enumeration only)');
+  if(flags.has('--list-only'))console.log(out);
+ }
  if(flags.has('--list-only')){
-  for(const [config,env] of [['playwright.alpha13-live.config.ts',{}],['playwright.alpha13-full.config.ts',{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'30',IFWEE_FULL_TIER:'0'}]]){
-   const p=spawnSync(process.execPath,[cli,'test','--config='+config,'--list','--reporter=list'],{env:{...base,...env},stdio:'inherit'});
-   if(p.status!==0)throw Error('Enumeration failed: '+config);
-  }
   bundle.stopReason='LIST ONLY; no product tested.';
  }else{
   const pre=spawnSync(process.execPath,['scripts/alpha12-acceptance-preflight.mjs'],{env:base,stdio:'inherit',timeout:20000});
