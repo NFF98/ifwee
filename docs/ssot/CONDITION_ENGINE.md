@@ -1,12 +1,12 @@
 # IFWEE 多人條件引擎 V0.2
 
-## Alpha 1.2 Conditional Promise（P0）
-[Active Cooperation Discovery §§2–5](ACTIVE_COOPERATION_DISCOVERY.md) 保留原活動條件解法，將需求與供給視為同一人可並存的 typed conditional willingness；硬條件、未知、拒絕、延後、正式承諾分離。現有已提交條件的求解作權威核心策略；主動探索用假設反事實、候選詢問與本人確認，不能將假設當作實際資源。
+## Alpha 1.3 Conditional Promise（P0）
+[統一核心 §§1–6](UNIFIED_MATHEMATICAL_CORE.md) 保留原活動條件解法，將需求與供給視為同一人可並存的 typed conditional willingness；硬條件、未知、拒絕、延後、正式承諾分離。現有已提交條件的求解作權威核心策略；主動探索用假設反事實、候選詢問與本人確認，不能將假設當作實際資源。
 
 ---
 
 
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
+> Alpha 1.3：本文件為既有元件、Runtime 或型別相容契約；產品政策以 [主動喬](ON_DEMAND_COOPERATION.md)、數學與互動決策以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 為準。保留已通過能力及安全界線，依實測遷移，不重建。
 
 > 舊條件求解不再是獨立產品引擎；直接計算／精確枚舉納入統一核心，保留最大人數、費用、相依條件、排序及同版確認語意，先等價回歸再移除重複程式。
 

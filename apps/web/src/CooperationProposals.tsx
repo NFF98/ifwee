@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
-import type {CooperationAction, CooperationGoal, CreationPolicy, ProposalCard, ProposalDraft, ProposalStatus} from '../../../packages/social-function-runtime/cooperation-host.ts';
-import {cooperationApi, RuntimeError, runtimeError} from './runtime-api';
+import type {CooperationAction, CooperationGoal, CreationPolicy, ProposalCard, ProposalDraft, ProposalMember, ProposalStatus} from '../../../packages/social-function-runtime/cooperation-host.ts';
+import {cooperationAnalysisApi, cooperationApi, RuntimeError, runtimeError} from './runtime-api';
+import type {AnalysisView} from '../../../packages/social-function-runtime/cooperation-analysis.ts';
 import {CooperationRound} from './CooperationRound';
 import {CompositionGoalFields,compositionFromDraft,emptyComposition} from './CooperationComposition';
 import {compileResourceIdea} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
@@ -36,9 +37,10 @@ function policyDescription(policy: CreationPolicy): string {
  return labels[policy.kind];
 }
 
-export function CooperationProposals({groupId, online, signal,source,onSourceUsed,onUnsupported}: {
- groupId: string; online: boolean; signal: number;
- source:{id:string;summary:string}|null;onSourceUsed:()=>void;onUnsupported:()=>void;
+export type ProposalSource={id:string;summary:string;selection:{id:string;body:string}[]};
+export function CooperationProposals({groupId,userId,online,signal,source,onSourceUsed,onUnsupported}: {
+ groupId: string; userId:string; online: boolean; signal: number;
+ source:ProposalSource|null;onSourceUsed:()=>void;onUnsupported:()=>void;
 }) {
  const [cards, setCards] = useState<ProposalCard[]>([]);
  const [editor, setEditor] = useState<'closed' | 'edit' | 'preview'>('closed');
@@ -53,6 +55,7 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
  const [target,setTarget] = useState('2');
  const [maxPeople,setMaxPeople] = useState('200');
  const [cost,setCost] = useState('0');
+ const [unequal,setUnequal]=useState(false);
  const [start,setStart] = useState('');
  const [end,setEnd] = useState('');
  const [duration,setDuration] = useState('60');
@@ -61,6 +64,18 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
  const [selectedHistoryRound,setSelectedHistoryRound] = useState<string>();
  const [preview, setPreview] = useState<ProposalDraft>();
  const [showHistory, setShowHistory] = useState(false);
+ const [roster,setRoster]=useState<ProposalMember[]>([]);
+ const [participantIds,setParticipantIds]=useState<string[]>();
+ const [rosterBusy,setRosterBusy]=useState(false);
+ async function selectParticipants(){
+  if(!online||rosterBusy)return;
+  setRosterBusy(true);
+  try{
+   const available=await cooperationApi.members(groupId);
+   setRoster(available);setParticipantIds(available.map(person=>person.id));
+  }catch(error){setWriteError(runtimeError(error));}
+  finally{setRosterBusy(false);}
+ }
  const [readError, setReadError] = useState('');
  const [writeError, setWriteError] = useState('');
  const [pending, setPending] = useState<Operation>();
@@ -68,11 +83,62 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
  const [refresh, setRefresh] = useState(0);
  const [dismissed, setDismissed] = useState<string[]>([]);
  const writing = useRef(false);
+ const [selection,setSelection]=useState<ProposalSource|null>(null);
+ const [analysisPreview,setAnalysisPreview]=useState(false);
+ const [analysis,setAnalysis]=useState<AnalysisView>();
+ const [analysisStatus,setAnalysisStatus]=useState('');
+ const analysisJob=useRef<string|undefined>(undefined);
+ const analysisVersion=useRef(0);
+ const [analysisBusy,setAnalysisBusy]=useState(false);
+
+ function resetAnalysis(){
+  const jobId=analysisJob.current;
+  analysisJob.current=undefined;
+  setAnalysis(undefined);
+  setAnalysisBusy(false);
+  setAnalysisStatus('');
+  setAnalysisPreview(false);
+  if(jobId)void cooperationAnalysisApi.revoke(groupId,jobId).catch(()=>{});
+ }
+
+ async function analyze(source:ProposalSource){
+  if(analysisJob.current||!online)return;
+  const jobId=crypto.randomUUID();
+  const version=++analysisVersion.current;
+  analysisJob.current=jobId;
+  setAnalysisBusy(true);
+  setAnalysisStatus('正在準備私人草稿…');
+  try{
+   const hashes=await Promise.all(source.selection.map(async ({id,body})=>{
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body));
+    return {id,hash:Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')};
+   }));
+   if(analysisJob.current!==jobId)return;
+   const request=await cooperationAnalysisApi.start(groupId,jobId,source.id,version,hashes);
+   if(analysisJob.current!==jobId){
+    await cooperationAnalysisApi.revoke(groupId,jobId);
+    return;
+   }
+   const current=request.status==='pending'?await cooperationAnalysisApi.status(groupId,jobId):request;
+   if(analysisJob.current!==jobId||current.draftVersion!==version)return;
+   setAnalysis(current);
+   setAnalysisStatus(current.status==='ready'?'已備妥私人草稿。請核對後自行採用。':'目前無法從選取內容確認目標。你可以繼續手動填寫。');
+  }catch(error){
+   if(analysisJob.current===jobId)setAnalysisStatus(runtimeError(error));
+  }finally{
+   if(analysisJob.current===jobId)setAnalysisBusy(false);
+  }
+ }
  useEffect(()=>{
   if(!source||pending)return;
+  const jobId=analysisJob.current;
+  analysisJob.current=undefined;
+  if(jobId)void cooperationAnalysisApi.revoke(groupId,jobId).catch(()=>{});
+  setAnalysis(undefined);setAnalysisBusy(false);setAnalysisStatus('');setAnalysisPreview(false);
+  setSelection(source);
   setSummary(source.summary);setEditor('edit');setWriteError('');setIdeaStatus('');
   onSourceUsed();
- },[source,pending,onSourceUsed]);
+ },[source,pending,onSourceUsed,groupId]);
 
  useEffect(() => {
   if (!online) return;
@@ -114,7 +180,7 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
   const goal: CooperationGoal = goalKind==='resource'?{kind:'resource',name:resourceName.trim(),amount:Number(target)}
    :goalKind==='meeting'?{kind:'meeting',start:Date.parse(start)/60000,end:Date.parse(end)/60000,duration:Number(duration)}
    :goalKind==='composition'?compositionFromDraft(composition)
-   :{kind:'activity',totalCost:Number(cost),minParticipants:Number(target),maxParticipants:Number(maxPeople)};
+   :{kind:'activity',totalCost:Number(cost),minParticipants:Number(target),maxParticipants:Number(maxPeople),...(unequal?{costPolicy:'within_caps' as const}:{})};
   const deadline=Date.now()+Number(hours)*3600000;
   if(goal.kind==='resource'&&!goal.name||goal.kind==='activity'&&goal.minParticipants>goal.maxParticipants||
      goal.kind==='meeting'&&(!Number.isFinite(goal.start)||!Number.isFinite(goal.end)||goal.end-goal.start<goal.duration||
@@ -127,9 +193,14 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
    setWriteError('請至少加入一項資源或工作，並確認工作時段在合作截止前。');return;
   }
   setWriteError('');
+  if(participantIds&&(participantIds.length<2||
+    (kind==='owner_only'||kind==='owner_plus')&&!roster.some(person=>person.isOwner&&participantIds.includes(person.id)))){
+   setWriteError('至少選取兩人。建立政策若需要群組建立者，請一併選取。');
+   return;
+  }
   setPreview({
    groupId, proposalId: crypto.randomUUID(), title: title.trim(), summary: summary.trim(),
-   deadline, policy, goal,
+   deadline, policy, goal,...(participantIds?{participantIds}:{}),
   });
   setEditor('preview');
  }
@@ -156,8 +227,11 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
     setEditor('closed');
     setTitle('');
     setSummary('');
-    setComposition(emptyComposition);
+    setComposition(emptyComposition);setUnequal(false);
     setPreview(undefined);
+    setSelection(null);
+    setParticipantIds(undefined);
+    resetAnalysis();
    } else {
     await cooperationApi.respond(groupId, operation.proposalId, operation.revision, operation.id, operation.action);
    }
@@ -181,13 +255,35 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
  const history = cards.filter(card => card.status !== 'pending' && card.status !== 'active');
  const retryDisabled = !online || busy || Boolean(pending);
  return <div className="cooperation-proposals">
-  {editor === 'closed' && <button type="button" className="secondary" disabled={retryDisabled} onClick={() => setEditor('edit')}>＋ 提議合作</button>}
+  {editor === 'closed' && <button type="button" className="secondary" disabled={retryDisabled} onClick={() => setEditor('edit')}>喬一下</button>}
   {editor === 'edit' && <form className="notice" onSubmit={prepare}>
-   <h3>提議合作</h3>
+   <h3>私人合作草稿</h3>
+   {selection&&selection.selection.every(message=>message.body.length<=1500)&&<div>
+    {!analysisPreview&&<button type="button" className="text-button" onClick={()=>setAnalysisPreview(true)}>預覽分析範圍</button>}
+    {analysisPreview&&<section aria-label="分析範圍">
+     <p>用途為整理目標草稿。選取的訊息由 IFWEE 服務處理，授權 10 分鐘，可撤回。Gemini 未啟用。</p>
+     <ul>{selection.selection.map(({id,body})=><li key={id}><small>你 · {body}</small></li>)}</ul>
+     {!analysisJob.current&&<button type="button" disabled={!online||analysisBusy}
+      onClick={()=>void analyze(selection)}>同意分析選取的訊息</button>}
+     <button type="button" className="text-button" onClick={resetAnalysis}>{analysisJob.current?'撤回分析授權':'繼續手動填寫'}</button>
+     {analysisStatus&&<p role="status">{analysisStatus}</p>}
+     {analysis?.result&&<button type="button" className="text-button" onClick={()=>{
+      const goal=analysis.result!.goalDraft;
+      setGoalKind(goal.kind);
+      if(goal.kind==='resource'){
+       setResourceName(goal.name);setTarget(String(goal.amount));
+      }else{
+       setTarget(String(goal.minParticipants));setMaxPeople(String(goal.maxParticipants));setCost(String(goal.totalCost));
+      }
+     }}>{analysis.result.goalDraft.kind==='resource'
+      ?`使用草稿中的 ${analysis.result.goalDraft.amount} 份「${analysis.result.goalDraft.name}」`
+      :`使用草稿中的 ${analysis.result.goalDraft.minParticipants} 人、總費用 ${analysis.result.goalDraft.totalCost} 元`}</button>}
+    </section>}
+   </div>}
    <label htmlFor="cooperation-title">想一起完成什麼？</label>
    <input id="cooperation-title" required maxLength={100} value={title} onChange={e => setTitle(e.target.value)} placeholder="例如：安排週末接送" />
    <label htmlFor="cooperation-summary">要達到的目標與必要條件</label>
-   <textarea id="cooperation-summary" required maxLength={500} value={summary} onChange={e => {setSummary(e.target.value);setIdeaStatus('');}} placeholder="例如：需要六個座位，星期日上午到達" />
+   <textarea id="cooperation-summary" required maxLength={500} value={summary} onChange={e => {if(analysisJob.current)resetAnalysis();setSummary(e.target.value);setIdeaStatus('');}} placeholder="例如：需要六個座位，星期日上午到達" />
    <button type="button" className="text-button" disabled={!summary.trim()} onClick={draftFromIdea}>從描述填入目標</button>
    {ideaStatus&&<p className="small" role="status">{ideaStatus}</p>}
    <p className="small">目標和條件會顯示在群組聊天，請先保留個人資料。</p>
@@ -204,6 +300,8 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
    </>:goalKind==='activity'?<>
     <label htmlFor="cooperation-cost">全部費用（整數）</label>
     <input id="cooperation-cost" required type="number" min={0} max={1000000000} value={cost} onChange={e=>setCost(e.target.value)}/>
+    <label><input type="checkbox" checked={unequal} onChange={event=>setUnequal(event.target.checked)}/>
+     允許依本人上限調整各自分攤</label>
    </>:goalKind==='composition'?<CompositionGoalFields draft={composition} change={setComposition}/>:<>
     <label htmlFor="cooperation-meeting-start">最早可開始</label>
     <input id="cooperation-meeting-start" type="datetime-local" required value={start} onChange={e=>setStart(e.target.value)}/>
@@ -220,6 +318,17 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
     <label htmlFor="cooperation-max-people">最多參與人數</label>
     <input id="cooperation-max-people" required type="number" min={2} max={200} value={maxPeople} onChange={e=>setMaxPeople(e.target.value)}/>
    </>}
+   {!participantIds?<button type="button" className="text-button" disabled={!online||rosterBusy}
+    onClick={()=>void selectParticipants()}>指定參與成員</button>:<fieldset>
+    <legend>相關成員</legend>
+    {roster.map(person=><label key={person.id}>
+     <input type="checkbox" checked={participantIds.includes(person.id)} disabled={person.id===userId} onChange={event=>{
+      const chosen=event.target.checked;
+      setParticipantIds(previous=>chosen?[...previous??[],person.id]:previous?.filter(id=>id!==person.id));
+     }}/> {person.id===userId?'你':person.name==='IFWEE 使用者'?'成員 '+person.id.slice(0,6):person.name}
+    </label>)}
+    <button type="button" className="text-button" onClick={()=>setParticipantIds(undefined)}>使用全部群組成員</button>
+   </fieldset>}
    <label htmlFor="cooperation-policy">何時開始合作？</label>
    <select id="cooperation-policy" value={kind} onChange={e => {
     const selected = e.target.value as CreationPolicy['kind'];
@@ -237,7 +346,7 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
     <option value="24">24 小時內</option><option value="72">3 天內</option><option value="168">7 天內</option>
    </select>
    <button disabled={retryDisabled}>預覽提議</button>
-   <button type="button" className="text-button" onClick={() => setEditor('closed')}>返回聊天</button>
+   <button type="button" className="text-button" onClick={() => {resetAnalysis();setSelection(null);setEditor('closed');}}>返回聊天</button>
    <button type="button" className="text-button" onClick={onUnsupported}>找不到合適的做法？提出新需求</button>
   </form>}
   {editor === 'preview' && preview && <section className="notice">
@@ -252,8 +361,12 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
      {item.equivalentTo!==null?` · 可等量替代 ${preview.goal.kind==='composition'?preview.goal.items[item.equivalentTo]?.label:''}`:''}</li>)}
     {preview.goal.tasks.map((task,i)=><li key={'task-'+i}>{task.label} · {task.duration} 分鐘，{new Date(task.start*60000).toLocaleString('zh-TW')} 至 {new Date(task.end*60000).toLocaleString('zh-TW')}</li>)}
    </ul>}
+   {preview.goal.kind==='activity'&&preview.goal.costPolicy==='within_caps'&&
+    <p>可依各自上限提出不等額方案。每人仍須確認自己的分攤。</p>}
+   {preview.participantIds&&<p>適用於 {preview.participantIds.length} 位指定成員。</p>}
    <p>{policyDescription(preview.policy)}後開始。截止於 {new Date(preview.deadline).toLocaleString('zh-TW')}。</p>
    <p className="small">送出即表示你本人同意開始合作。</p>
+   <p className="small">成功判準以這份目標、截止時間和最後確認的方案為準。方案涉及的成員須各自確認已履行。</p>
    <button type="button" onClick={() => void send({draft: preview})} disabled={retryDisabled}>送出提議</button>
    <button type="button" className="text-button" onClick={() => setEditor('edit')} disabled={Boolean(pending)}>修改提議</button>
   </section>}
@@ -264,10 +377,11 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
   {current.map(card => <article key={card.id} className="notice">
    <h3>{card.title}</h3>
    <p>{card.summary}</p>
+   {card.costPolicy==='within_caps'&&<p className="small">可依各自上限提出不等額分攤。</p>}
    <p>{statusLabels[card.status]} · {card.acceptCount}／{card.eligibleCount} 位成員已同意</p>
    <p className="small">{policyDescription(card.policy)} · 截止於 {new Date(card.deadline).toLocaleString('zh-TW')}</p>
    {card.myVote && <p className="small">{card.myVote === 'accept' ? '你已同意開始合作' : '你已拒絕'}</p>}
-   {card.status==='active'&&card.roundId&&<button type="button" onClick={()=>setSelectedRound(selectedRound===card.roundId?undefined:card.roundId!)}>
+   {card.status==='active'&&card.roundId&&card.canOpen!==false&&<button type="button" onClick={()=>setSelectedRound(selectedRound===card.roundId?undefined:card.roundId!)}>
     {selectedRound===card.roundId?'收起合作':'打開合作'}</button>}
    {!dismissed.includes(card.id) && card.allowedActions.map(action =>
     <button type="button" key={action} className={action === 'accept' ? undefined : 'text-button'} disabled={retryDisabled} onClick={() => respond(card, action)}>{actionLabels[action]}</button>)}
@@ -283,7 +397,7 @@ export function CooperationProposals({groupId, online, signal,source,onSourceUse
    <h3>{card.title}</h3>
    <p>{card.summary}</p>
    <p>{statusLabels[card.status]}</p>
-   {card.status==='completed'&&card.roundId&&<>
+   {card.status==='completed'&&card.roundId&&card.canOpen!==false&&<>
     <button type="button" className="text-button"
      onClick={()=>setSelectedHistoryRound(selectedHistoryRound===card.roundId?undefined:card.roundId!)}>
      {selectedHistoryRound===card.roundId?'收起完成紀錄':'查看完成紀錄'}</button>

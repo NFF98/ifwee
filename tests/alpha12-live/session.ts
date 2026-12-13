@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type Response, type TestInfo } from '@playwright/test';
-import { alphaApi, alphaUrl, type Account } from './accounts';
+import { alphaApi, alphaUrl, localAcceptance, type Account } from './accounts';
+import {bridgeLocalRealtime} from './local-realtime';
 import type { RoundView } from '../../packages/social-function-runtime/cooperation-round-host';
 import type { ProposalCard } from '../../packages/social-function-runtime/cooperation-host';
 
@@ -139,11 +140,25 @@ export class Live {
     context.setDefaultNavigationTimeout(navigationTimeout);
     // Permit only the deployed Pages path and the pinned Alpha project. Never record headers or bodies.
     await this.step(account.alias, '設定 Alpha 網路邊界', async () => {
-      await context.route('**/*', route => {
+      await context.route('**/*', async route => {
         const url = new URL(route.request().url());
+        if(localAcceptance&&url.origin===alphaApi){
+          try {
+            const request=route.request();
+            const safeRetry=request.method()==='GET'||url.pathname.endsWith('/ifwee_list_messages');
+            const response=await route.fetch({url:new URL(url.pathname+url.search,alphaUrl).href,maxRetries:safeRetry?2:0});
+            await route.fulfill({response});
+          }catch{await route.abort('connectionreset').catch(()=>{});}
+          return;
+        }
         return url.href.startsWith(alphaUrl) || url.origin === alphaApi ? route.continue() : route.abort('blockedbyclient');
       });
       // Keep the permitted Realtime connection native so frame observation and offline behavior stay intact.
+      if(localAcceptance)await context.routeWebSocket(url=>url.origin===alphaRealtime,socket=>bridgeLocalRealtime(socket,event=>{
+        if(event!=='cooperation'&&event!=='message')return;
+        const key=`${account.alias}:${event}`;
+        this.broadcasts.set(key,(this.broadcasts.get(key)??0)+1);
+      }));
       await context.routeWebSocket(url => url.origin !== alphaRealtime, socket => socket.close());
     });
     if (record) {
@@ -235,7 +250,7 @@ export class Live {
     this.record(user, 'login');
   }
 
-  async start(count: number, options: { widths?: number[]; zones?: string[] } = {}) {
+  async start(count: number, options: { widths?: number[]; zones?: string[]; members?: number } = {}) {
     // Authenticate sequentially to stay within the isolated project's Auth limits.
     for (const [index, account] of this.accounts.slice(0, count).entries()) {
       const user = await this.open(account, options.widths?.[index] ?? 390, options.zones?.[index] ?? 'Asia/Tokyo');
@@ -243,7 +258,7 @@ export class Live {
       this.users.push(user);
     }
     if (new Set(this.actors.values()).size !== count) throw new Blocked('Alpha Auth 未建立所需的獨立帳號會話。');
-    return this.newGroup(this.users);
+    return this.newGroup(this.users,options.members??count);
   }
 
   private async switchToRecorded(user: User, group: string) {
@@ -289,8 +304,10 @@ export class Live {
           await button(owner.page, '設定').click();
           await this.groupRpc(owner, 'ifwee_create_invite', () => button(owner.page, '建立 24 小時邀請連結').click());
           await expect(invite).toBeVisible({ timeout: actionTimeout });
-          const match = /^https:\/\/nff98\.github\.io\/ifwee-alpha-preview\/#invite=([a-f0-9]{64})$/.exec(await invite.inputValue());
-          if (!match) throw new Error('部署未回傳合法 Alpha 邀請。');
+          const link=new URL(await invite.inputValue());
+          const match=/^#invite=([a-f0-9]{64})$/.exec(link.hash);
+          link.hash='';
+          if(!match||link.href!==alphaUrl)throw new Error('部署未回傳合法 Alpha 邀請。');
           this.secrets.add(match[1]);
           return match[1];
         });
@@ -314,7 +331,13 @@ export class Live {
           });
         }
       }
-      const next = await Promise.all(setupUsers.slice(0, members).map(user => this.switchToRecorded(user, name)));
+      const next:User[]=[];
+      const batch=localAcceptance&&members>8?4:members;
+      for(let offset=0;offset<members;offset+=batch){
+        const originals=setupUsers.slice(offset,Math.min(offset+batch,members));
+        next.push(...await Promise.all(originals.map(user=>this.switchToRecorded(user,name))));
+        await Promise.all(originals.map(user=>this.close(user)));
+      }
       this.users = [...next, ...active.slice(members)];
       await Promise.all(active.slice(0, members).map(user => this.close(user)));
       return name;
@@ -374,6 +397,7 @@ export class Live {
       }
     } catch { this.record(user, 'screenshot-unavailable'); }
     finally {
+      if(localAcceptance)await context.unrouteAll({behavior:'ignoreErrors'});
       await this.step(alias, '關閉瀏覽器環境', () => context.close(), actionTimeout);
       this.contexts.delete(context);
     }

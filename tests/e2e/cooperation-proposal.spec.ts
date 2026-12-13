@@ -11,6 +11,8 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
  const participants=new Set<string>();
  const confirmed=new Set<string>();
  const fulfilled=new Set<string>();
+ const rewards=new Set<string>();
+ let analysisRequests=0;
  let selected=false;
  const messages: Array<{id:string;author_id:string;seq:number;body:string;created_at:string}> = [];
  const origin = 'http://127.0.0.1:4176';
@@ -47,6 +49,7 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
    if(path==='/functions/v1/ifwee-runtime'){
     const body=request.postDataJSON();
     const api=(data:unknown)=>reply({ok:true,data});
+    if(typeof body.action==='string'&&body.action.includes('analysis'))analysisRequests++;
     if(body.action==='cooperation_propose' && actor===alice){
      proposal={id:body.proposalId,title:body.title,summary:body.summary,deadline:body.deadline};
      return api({proposalId:proposal.id,revision:0,replayed:false});
@@ -67,6 +70,7 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
       members:[{id:alice,name:'甲'},{id:bob,name:'乙'}],mine:mine.get(actor)??null,
       plan:participants.size===2?{digest:'a'.repeat(64),participants:[alice,bob],assignments:[{actor:alice,amount:3},{actor:bob,amount:3}]}:null,
       confirmedCount:confirmed.size,fulfilledCount:fulfilled.size,myQuestion:null,
+      reward:stage==='completed'?(rewards.has(actor)?'recorded':'available'):null,
       discovery:stage==='collecting'&&!participants.has(actor)?{kind:'resource',suggestedAmount:6-3*participants.size}:undefined,
       canSelect:stage==='feasible',canConfirm:stage==='confirming'&&!confirmed.has(actor),canFulfill:stage==='committed'&&!fulfilled.has(actor),
      });
@@ -89,6 +93,10 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
      fulfilled.add(actor);
      return api({revision:++revision,replayed:false});
     }
+    if(body.action==='cooperation_round_reward' && fulfilled.size===2){
+     rewards.add(actor);
+     return api({revision,replayed:false});
+    }
     if(body.action==='catalog')return api({instances:[],templates:[]});
     if(body.action==='graph_catalog')return api({instances:[],capabilities:[],canSubmit:false});
     if(body.action==='typed_catalog')return api({instances:[],templates:[],members:[],canCreate:false});
@@ -109,10 +117,14 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
   await a.getByRole('textbox',{name:'訊息',exact:true}).fill('週末要一起出門嗎？');
   await a.getByRole('button',{name:'送出',exact:true}).click();
   await expect(a.getByText('週末要一起出門嗎？')).toBeVisible();
-  await a.getByRole('button',{name:'從這則訊息提議合作',exact:true}).click();
+  await expect(a.getByText('可以提議：',{exact:false})).toHaveCount(0);
+  expect(analysisRequests).toBe(0);
+  await a.getByRole('button',{name:'選取訊息',exact:true}).click();
+  await a.getByRole('checkbox',{name:'選取這則訊息'}).check();
+  await a.getByRole('button',{name:'以選取的訊息喬一下'}).click();
   await expect(a.getByLabel('要達到的目標與必要條件')).toHaveValue('週末要一起出門嗎？');
   await a.getByLabel('想一起完成什麼？').fill('安排週末接送');
-  await a.getByLabel('要達到的目標與必要條件').fill('我們共同需要至少６份「座位」。');
+  await a.getByLabel('要達到的目標與必要條件').fill('需要６個座位');
   await a.getByRole('button',{name:'從描述填入目標'}).click();
   await expect(a.getByLabel('資源名稱')).toHaveValue('座位');
   await expect(a.getByLabel('需要的總量')).toHaveValue('6');
@@ -157,6 +169,10 @@ test('兩個手機尺寸瀏覽器在正式聊天畫面送出提議、明示同�
   await expect(b.getByText('合作已完成')).toBeVisible();
   await b.getByRole('button',{name:'查看完成紀錄'}).click();
   await expect(b.getByText('所有受影響的成員均已回報履行。')).toBeVisible();
+  await expect(b.getByText(/這裡不會扣款/)).toBeVisible();
+  await b.getByRole('button',{name:'留下打賞意願'}).click();
+  await expect(b.getByText('已記錄你的打賞意願，沒有扣款。')).toBeVisible();
+  expect(rewards).toEqual(new Set([bob]));
   for(const page of [a,b])expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  } finally {
   await Promise.all([aContext.close(),bContext.close()]);

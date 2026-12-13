@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "IFWEE Alpha 1.2 探索策略資產",
+  "title": "IFWEE 探索策略及排程算子資產",
   "type": "object",
   "additionalProperties": false,
   "required": ["goalKind", "version", "spec"],
@@ -26,7 +26,9 @@
             "function": {"type": "object", "required": ["discoveryTargets"], "additionalProperties": false,
               "properties": {"discoveryTargets": {"enum": ["resources", "resources-and-tasks"]}}},
             "interaction": {"type": "object", "required": ["entry"], "additionalProperties": false,
-              "properties": {"entry": {"enum": ["statement-first", "fields-first"]}}}
+              "properties": {"entry": {"enum": ["statement-first", "fields-first"]}}},
+            "operator": {"type": "object", "required": ["reservation"], "additionalProperties": false,
+              "properties": {"reservation": {"const": {"version": 1, "intersection": "all", "endpoint": "inclusive", "placements": "all"}}}}
           }
         }
       }

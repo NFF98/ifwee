@@ -1,24 +1,11 @@
-# IFWEE 七天路線圖 V0.2
-
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
-
-> 七天為目標非承諾，當前唯一工程任務見07-codex-alpha-implementation.md；不將舊研究任務視為前置門檻。
-
-七天目標：一個可由朋友真實共同操作的核心 PWA 原型，非正式商用 Messenger。只做兩種薄型模板（條件式活動＋運動競賽），驗證相同 Runtime 的可組合性，不開發十個獨立產品。以下為計畫，尚未開始 Coding。
-
-| 日程 | 工作及使用者故事 | 交付閘門 |
-|---|---|---|
-| Day 1 | PWA 骨架、Auth、群組邀請 US-01；確認 A2UI 版本、CI 骨架 | 外人不能讀、手機可開 |
-| Day 2 | 文字聊天 US-02、本地建議 US-03 | 雙帳號互傳，不等待 AI |
-| Day 3 | 共用 Runtime 事件/權限/狀態骨架、A2UI adapter、條件輸入 US-04 | 卡片在手機渲染、本人修改 |
-| Day 4 | Runtime 條件求解原語、US-05/06 | 8 人相依條件及無解測試 |
-| Day 5 | 共用同步、重連、功能庫 US-07/09、公式/排名競賽 US-10 | 同一 Runtime 跑兩種模板、兩裝置同版本、複製不帶私人資料 |
-| Day 6 | 批次工廠 US-08、生成一次安全規格 | 驗證、預覽、人工批准；AI 停機演練 |
-| Day 7 | AC-01–17 真機、成本、安全測試 | Founder 實際操作、列 PASS/FAIL/BLOCKED |
-
-若無法在七天內完成，優先保住 US-01–06 的真實條件式活動；US-07–10 或共用 Runtime 驗收未完成須標明，不能把縮減原型當完整 MVP 通過。不得因趕工移除授權、確認、安全及零即時 AI 閘門。
-## MVP 後
-先招募真實固定活動群組，觀察四週；依 BUSINESS 商業門檻調整。之後才考慮公開功能市集、進階原語、付費、原生 APP 及其他領域。每個新增範圍先修改 SSOT。
-
-## Sprint 0 → Sprint 1（V0.3）
-Sprint 0：建立五份實作規格、可驗證 schema、A/B fixtures、C 的需求、參考算法與 CI。檢查部署依賴，不開付費資源。完成後 Day 1 起依原排程逐步實作；Day 6 將 Function C 納入 US-08 真實批次驗證，Day 7 納入 AC-18。若時間不足誠實標記未完成，不以手寫 C 或降低安全標準替代。
+# IFWEE Alpha 1.3 路線圖
+一次完整產品工程，不重建既有系統、不承諾固定工期。依 [唯一任務](../design/cooperation-mvp/07-codex-alpha-implementation.md)。
+| 階段 | 工程與交付閘門 |
+|---|---|
+| 1 基線 | 保存 WIP；找原10案失敗原因；凍結 gold/Oracle、原100案及 Q 指標；核對 schema/現有程式。 |
+| 2 入口 | 主動喬、授權、私人草案、共同目標/成功判準，手動可用；Gemini adapter 預設 OFF。 |
+| 3 核心 | 動態供需圖、Gap MUS/MCS、七 LEGO typed planning、求解/見證、多輪反事實決策、個別 A2UI、工廠 CEGIS；修原10案與 revision。 |
+| 4 閉環 | 同版承諾、履行、達成、可略過打賞意願；所有硬性條件、安全及回滾。 |
+| 5 驗收 | 原100案、A/AC/ODC/Q、六大技術各95%目標、完整產品盲測/容量/CI；獲授權才真AI測試。 |
+| 6 交付 | 隔離 Alpha 1.3 環境授權與核對後部署；兩帳號真實流程、Founder 真機生活情境。 |
+不動 main/V6/B.1/現行 Alpha 1.2；沒有真AI、實機、批准或部署證據列 BLOCKED/NOT RUN。MVP 後真實商業驗收及支付政策另議。

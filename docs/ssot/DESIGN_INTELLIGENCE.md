@@ -1,7 +1,5 @@
-# IFWEE Design Intelligence v0.4（P0 深化提案，待審核）
-
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
-對應 EXPERIENCE_COMPILER 的 D–G；不可將決策邏輯交給模型自由畫 UI，不把測試資料或高分冒充已具備的能力。AI 可提議語意及規則；宿主依證據生成界面。以下為正式引擎候選演算法，非現有 APP 實作。
+# Alpha 1.3 Design Intelligence
+E04 以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 的 actor-specific DecisionIntent 作輸入。WHO/WHAT/WHEN/HOW/CONFIRM/STOP 由數學策略決定；介面只在合法答案分割與允許動作內選擇最佳呈現，不能自行問人、放寬條件或洩漏私人資料。保留 V6，以下受限資訊/視覺/操作/布局候選與硬閘有效，舊 Lab 為歷史證據。
 ## 1. Information Intelligence：從任務反推資訊
 先建立使用者此刻必須知道的資訊，而非依原始欄位排序。以可信 runtime 的 current state、actor、allowedActions、task preconditions、effect、risk、resultRefs 建立 dependency graph：每個可執行 task 反向追蹤必要欄位、決策後果、結果及群體限制。分類 M（必須先知道，如本人將承擔費用/不可逆後果）、A（本人下一步）、G（共同目標或當前關鍵結果）、S（有助於決策的比較/解釋）、D（歷史與管理）。M/A 永遠可見；G 依主要目標挑選唯一焦點，複合目標可呈現第二摘要。S 依任務需要決定可見，不得因字數過長而藏起重要後果。D 可收合。數字須標單位/分母/時間語意，空值不當零，名次/進度由權威計算。沒有足夠證據的 importance 不當客觀事實；要求補充或採用安全文字。
 候選排序先以必要性與狀態（M→A/G→S→D）作 lexicographic constraints，再以同類重要性排序；不得以高分抵銷缺失。每個信息項目記錄 reasonCode、taskRef、projectionRef、visibility、semantic role；Founder 可追查為何出現/隱藏。
@@ -16,6 +14,6 @@
 ## 6. Design Lab 與證據（2026-12-06）
 獨立離線 HTML 原型（IFWEE_Experience_Lab.html，另由對話交付檔案；本 PR 僅設計與證據紀錄，原型源碼尚未入庫）。30 則人工編寫的語意輸入：共同目標/協調/選擇/競賽/輪值/清單/個人目標；含27個可示意操作狀態、3個終止狀態。由同一 JS semantic renderer + 三種有限候選（focus/pair/stack）生成；不依場景名稱選布局。可切換分類、候選布局、深淺模式，展開原因。數值/單選/多選/確認輸入檢查均為本機示意，不提交群組、不變更真實數據。已知不足：語意重要度及 task 契約由人工輸入，並排相容及資訊必見規則仍為簡化 heuristic，未實作依賴圖、真正權威運算、同步、AI intent、正式評分、雙表面、完整 A2UI wire、盲測；此原型不能作 AC-20/21 PASS。
 實測：Chromium/Playwright，直接 file:// 受環境政策阻擋，改用 page.set_content 同一 HTML，每次新空白頁載入；320/360/390/430/1280 CSS px 各30張卡，淺/深色頁面水平溢出檢查 PASS，淺色卡片內部寬度及主要按鈕高度>=44px PASS；四個示意輸入路徑 PASS，頁面 JS error=0。初次重複 set_content 因同一頁全域宣告未重置而失敗，重置空白頁後通過。目視檢查發現桌面等高卡片造成過多留白、數值單位換行；已調整對齊與輸入欄，重跑上述測試 PASS。未測原生 iPhone、讀屏、200% 字級、對比工具、所有候選/動態狀態及真人理解，不稱 Apple 級。
-## 7. 正式 GO
+## 7. Alpha 1.3 驗收
 Founder 先審視30個生成示意的視覺與操作；按失敗分類修改語意與布局規則而非逐張 hardcode。正式開發前凍結正式 schema/registry、完成需求依賴判定、量化 critic 指標及獨立測試集，明確區分生成輸入與人工標註。AC-20/21 仍 NOT RUN。不得因原型渲染成功就宣布通用功能引擎完成或部署。
 參考 Apple HIG Designing for iOS https://developer.apple.com/design/human-interface-guidelines/designing-for-ios 、Design principles https://developer.apple.com/design/human-interface-guidelines/design-principles 、Layout https://developer.apple.com/design/human-interface-guidelines/layout 、Typography https://developer.apple.com/design/human-interface-guidelines/typography 、Accessibility https://developer.apple.com/design/human-interface-guidelines/accessibility （本輪已核對官方搜尋結果；44pt 是原生 iOS 建議，PWA 44 CSS px 為本產品目標，並非同一單位）。

@@ -37,7 +37,7 @@ for (const entry of cases) {
     const live = new Live(browser, info, access.accounts.slice(0, entry.accounts));
     let failure: unknown;
     try {
-      await live.start(entry.accounts, { widths: recipe.widths, zones: recipe.zones });
+      await live.start(entry.accounts, { widths: recipe.widths, zones: recipe.zones, members:recipe.members });
       await recipe.run!(live);
     } catch (error) { failure = error; }
     finally {

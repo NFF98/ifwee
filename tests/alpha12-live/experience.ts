@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import {localAcceptance,proposalEntry} from './accounts';
+import {control,coordinates,registryCases} from './local-verification';
 import { automated, pending, type Recipe } from './recipe';
-import { action, accept, activity, composition, cost, draft, edit, mix, noPlan, openRound, pickup, plan, propose, quantities, resource, seats, setGoal, shareToggle, startRound, statement, submitDraft, submitInput, tomorrow, verifyRound, type Goal } from './flows';
+import { action, accept, activity, composition, cost, draft, edit, jst, mix, noPlan, openRound, pickup, plan, propose, quantities, resource, seats, setGoal, shareToggle, startRound, statement, submitDraft, submitInput, tomorrow, verifyRound, type Goal } from './flows';
 import { button, card, list, observe, refresh, round, sendChat, snapshot, type Live, type User } from './session';
 
 const suggestion = (user: User) => button(user.page, '預覽合作提議');
@@ -19,7 +21,7 @@ async function pair(live: Live, a: string, b: string) {
 
 async function noProposal(live: Live) {
   for (const user of live.users) {
-    await expect(button(user.page, '＋ 提議合作')).toBeEnabled();
+    await expect(button(user.page, proposalEntry)).toBeEnabled();
     expect(await list(user)).toHaveLength(0);
   }
 }
@@ -59,7 +61,13 @@ export const experience: Record<string, Recipe> = {
   }),
   TC002: automated(async live => {
     await pair(live, '週末活動需要6個座位', '一起想辦法');
-    await suggestion(live.a).click();
+    if(localAcceptance){
+      await expect(suggestion(live.a)).toBeHidden();
+      await button(live.a.page,'從這則訊息提議合作').click();
+      await button(live.a.page,'預覽分析範圍').click();
+      await button(live.a.page,'同意分析選取的訊息').click();
+      await button(live.a.page,'使用草稿中的 6 份「座位」').click();
+    }else await suggestion(live.a).click();
     await expect(live.a.page.getByLabel('要協調哪一件事？')).toHaveValue('resource');
     await expect(live.a.page.getByLabel('資源名稱')).toHaveValue('座位');
     await expect(live.a.page.getByLabel('需要的總量')).toHaveValue('6');
@@ -79,7 +87,13 @@ export const experience: Record<string, Recipe> = {
   }),
   TC004: automated(async live => {
     await sendChat(live.a, live.b, '2 人聚餐，總費用600元');
-    await suggestion(live.a).click();
+    if(localAcceptance){
+      await expect(suggestion(live.a)).toBeHidden();
+      await button(live.a.page,'從這則訊息提議合作').click();
+      await button(live.a.page,'預覽分析範圍').click();
+      await button(live.a.page,'同意分析選取的訊息').click();
+      await button(live.a.page,'使用草稿中的 2 人、總費用 600 元').click();
+    }else await suggestion(live.a).click();
     await expect(live.a.page.getByLabel('要協調哪一件事？')).toHaveValue('activity');
     await expect(live.a.page.getByLabel('全部費用（整數）')).toHaveValue('600');
     await expect(live.a.page.getByLabel('最少參與人數')).toHaveValue('2');
@@ -126,9 +140,15 @@ export const experience: Record<string, Recipe> = {
       .filter({ hasNot: page.getByRole('button', { name: '從這則訊息提議合作' }) });
     // A raw chat message is never treated as a system proposal.
     const recommendation = page.locator('.chat .notice').filter({ has: suggestion(live.a) });
-    await expect(meetingOption.or(recommendation.locator(combined)).first()).toBeVisible();
-    if (await tentOption.isVisible()) await tentOption.click();
-    else await suggestion(live.a).click();
+    if(localAcceptance){
+      await expect(suggestion(live.a)).toBeHidden();
+      await button(page,'從這則訊息提議合作').click();
+      await setGoal(live.a,seats(2,'帳篷'));
+    }else{
+      await expect(meetingOption.or(recommendation.locator(combined)).first()).toBeVisible();
+      if (await tentOption.isVisible()) await tentOption.click();
+      else await suggestion(live.a).click();
+    }
     await expect(page.getByLabel('要協調哪一件事？')).toHaveValue('resource');
     await expect(page.getByLabel('資源名稱')).toHaveValue('帳篷');
     await expect(page.getByLabel('需要的總量')).toHaveValue('2');
@@ -267,7 +287,18 @@ export const experience: Record<string, Recipe> = {
     await scope.getByLabel(/最晚何時可以問我/).fill(tomorrow('11:00'));
     await submitInput(live.b, title);
     expect((await noPlan(live.b, title)).myQuestion).toBeNull();
-  }, { pending: 'BLOCKED', reason: '完成未授權與窗前檢查後，仍需依伺服器真實時間核對明日 10–11 點窗內與窗後。' }),
+    if(localAcceptance){
+     const {roundId}=await coordinates(live.b,title,live.group);
+     try{
+      await control('clock',{roundId,now:jst('10:30')*60_000});
+      expect((await snapshot(live.b,title)).myQuestion).toMatchObject({amount:2});
+      await expect(question(live.b,title)).toBeVisible();
+      await control('clock',{roundId,now:jst('11:00')*60_000});
+      expect((await snapshot(live.b,title)).myQuestion).toBeNull();
+      await expect(question(live.b,title)).toBeHidden();
+     }finally{await control('clock',{roundId,now:Date.now()});}
+    }
+  }, localAcceptance?{}:{ pending: 'BLOCKED', reason: '完成未授權與窗前檢查後，仍需依伺服器真實時間核對明日 10–11 點窗內與窗後。' }),
   TC027: automated(async live => {
     const title = await startRound(live, seats(3));
     await resource(live.a, title, 1);
@@ -402,7 +433,7 @@ export const experience: Record<string, Recipe> = {
   TC039: automated(async live => {
     const { page } = live.a;
     const title = '鍵盤操作';
-    await keyboard(page, button(page, '＋ 提議合作'));
+    await keyboard(page, button(page, proposalEntry));
     await draft(live.a, title, '需要兩個座位', true);
     await setGoal(live.a, seats(2));
     await keyboard(page, button(page, '預覽提議'));
@@ -436,7 +467,14 @@ export const experience: Record<string, Recipe> = {
     await button(card(live.a, '器材輪次'), '收起合作').click();
     await sendChat(live.a, live.b, '兩個輪次仍可聊天');
   }),
-  TC041: pending('BLOCKED', '需要有版本及來源雜湊的隔離已批准規則，並能唯讀核對兩輪引用的版本。'),
+  TC041: localAcceptance?automated(async live=>{
+    const original=await startRound(live,pickup);
+    const first=(await snapshot(live.a,original)).knowledgeVersion;
+    expect(first?.sourceHash).toMatch(/^[a-f0-9]{64}$/);
+    await live.newGroup();
+    const second=await startRound(live,pickup);
+    expect((await snapshot(live.b,second)).knowledgeVersion).toEqual(first);
+  }):pending('BLOCKED', '需要有版本及來源雜湊的隔離已批准規則，並能唯讀核對兩輪引用的版本。'),
   TC042: automated(async live => {
     await draft(live.a, '不支援的需求', '借用錄音室但須有人代管設備');
     await button(live.a.page, '找不到合適的做法？提出新需求').click();
@@ -447,10 +485,10 @@ export const experience: Record<string, Recipe> = {
     await expect(live.a.page.getByText('需求已送達，等待人工處理，尚未發布。')).toBeVisible();
     await expect(live.a.page.getByText('等待人工 AI 批次', { exact: true })).toBeVisible();
   }),
-  TC043: pending('BLOCKED', '需要經核准的隔離待審候選與 Registry 唯讀證據，才能核對拒絕及既有合作無變更。'),
-  TC044: pending('BLOCKED', '需要隔離待審候選與已配置審批角色的測試界面。'),
-  TC045: pending('BLOCKED', '需要具有明示審批權的隔離角色、合法測試候選與 Registry 雜湊查核途徑。'),
-  TC046: pending('BLOCKED', '需要隔離 v1、v2 已批准版本及既有輪次，並能查驗版本引用與舊承諾。'),
+  TC043: localAcceptance?automated(registryCases.unapproved):pending('BLOCKED', '需要經核准的隔離待審候選與 Registry 唯讀證據，才能核對拒絕及既有合作無變更。'),
+  TC044: localAcceptance?automated(registryCases.ordinary):pending('BLOCKED', '需要隔離待審候選與已配置審批角色的測試界面。'),
+  TC045: localAcceptance?automated(registryCases.hashes):pending('BLOCKED', '需要具有明示審批權的隔離角色、合法測試候選與 Registry 雜湊查核途徑。'),
+  TC046: localAcceptance?automated(registryCases.versions):pending('BLOCKED', '需要隔離 v1、v2 已批准版本及既有輪次，並能查驗版本引用與舊承諾。'),
   TC047: automated(async live => {
     const title = await startRound(live, pickup);
     await pair(live, '這是驗收聊天', '收到');
@@ -459,8 +497,9 @@ export const experience: Record<string, Recipe> = {
     await submitInput(live.b, title);
     await composition(live.a, title, { supplies: { 免費接送: 1 } });
     expect((await plan(live.b, title)).steps).toEqual(expect.arrayContaining([expect.objectContaining({ item: '免費接送', amount: 1 })]));
-  }, { pending: 'BLOCKED', reason: '瀏覽器限制外部網路，仍需獨立的 Alpha 服務端出站依賴證據。' }),
-  TC048: pending('BLOCKED', '需要隔離批次候選驗證流程及唯讀 Registry；這輪的產品群組無候選驗證權限。'),
-  TC049: pending('BLOCKED', '需要可撤銷的隔離 v1、舊輪次、核准撤銷權及版本策略查核。'),
+    if(localAcceptance)expect(await control('outbound')).toEqual({outsideRequests:0});
+  }, localAcceptance?{}:{ pending: 'BLOCKED', reason: '瀏覽器限制外部網路，仍需獨立的 Alpha 服務端出站依賴證據。' }),
+  TC048: localAcceptance?automated(registryCases.malformed):pending('BLOCKED', '需要隔離批次候選驗證流程及唯讀 Registry；這輪的產品群組無候選驗證權限。'),
+  TC049: localAcceptance?automated(registryCases.revocation):pending('BLOCKED', '需要可撤銷的隔離 v1、舊輪次、核准撤銷權及版本策略查核。'),
   TC050: pending('BLOCKED', '需要隔離工廠生成與驗證環境，再由人員核對四種需求都有被表達或明示不支援。'),
 };

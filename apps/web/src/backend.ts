@@ -8,7 +8,8 @@ function publicKey(value:string|undefined):boolean {
   try {return JSON.parse(atob(value.split('.')[1]!.replace(/-/g,'+').replace(/_/g,'/'))).role==='anon';}
   catch {return false;}
 }
-export const backend=url&&/^https:\/\//.test(url)&&publicKey(key)?createClient(url,key!):null;
+const localFixture=import.meta.env.MODE==='alpha13-local'&&url==='http://127.0.0.1:4195'&&key==='sb_publishable_browser_fixture';
+export const backend=url&&(/^https:\/\//.test(url)||localFixture)&&publicKey(key)?createClient(url,key!):null;
 export interface Group {id:string;name:string;owner_id:string;created_at:string}
 export interface Invitation {invite_id:string;token:string;expires_at:string}
 export interface InvitePreview {id:string;name:string}

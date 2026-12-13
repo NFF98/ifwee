@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {synthesizeReservationOperator} from '../packages/batch-factory/operator-cegis.ts';
 import {compilePromise} from '../packages/cooperation-intelligence/promise-semantics.ts';
 import {handleRuntimeRequest} from '../packages/social-function-runtime/server.ts';
+import {createIsolatedPostgres} from './alpha13-test-postgres.mjs';
 
 const [container]=process.argv.slice(2);
 const i=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -13,6 +15,8 @@ const secondGroupId=randomUUID();
 const registryVersions=Array.from({length:3},()=>randomUUID());
 const argsJson=value=>`convert_from(decode('${Buffer.from(JSON.stringify(value)).toString('base64')}','base64'),'UTF8')::jsonb`;
 const localModule=process.env.IFWEE_ALPHA_TEST_PG_MODULE;
+const embeddedModule=process.env.IFWEE_ALPHA_TEST_PGLITE_MODULE;
+const db=embeddedModule?await createIsolatedPostgres(embeddedModule,true):null;
 
 function psql(query){
  return new Promise((resolve,reject)=>{
@@ -28,9 +32,13 @@ function psql(query){
 }
 async function sql(query){
  try{
+  if(db){
+   const results=await db.exec(`reset role; ${query}`);
+   return results.at(-1)?.rows[0]?.result??null;
+  }
   if(localModule){
    const {default:{Client}}=await import(localModule);
-   const client=new Client({host:'127.0.0.1',port:54921,database:process.env.IFWEE_ALPHA_TEST_PG_DATABASE??'ifwee_alpha',user:'postgres'});
+   const client=new Client({host:'127.0.0.1',port:Number(process.env.IFWEE_ALPHA_TEST_PG_PORT??54921),database:process.env.IFWEE_ALPHA_TEST_PG_DATABASE??'ifwee_alpha',user:'postgres'});
    await client.connect();
    try{
     const response=await client.query(query);
@@ -43,6 +51,8 @@ async function sql(query){
   return result?JSON.parse(result):null;
  }catch(error){
   if(error.code==='42501')throw Error('FORBIDDEN');
+  if(error.code==='40001')throw Error('REVISION_CONFLICT');
+  if(db&&/^[A-Z_]+$/.test(error.message))throw Error(error.message);
   const code=/ERROR:\s+([A-Z_]+)/.exec(String(error.stderr))?.[1];
   if(code)throw Error(code);
   throw error;
@@ -51,7 +61,7 @@ async function sql(query){
 const deps={
  identify:async token=>({a,b,outsider}[token]??null),
  rpc:async(name,args)=>{
-  assert.ok(['ifwee_cooperation','ifwee_cooperation_round'].includes(name));
+  assert.ok(['ifwee_cooperation','ifwee_cooperation_round','ifwee_cooperation_analysis'].includes(name));
   assert.match(args.p_actor,/^[a-f0-9-]{36}$/);
   assert.match(args.p_action,/^[a-z]+$/);
   return sql(`set role service_role; select public.${name}('${args.p_actor}','${args.p_action}',${argsJson(args.p_args)}) as result;`);
@@ -184,16 +194,29 @@ try{
  assert.equal((await resource.get('a')).plan,null);
  await resource.input('b','share',{...resourceInput,amount:3,reserve:0},await resource.get('b'));
  await resource.decision('a','select',await resource.get('a'));
- await resource.decision('a','confirm',await resource.get('a'));
- assert.equal((await resource.get('b')).stage,'confirming');
- await resource.decision('b','confirm',await resource.get('b'));
- assert.equal((await resource.get('b')).stage,'committed');
- await resource.decision('a','fulfill',await resource.get('a'));
- const last=await resource.get('b');
+ const [versionA,versionB]=await Promise.all([resource.get('a'),resource.get('b')]);
+ await Promise.all([resource.decision('a','confirm',versionA),resource.decision('b','confirm',versionB)]);
+ const [committedA,last]=await Promise.all([resource.get('a'),resource.get('b')]);
+ assert.equal(last.stage,'committed');
+ assert.equal(last.confirmedCount,2);
+ assert.equal(last.reward,null);
+ await resource.command('b','reward',{operationId:randomUUID(),expectedRevision:last.revision,digest:last.plan.digest},403);
+ await resource.decision('a','fulfill',committedA);
+ assert.equal((await resource.get('b')).success,'partial');
  const fulfillment={operationId:randomUUID(),expectedRevision:last.revision,digest:last.plan.digest};
  await resource.command('b','fulfill',fulfillment);
  assert.equal((await resource.command('b','fulfill',fulfillment)).replayed,true);
- assert.equal((await resource.get('a')).stage,'completed');
+ const achieved=await resource.get('a');
+ assert.equal(achieved.stage,'completed');
+ assert.equal(achieved.success,'achieved');
+ assert.equal(achieved.reward,'available');
+ const reward={operationId:randomUUID(),expectedRevision:achieved.revision,digest:achieved.plan.digest};
+ await resource.command('a','reward',{...reward,expectedRevision:achieved.revision-1},409);
+ await resource.command('outsider','reward',reward,403);
+ await resource.command('a','reward',reward);
+ assert.equal((await resource.command('a','reward',reward)).replayed,true);
+ assert.equal((await resource.get('a')).reward,'recorded');
+ assert.equal((await resource.get('b')).reward,'available');
  assert.equal((await list('a')).find(p=>p.id===resource.round.proposalId).status,'completed');
  console.log('PASS Alpha resource round: private input, share, multi-step calculation, versioned consent, revoke, fulfillment, history');
 
@@ -217,6 +240,19 @@ try{
   privateRevision:fallback.mine.privateRevision,answer:false});
  assert.equal((await alternate.get('a')).plan,null);
  console.log('PASS Alpha inquiry availability and private deferral: eligible alternative, no assumed resource or group revision');
+ const partial=await setup({kind:'resource',name:'可分配資源',amount:5});
+ await partial.input('a','share',{kind:'resource',intent:'accept',amount:2,reserve:0},await partial.get('a'));
+ await partial.input('b','share',{kind:'resource',intent:'conditional',amount:10,reserve:1,allowQuestion:true},await partial.get('b'));
+ const offerView=await partial.get('b');
+ assert.deepEqual(offerView.myQuestion,{amount:10,reserve:1,partialAmount:3});
+ assert.equal((await partial.get('a')).myQuestion,null);
+ const partialAnswer={operationId:randomUUID(),expectedRevision:offerView.revision,privateRevision:offerView.mine.privateRevision,answer:3};
+ await partial.command('b','answer',{...partialAnswer,answer:4},400);
+ await partial.command('b','answer',partialAnswer);
+ const partialPlan=(await partial.get('a')).plan;
+ assert.deepEqual(partialPlan.assignments,[{actor:a,amount:2},{actor:b,amount:3}]);
+ assert.equal((await partial.get('b')).canFulfill,false);
+ console.log('PASS Alpha 1.3 multi-valued inquiry uses verified deficit and keeps willingness separate from commitment');
 
  const promises=await setup({kind:'composition',items:[
   {label:'器材',count:1,equivalentTo:null},{label:'耗材',count:0,equivalentTo:null}],tasks:[]});
@@ -270,13 +306,35 @@ try{
 
  const candidateBytes=readFileSync(new URL('../batches/alpha12-free-pickup-knowledge.raw.json',import.meta.url));
  const {spec:knowledge}=JSON.parse(candidateBytes);
+ const learned=synthesizeReservationOperator([
+  {window:[0,4],duration:2,calendars:[[[0,4]]]},
+  {window:[0,9],duration:2,calendars:[[[0,2],[7,9]]]}
+ ],[{window:[20,24],duration:2,calendars:[[[20,24]],[[21,24]]]}],40);
+ assert.equal(learned.status,'needs-review');
+ knowledge.bundle.operator={reservation:learned.rule};
+ const verification=createHash('sha256').update(JSON.stringify(learned)).digest('hex');
+ const provenance=createHash('sha256').update(candidateBytes).update(JSON.stringify(knowledge.bundle.operator)).digest('hex');
+ const malformed={...knowledge,bundle:{...knowledge.bundle,operator:{reservation:{...learned.rule,intersection:'hull'}}}};
+ assert.equal(await sql(`select to_jsonb(ifwee_private.valid_cooperation_knowledge(${argsJson(malformed.bundle)})) as result;`),false);
+ assert.equal(await sql(`select to_jsonb(ifwee_private.valid_cooperation_knowledge(${argsJson(knowledge.bundle)})) as result;`),true);
  const knowledgeId=registryVersions[2];
  const pickupGoal={kind:'composition',items:[{label:'車站接送',count:0,equivalentTo:null,service:'free-pickup'}],tasks:[]};
  const preApproval=await setup(pickupGoal);
  await sql(`insert into ifwee_private.cooperation_discovery_versions(id,goal_kind,version,spec,source_hash)
-  values('${knowledgeId}','composition',9001,${argsJson(knowledge)},'${createHash('sha256').update(candidateBytes).digest('hex')}');`);
+  values('${knowledgeId}','composition',9001,${argsJson(knowledge)},'${provenance}');`);
  assert.equal((await preApproval.get('a')).promiseKnowledge,undefined);
- await approvePolicy(knowledgeId);
+ await sql(`select ifwee_private.approve_cooperation_discovery(id,source_hash,content_hash,'${verification}','算子隔離審核')
+   from ifwee_private.cooperation_discovery_versions where id='${knowledgeId}'; select 'null'::jsonb as result;`);
+ const operatorRound=await setup({kind:'composition',items:[],tasks:[{
+  label:'排程驗證',start:Math.ceil(Date.now()/60_000)+8,end:Math.ceil(Date.now()/60_000)+13,duration:5,
+ }]});
+ const operatorView=await operatorRound.get('b');
+ const [task]=operatorView.goal.tasks;
+ await operatorRound.input('b','share',{kind:'composition',supplies:[],needs:[],time:{start:task.start,end:task.end,skills:[0]}},operatorView);
+ const approved=(await operatorRound.get('a'));
+ assert.deepEqual(approved.plan.steps,[{kind:'delegate',actor:b,requester:a,task:'排程驗證',start:task.start,end:task.end}]);
+ assert.equal(approved.knowledgeVersion.sourceHash,provenance);
+ console.log('PASS Alpha 1.3 reviewed operator through the approved registry and real round preview');
  assert.equal((await preApproval.get('a')).promiseKnowledge,undefined);
  for(const group of [groupId,secondGroupId]){
   const pickup=await setup(pickupGoal,group);
@@ -303,6 +361,26 @@ try{
  await sql(`update ifwee_private.cooperation_discovery_approvals set revoked_at=now() where version_id='${knowledgeId}';`);
  assert.equal((await setup(pickupGoal).then(round=>round.get('a'))).promiseKnowledge,undefined);
  console.log('PASS Alpha approved knowledge: cross-group reuse, hard free pickup, same-version confirmation, revocation');
+
+ const withdrawalRound=await setup({kind:'resource',name:'戶外工具',amount:3});
+ const two={kind:'resource',intent:'accept',amount:2,reserve:0};
+ await withdrawalRound.input('a','share',{...two,amount:1},await withdrawalRound.get('a'));
+ await withdrawalRound.input('b','share',two,await withdrawalRound.get('b'));
+ const beforeSelect=await withdrawalRound.get('b');
+ assert.equal(beforeSelect.stage,'feasible');
+ await withdrawalRound.decision('a','select',await withdrawalRound.get('a'));
+ assert.equal((await withdrawalRound.get('b')).stage,'confirming');
+ const withdrawal={operationId:randomUUID(),mode:'withdraw',expectedRevision:beforeSelect.revision,
+  privateRevision:beforeSelect.mine.privateRevision};
+ assert.equal((await withdrawalRound.command('b','input',withdrawal)).replayed,false);
+ assert.equal((await withdrawalRound.command('b','input',withdrawal)).replayed,true);
+ assert.equal((await withdrawalRound.get('a')).plan,null);
+ const withdrawn=await withdrawalRound.get('b');
+ assert.equal(withdrawn.mine.shared,false);
+ await withdrawalRound.input('b','share',two,withdrawn);
+ await withdrawalRound.command('b','input',{...withdrawal,operationId:randomUUID()},409);
+ assert.equal((await withdrawalRound.get('b')).mine.shared,true);
+ console.log('PASS Alpha 1.3 stale group revision withdrawal, same-request replay and stale own revision rejection');
 
  const activity=await setup({kind:'activity',totalCost:101,minParticipants:2,maxParticipants:2});
  await activity.input('a','share',{kind:'activity',intent:'conditional',maxCost:51,minParticipants:2,requiredMemberId:b},await activity.get('a'));
@@ -380,15 +458,66 @@ try{
  assert.equal(exchangeView.plan.steps.length,3);
  await exchange.decision('a','select',exchangeView);
  const concurrent=await exchange.get('a');
- const competing=await Promise.allSettled(['a','b'].map(actor=>exchange.decision(actor,'confirm',concurrent)));
- assert.equal(competing.filter(result=>result.status==='fulfilled').length,1);
- assert.match(String(competing.find(result=>result.status==='rejected')?.reason),/REVISION_CONFLICT/);
- const retry=competing[0].status==='fulfilled'?'b':'a';
- await exchange.decision(retry,'confirm',await exchange.get(retry));
+ await Promise.all(['a','b'].map(actor=>exchange.decision(actor,'confirm',concurrent)));
+ assert.equal((await exchange.get('b')).confirmedCount,2);
  assert.equal((await exchange.get('b')).stage,'confirming');
  await exchange.decision('outsider','confirm',await exchange.get('outsider'));
  assert.equal((await exchange.get('a')).stage,'committed');
  console.log('PASS Alpha exchange: three-party cycle synthesized from inputs and committed only after every affected actor confirms');
+ const committedExchange=await exchange.get('a');
+ await exchange.decision('a','fulfill',committedExchange);
+ await exchange.decision('b','dispute',committedExchange);
+ const disputed=await exchange.get('outsider');
+ assert.equal(disputed.success,'disputed');
+ assert.equal(disputed.reward,null);
+ await exchange.command('outsider','fulfill',{operationId:randomUUID(),expectedRevision:disputed.revision,digest:disputed.plan.digest},403);
+ console.log('PASS Alpha 1.3 dispute after partial fulfillment blocks achievement and reward');
+ const scopedId=randomUUID();
+ assert.equal((await call('a',{action:'cooperation_members'})).length,3);
+ await call('a',{action:'cooperation_propose',proposalId:scopedId,title:'指定成員',summary:'只需兩位成員',
+  deadline:Date.now()+600000,policy:{kind:'all'},participantIds:[a,b],goal:{kind:'resource',name:'器材',amount:1}});
+ await call('outsider',{action:'cooperation_respond',proposalId:scopedId,expectedRevision:0,operationId:randomUUID(),decision:'accept'},403);
+ await call('b',{action:'cooperation_respond',proposalId:scopedId,expectedRevision:0,operationId:randomUUID(),decision:'accept'});
+ const scoped=(await list('b')).find(card=>card.id===scopedId);
+ const scopedView=await call('b',{action:'cooperation_round_get',roundId:scoped.roundId});
+ assert.deepEqual(scopedView.members.map(actor=>actor.id),[a,b]);
+ await call('outsider',{action:'cooperation_round_get',roundId:scoped.roundId},403);
+ console.log('PASS Alpha 1.3 selected roster and non-participant authorization');
+
+ const messageId=randomUUID();
+ const draftId=randomUUID();
+ const body='需要6個座位';
+ await sql(`insert into public.messages(id,group_id,author_id,client_message_id,seq,body)
+  values('${messageId}','${groupId}','${a}','${randomUUID()}',1,'${body}');`);
+ const analysis={jobId:randomUUID(),draftId,draftVersion:1,provider:'local',consent:true,
+  selection:[{id:messageId,hash:createHash('sha256').update(body).digest('hex')}]};
+ const startAnalysis=(actor,record,expected=200,group=groupId)=>
+  call(actor,{action:'cooperation_analysis_start',...record},expected,group);
+ const analyze=(actor,action,jobId,expected=200,group=groupId)=>
+  call(actor,{action:`cooperation_analysis_${action}`,jobId},expected,group);
+ await startAnalysis('a',{...analysis,consent:false},400);
+ await startAnalysis('b',analysis,403);
+ await startAnalysis('a',analysis,403,secondGroupId);
+ await startAnalysis('a',{...analysis,selection:[{id:messageId,hash:'0'.repeat(64)}]},403);
+ assert.equal((await startAnalysis('a',analysis)).status,'pending');
+ assert.equal((await startAnalysis('a',analysis)).jobId,analysis.jobId);
+ await startAnalysis('a',{...analysis,provider:'gemini'},409);
+ await analyze('b','status',analysis.jobId,403);
+ await analyze('a','status',analysis.jobId,403,secondGroupId);
+ const ready=await analyze('a','status',analysis.jobId);
+ assert.equal(ready.status,'ready');
+ assert.deepEqual(ready.result.goalDraft,{kind:'resource',name:'座位',amount:6});
+ assert.ok(!Object.hasOwn(ready,'source'));
+ const provider={...analysis,jobId:randomUUID(),draftVersion:2,provider:'gemini'};
+ assert.equal((await startAnalysis('a',provider)).status,'disabled');
+ assert.equal((await analyze('a','status',provider.jobId)).status,'disabled');
+ assert.equal((await analyze('a','status',analysis.jobId)).status,'revoked');
+ assert.equal((await analyze('a','revoke',provider.jobId)).status,'revoked');
+ const expired={...analysis,jobId:randomUUID(),draftVersion:3};
+ await startAnalysis('a',expired);
+ await sql(`update ifwee_private.cooperation_analysis_jobs set expires_at=now()-interval '1 second' where id='${expired.jobId}';`);
+ assert.equal((await analyze('a','status',expired.jobId)).status,'expired');
+ console.log('PASS Alpha 1.3 analysis consent: actor, group, content hash, replay, expiry, revocation and disabled Gemini');
 }finally{
  await sql(`delete from public.groups where id in ('${groupId}','${secondGroupId}');
   delete from ifwee_private.cooperation_discovery_channels where version_id in ('${registryVersions.join("','")}');

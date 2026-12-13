@@ -6,10 +6,13 @@ coverage/
 !.env.example
 __pycache__/
 .venv/
+.local-python/
+.alpha13-evidence/
 playwright-report/
 test-results/
 
 apps/web/dist-pages-test/
 apps/web/dist-alpha/
+apps/web/dist-alpha13-acceptance/
 supabase/.temp/
 apps/web/dist-browser-test/

@@ -4,11 +4,11 @@ import {compilePromise,receiptAlternatives,type PromiseKnowledge} from '../../..
 
 type ItemDraft={label:string;count:string;equivalentTo:string;service?:'free-pickup'};
 type TaskDraft={label:string;start:string;end:string;duration:string};
-export type CompositionDraft={items:ItemDraft[];tasks:TaskDraft[]};
+export type CompositionDraft={items:ItemDraft[];tasks:TaskDraft[];tradeoffs?:true};
 export const emptyComposition:CompositionDraft={items:[],tasks:[]};
 
 export function compositionFromDraft(draft:CompositionDraft):CompositionGoal {
- return {kind:'composition',items:draft.items.map(row=>({label:row.label,count:Number(row.count),
+ return {kind:'composition',...(draft.tradeoffs?{tradeoffs:true}:{}),items:draft.items.map(row=>({label:row.label,count:Number(row.count),
   ...(row.service?{service:row.service}:{}),
   equivalentTo:row.equivalentTo===''?null:Number(row.equivalentTo)})),
  tasks:draft.tasks.map(row=>({...row,start:Date.parse(row.start)/60000,end:Date.parse(row.end)/60000,duration:Number(row.duration)}))};
@@ -18,6 +18,8 @@ export function CompositionGoalFields({draft,change}:{draft:CompositionDraft;cha
  const item=(i:number,update:Partial<ItemDraft>)=>change({...draft,items:draft.items.map((row,index)=>i===index?{...row,...update}:row)});
  const task=(i:number,update:Partial<TaskDraft>)=>change({...draft,tasks:draft.tasks.map((row,index)=>i===index?{...row,...update}:row)});
  return <>
+  <label><input type="checkbox" className="intent-toggle" checked={draft.tradeoffs===true}
+   onChange={event=>change({...draft,tradeoffs:event.target.checked?true:undefined})}/> 比較不同的可行分配</label>
   {draft.items.map((row,i)=><fieldset key={i}>
    <legend>資源 {i+1}</legend>
    <label>名稱<input required value={row.label} maxLength={50} onChange={e=>item(i,{label:e.target.value})}/></label>
@@ -55,7 +57,8 @@ function localDate(minute:number):string {
  const date=new Date(minute*60000);
  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
-export function CompositionInputFields({goal,initial,disabled,send,suggestion,knowledge}:{
+export function CompositionInputFields({goal,initial,disabled,send,suggestion,knowledge,members=[]}:{
+ members?:readonly {id:string;name:string}[];
  goal:CompositionGoal;initial:CompositionInput|undefined;disabled:boolean;
  suggestion?:{item:number;count:number}|{task:number};
  knowledge?:Pick<PromiseKnowledge,'semantic'|'interaction'>;
@@ -72,6 +75,14 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
  const [start,setStart]=useState(initial?.time?localDate(initial.time.start):'');
  const [end,setEnd]=useState(initial?.time?localDate(initial.time.end):'');
  const [sharing,setSharing]=useState(false);
+ const initialInquiry=initial?.inquiry;
+ const [inquiry,setInquiry]=useState(initialInquiry?
+  (initialInquiry.kind==='resource'?'resource:'+initialInquiry.item:'task:'+initialInquiry.task):'');
+ const [inquiryCount,setInquiryCount]=useState(initialInquiry?.kind==='resource'?initialInquiry.count:1);
+ const [taskStart,setTaskStart]=useState(initialInquiry?.kind==='task'?localDate(initialInquiry.start):'');
+ const [taskEnd,setTaskEnd]=useState(initialInquiry?.kind==='task'?localDate(initialInquiry.end):'');
+ const [notBefore,setNotBefore]=useState(initialInquiry?.notBefore?localDate(initialInquiry.notBefore/60_000):'');
+ const [notAfter,setNotAfter]=useState(initialInquiry?.notAfter?localDate(initialInquiry.notAfter/60_000):'');
  const [statement,setStatement]=useState('');
  const [reviewedStatement,setReviewedStatement]=useState('');
  const [condition,setCondition]=useState(initial?.condition);
@@ -80,6 +91,12 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
  const detailsId=useId();
  const edit=(i:number,patch:Partial<typeof rows[number]>)=>setRows(rows=>rows.map((row,index)=>i===index?{...row,...patch}:row));
  const needsReview=statement.trim()!==''&&statement!==reviewedStatement;
+ const [inquiryKind,inquiryIndex]=inquiry.split(':');
+ const target=Number(inquiryIndex);
+ const inquiryTargetValid=!inquiry||(inquiryKind==='resource'?Number(rows[target]?.supply)===0:skills.length===0);
+ const inquiryWindow={...(notBefore?{notBefore:Date.parse(notBefore)}:{}),...(notAfter?{notAfter:Date.parse(notAfter)}:{})};
+ const readyInquiry=inquiryKind==='resource'?{kind:'resource' as const,item:target,count:inquiryCount,...inquiryWindow}:
+  inquiryKind==='task'?{kind:'task' as const,task:target,start:Date.parse(taskStart)/60_000,end:Date.parse(taskEnd)/60_000,...inquiryWindow}:undefined;
  function previewStatement(){
   const parsed=compilePromise(statement,goal.items,knowledge?.semantic);
   if(parsed.status!=='understood'){
@@ -88,7 +105,12 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
    return;
   }
   const {spec}=parsed;
-  const alternatives=spec.when?receiptAlternatives(spec.when):undefined;
+  const task=spec.when?.kind==='task-completion'?spec.when:undefined;
+  const candidates=task?goal.tasks.flatMap(({label,duration},index)=>
+   label.normalize('NFKC')===task.label.normalize('NFKC')&&duration===task.duration?[index]:[]):[];
+  const actor=task?(task.member===undefined?null:members[task.member-1]?.id):undefined;
+  const taskRequirement=actor!==undefined&&candidates.length===1?{task:candidates[0]!,actor}:undefined;
+  const alternatives=taskRequirement?[[]]:spec.when?receiptAlternatives(spec.when):undefined;
   const participation=spec.actions.some(action=>action.kind==='participate');
   if((spec.when&&!alternatives)||(participation&&!alternatives?.every(branch=>
    branch.some(({item})=>goal.items[item]?.service==='free-pickup')))){
@@ -103,20 +125,21 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
     ...(demand&&'count' in demand?{need:String(demand.count),acceptReplacement:false}:{})};
   }));
   if(alternatives&&spec.implication!=='unconditional')setCondition({version:spec.semanticVersion,alternatives,
-   implication:spec.implication,...(participation?{participation:true}:{})});
+   implication:spec.implication,...(participation?{participation:true}:{}),...(taskRequirement?{taskRequirement}:{})});
   setShowFields(!participation);
   setReviewedStatement(statement);
   setSemanticStatus('已預填下方欄位。請核對原句、數量及條件後再儲存或分享。');
  }
  function submit(event:FormEvent){
   event.preventDefault();
-  if(needsReview)return;
+  if(needsReview||!inquiryTargetValid)return;
   const value:CompositionInput={kind:'composition',
    supplies:rows.flatMap((row,i)=>Number(row.supply)>0?[{item:i,count:Number(row.supply),reserve:Number(row.reserve),
     divisible:row.divisible,acceptEquivalent:row.acceptEquivalent}]:[]),
    needs:rows.flatMap((row,i)=>Number(row.need)>0?[{item:i,count:Number(row.need),acceptReplacement:row.acceptReplacement}]:[]),
    time:skills.length?{start:Date.parse(start)/60000,end:Date.parse(end)/60000,skills}:null,
    ...(condition?{condition}:{}),
+   ...(readyInquiry?{inquiry:readyInquiry}:{}),
   };
   send(sharing?'share':'private',value);
  }
@@ -137,7 +160,11 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
    <legend>{condition.participation
     ?condition.implication==='necessary'?'符合下列條件才願意參加':'符合下列條件，我願意參加'
     :'至少符合下列一組條件'}</legend>
-   <ul>{condition.alternatives.map((branch,index)=><li key={index}>
+   {condition.taskRequirement&&<p>
+    {members.find(person=>person.id===condition.taskRequirement?.actor)?.name??'可協助的成員'}
+    {condition.taskRequirement.actor?.slice(0,6)} 完成「{goal.tasks[condition.taskRequirement.task]?.label}」後才提供。
+   </p>}
+   <ul>{condition.alternatives.filter(branch=>branch.length>0).map((branch,index)=><li key={index}>
     {branch.map(({item,count})=>`我收到至少 ${count} 份「${goal.items[item]?.label}」${goal.items[item]?.service?'（無須支付乘車費）':''}`).join('，且')}
    </li>)}</ul>
    <button type="button" className="text-button" onClick={()=>{
@@ -175,8 +202,34 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
    <label>我最晚能到什麼時候？<input type="datetime-local" required min={start} value={end} onChange={e=>setEnd(e.target.value)}/></label>
   </>}
   </div>
+  <label>需要時可以問我
+   <select value={inquiry} onChange={event=>{
+    const value=event.target.value;
+    setInquiry(value);
+    if(value.startsWith('task:')){
+     const task=goal.tasks[Number(value.slice(5))];
+     if(task){setTaskStart(localDate(task.start));setTaskEnd(localDate(task.end));}
+    }
+   }}>
+    <option value="">暫不接受個別詢問</option>
+    {goal.items.map((item,i)=><option key={'resource:'+i} value={'resource:'+i}>{'能否提供「'+item.label+'」'}</option>)}
+    {goal.tasks.map((task,i)=><option key={'task:'+i} value={'task:'+i}>{'能否處理「'+task.label+'」'}</option>)}
+   </select>
+  </label>
+  {inquiry&&<fieldset>
+   <legend>允許詢問的條件</legend>
+   {inquiryKind==='resource'?<label>最多可詢問多少份？<input type="number" required min={1} max={100}
+    value={inquiryCount} onChange={event=>setInquiryCount(event.target.valueAsNumber)}/></label>:<>
+    <label>可詢問的工作時段開始<input type="datetime-local" required value={taskStart} onChange={event=>setTaskStart(event.target.value)}/></label>
+    <label>可詢問的工作時段結束<input type="datetime-local" required min={taskStart} value={taskEnd} onChange={event=>setTaskEnd(event.target.value)}/></label>
+   </>}
+   <label>最早何時可以詢問？（選填）<input type="datetime-local" value={notBefore} onChange={event=>setNotBefore(event.target.value)}/></label>
+   <label>最晚何時可以詢問？（選填）<input type="datetime-local" min={notBefore||undefined} value={notAfter} onChange={event=>setNotAfter(event.target.value)}/></label>
+   <p className="small">分享後才會允許詢問。你可以拒絕或稍後再決定。</p>
+   {!inquiryTargetValid&&<p role="alert">請為尚未提供的資源或時段設定詢問許可。</p>}
+  </fieldset>}
   <label><input className="intent-toggle" type="checkbox" checked={sharing} onChange={e=>setSharing(e.target.checked)}/> 分享以上條件，供群組產生方案</label>
   <p className="small">分享後方案可能顯示你要交接的資源、數量、工作及時段。你可以在選定方案後自行決定是否承諾。</p>
-  <button disabled={disabled||needsReview}>{sharing?'確認分享':'僅保存給自己'}</button>
+  <button disabled={disabled||needsReview||!inquiryTargetValid}>{sharing?'確認分享':'僅保存給自己'}</button>
  </form>;
 }

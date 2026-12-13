@@ -1,13 +1,5 @@
-# Adaptive Function & Intelligent Confirmation v0.5 — P0 設計提案
-
-## Alpha 1.2 E01/E02/E03（P0）
-[Active Cooperation Discovery §§2–5](ACTIVE_COOPERATION_DISCOVERY.md) 是新版語意與探索權威。IDEA 經 verified compositional semantic compiler 匹配已批准規格；Conditional Promise 以本人原句或系統候選＋可編輯開放輸入為主，保留需求／供給／雙向及未知。Hybrid Adaptive Input 按已知狀態選擇自由表達、摘要確認、反事實選項或不問。從 Gap 反向生成假設 repair 與合法詢問，不要求全員先填 slots；無先驗時 opt-in open discovery／公平輪替，不能猜誰擁有資源。E03 依有限 robust policy 動態詢問及停止，而不是多加表單。型別化驗證不能替代獨立人類語意盲測。
-
----
-
-
-> **V1.5 Alpha 架構（Founder 已批准，待實作）：5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core。** 以 [ALPHA_PRODUCT_BASELINE](ALPHA_PRODUCT_BASELINE.md)、[UNIFIED_MATHEMATICAL_CORE](UNIFIED_MATHEMATICAL_CORE.md)、[四圖及工程驗收](../design/cooperation-mvp/README.md) 為當前產品／架構／開發範圍；以下舊版內容保留作相容契約、回歸或歷史證據。新版取代舊產品範圍及排程，不降低權限、隱私、正確性與安全要求。12人等既有程式上限須實測遷移，不是現行產品上限。
-狀態：Founder 同意深化共用規則＋客製內容方向；本次設計、獨立決策探針，不是正式功能。現有 APP 仍兩類固定 program。Apple 級設計需同時滿足「看起來好、做得對、少問又不亂猜」。目標不是記住所有聊天，而是把已確認的知識變成可重用、可追溯、可撤銷的規格。
+# Alpha 1.3 — Adaptive Function & Intelligent Confirmation
+E01/E02/E03：採 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) §§1–6 的動態供需超圖、合法偏好、反事實多輪 decision policy、dependency footprint；選定目標後明示授權的Gemini/手動IR，非背景解析。以下保留原四層記憶、版本及授權契約與重用驗收；不以固定 slot 差異問答代替多步合作求解。
 ## 1. 四層契約：全球共用，不全球共享資料
 | 層 | 儲存 | 誰確認 |
 |---|---|---|
@@ -45,8 +37,8 @@ C. Commitment：各人只批准自己的條件、加入、個人紀錄及承諾�
 - 相同 immutable 規格、兩群不同合法參數/選項；不改 core、不部署、不混資料；修正後只影響授權範圍。
 - 至少30組獨立首次/重用配對：同需求比較必問欄位、實際修改、正確完成；建議重用中位必問欄位減少≥50%，所有重大錯誤/未經確認義務/跨群洩漏=0，功能結果正確率另報。不得靠省略必填欄位或假裝未支援需求達成。
 - 反例：矛盾、過期、語意版本、跨群、跨人、未批准、撤銷、非法輸入、缺新事實、修改影響、並行確認/重放；真實 Auth/RLS 與雙帳號、盲測需另驗證。
-- 本次獨立決策 probe：design-lab/adaptive-confirmation.mjs，30 欄位案例＋3 流程 PASS（合成資料與預先給定授權、slot、來源；同一函數生成）。首次3個必要缺項、重用1個、新事實填完只可進入人工預覽，從不 autoCommit。這不是自然語言解析、機器 schema、真實權限、完整依賴圖、持久記憶、確認 hash、風險規則驗收或產品成效；未測 AC-22。正式優先 P1：slot/memory/confirmation schema、auth policy 與獨立 validator、依賴失效測試，再接 Experience Compiler。維持零即時雲端 AI，無 DB/APP/付費變更。
+- 本次獨立決策 probe：design-lab/adaptive-confirmation.mjs，30 欄位案例＋3 流程 PASS（合成資料與預先給定授權、slot、來源；同一函數生成）。首次3個必要缺項、重用1個、新事實填完只可進入人工預覽，從不 autoCommit。這不是自然語言解析、機器 schema、真實權限、完整依賴圖、持久記憶、確認 hash、風險規則驗收或產品成效；未測 AC-22。Alpha 1.3 P0：slot/memory/confirmation schema、auth policy 與獨立 validator、依賴失效測試，再接 Experience Compiler。維持零即時雲端 AI，無 DB/APP/付費變更。
 
 
-## v0.4 工程候選：明確重用與只改本次
+## 既有重用回歸證據（歷史）
 graph_memory_list 只回傳可信 SQL context 過濾後的有效偏好及可撤銷旗標，不回傳 owner/approver。graph_get memoryOptions 從權威已操作 instance 和當前授權產生；前端不得自造記憶值。MemoryConsentView 預設不保存，選 personal/group、30/90天，再明確同意；変更期限重置 consent。撤銷透過既有授權 RPC。graph_revise_slot 僅 ready preview、revision+challenge hash+合法 slot，重新計算 plan 及 preview hash；只覆寫本次，舊 hash 不可建立功能、原偏好不變。仍需真人明確最終確認；無新 schema 或付費服務。SQL/HTTP 合成 Auth 測試及元件瀏覽器測試分別驗證，不冒充真人 AC-22。

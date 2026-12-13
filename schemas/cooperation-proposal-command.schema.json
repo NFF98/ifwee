@@ -6,7 +6,7 @@
       "type": "object",
       "required": ["action", "groupId"],
       "properties": {
-        "action": {"const": "cooperation_list"},
+        "action": {"enum": ["cooperation_list","cooperation_members"]},
         "groupId": {"$ref": "#/$defs/identifier"}
       },
       "additionalProperties": false
@@ -22,7 +22,8 @@
         "summary": {"type": "string", "minLength": 1, "maxLength": 500, "pattern": "^[^\\u0000]*\\S[^\\u0000]*$"},
         "deadline": {"type": "integer", "minimum": 1, "maximum": 8640000000000000},
         "policy": {"$ref": "#/$defs/policy"},
-        "goal": {"$ref": "#/$defs/goal"}
+        "goal": {"$ref": "#/$defs/goal"},
+        "participantIds":{"type":"array","uniqueItems":true,"minItems":2,"maxItems":200,"items":{"$ref":"#/$defs/identifier"}}
       },
       "additionalProperties": false
     },
@@ -62,6 +63,7 @@
           "properties": {
             "kind": {"const": "activity"},
             "totalCost": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+            "costPolicy":{"const":"within_caps"},
             "minParticipants": {"type": "integer", "minimum": 2, "maximum": 200},
             "maxParticipants": {"type": "integer", "minimum": 2, "maximum": 200}
           },
@@ -83,6 +85,7 @@
           "required": ["kind", "items", "tasks"],
           "properties": {
             "kind": {"const": "composition"},
+            "tradeoffs": {"const": true},
             "items": {
               "type": "array", "maxItems": 6,
               "items": {
