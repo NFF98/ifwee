@@ -271,7 +271,18 @@ export const mathematics: Record<string, Recipe> = {
   TC080: automated(async live => {
     const title = await startRound(live, mix([['幕', 1], ['線', 0]], [task('布置')]));
     await composition(live.a, title, { statement: '如果我收到至少1份「線」，就我提供1份「幕」' });
-    await composition(live.b, title, { statement: '如果第三位成員完成30分鐘「布置」，就我提供1份「線」' });
+    // The actual roster is sorted by UUID, not account alias or join order.
+    // Preserve the intended B -> C task dependency without accidentally binding A/B.
+    const roster=(await snapshot(live.b,title)).members;
+    const ordinal=roster.findIndex(m=>m.id===live.actor(live.c))+1;
+    expect(ordinal).toBeGreaterThan(0);
+    live.measure('TC080 intended C roster index',{ordinal,originalThirdIsC:ordinal===3?1:0});
+    await composition(live.b, title, { statement: `如果第${ordinal}位成員完成30分鐘「布置」，就我提供1份「線」` });
+    const bound=(await snapshot(live.b,title)).mine?.value;
+    expect(bound?.kind).toBe('composition');
+    if(bound?.kind!=='composition')throw Error('TC080 composition condition not saved');
+    expect(bound.condition?.taskRequirement?.actor===live.actor(live.c),'B explicitly binds C, not random roster order').toBe(true);
+    expect(bound.condition?.taskRequirement?.task).toBe(0);
     await composition(live.c, title, { tasks: ['布置'], hours: [tomorrow('10:00'), tomorrow('11:00')] });
     const steps = (await plan(live.a, title)).steps ?? [];
     const work = steps.find(step => step.kind === 'delegate' && step.task === '布置' && step.actor === live.actor(live.c));
