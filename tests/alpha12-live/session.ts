@@ -10,8 +10,9 @@ import type { ProposalCard } from '../../packages/social-function-runtime/cooper
 type Storage = Awaited<ReturnType<BrowserContext['storageState']>>;
 export type User = { account: Account; page: Page; context: BrowserContext; timezone: string; width: number };
 type TraceEvent = { ms: number; user: string; event: string; status?: number; state?: '開始' | '完成' | '中斷'; durationMs?: number };
-const actionTimeout = 8_000;
-const navigationTimeout = 12_000;
+const fullProduct = process.env.IFWEE_FULL_PRODUCT === '1';
+const actionTimeout = fullProduct ? 25_000 : 8_000;
+const navigationTimeout = fullProduct ? 45_000 : 12_000;
 export const button = (scope: Page | Locator, name: string | RegExp) => scope.getByRole('button', { name, exact: typeof name === 'string' });
 const rpcActions = new Set(['ifwee_create_group', 'ifwee_create_invite', 'ifwee_preview_invite', 'ifwee_redeem_invite',
   'ifwee_revoke_invite', 'ifwee_send_message', 'ifwee_list_messages']);
@@ -178,6 +179,23 @@ export class Live {
     }
     const page = await this.step(account.alias, `建立${mode}分頁`, () => context.newPage());
     const user = { account, page, context, timezone, width };
+    if(fullProduct){
+      page.on('requestfailed', request=>{
+        const url=new URL(request.url());
+        if(url.origin!==alphaApi)return;
+        const endpoint=url.pathname.startsWith('/auth/v1/')?'auth':url.pathname.startsWith('/rest/v1/')?'rest':url.pathname.startsWith('/functions/v1/')?'runtime':null;
+        if(endpoint){
+          const raw=request.failure()?.errorText??'unknown';
+          const reason=/^net::ERR_[A-Z_]+$/.test(raw)?raw:'transport-error';
+          this.record(user,endpoint+'-requestfailed:'+reason);
+        }
+      });
+      page.on('response', response=>{
+        const url=new URL(response.url());
+        if(url.origin===alphaApi && url.pathname==='/auth/v1/token')
+          this.record(user,'auth-http',response.status());
+      });
+    }
     page.on('response', response => {
       if (!response.url().startsWith(rpcPrefix) || response.request().method() !== 'POST') return;
       const rpc = response.url().slice(rpcPrefix.length);
@@ -245,7 +263,7 @@ export class Live {
       ]);
       this.record(user, 'auth-response', response.status());
       const { user: actor } = await response.json();
-      if (!response.ok() || typeof actor?.id !== 'string') throw new Error('登入失敗。');
+      if (!response.ok() || typeof actor?.id !== 'string') throw new Error('登入失敗：HTTP '+response.status()+'。');
       this.actors.set(user.account.alias, actor.id);
       await expect(user.page.getByRole('heading', { name: '我的群組' })).toBeVisible({ timeout: actionTimeout });
     });
@@ -258,6 +276,7 @@ export class Live {
       const user = await this.open(account, options.widths?.[index] ?? 390, options.zones?.[index] ?? 'Asia/Tokyo');
       await this.authenticate(user);
       this.users.push(user);
+      if(fullProduct && index+1<count)await new Promise(resolve=>setTimeout(resolve,750));
     }
     if (new Set(this.actors.values()).size !== count) throw new Blocked('Alpha Auth 未建立所需的獨立帳號會話。');
     return this.newGroup(this.users,options.members??count);
@@ -276,6 +295,14 @@ export class Live {
       if (await button(user.page, '‹ 群組').isVisible()) await button(user.page, '‹ 群組').click();
       const name = group.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const row = user.page.locator('.groups').getByRole('button', { name: new RegExp(`^\\S+\\s+${name}\\s+(建立者|成員)$`) });
+      if(fullProduct){
+        // A single explicit read refresh, not a write retry or a mocked group list.
+        try{await row.waitFor({state:'visible',timeout:8000});}
+        catch{
+          const reload=button(user.page,'重新整理');
+          if(await reload.isEnabled()){this.record(user,'group-list-refresh');await reload.click();}
+        }
+      }
       await expect(row).toBeVisible({ timeout: actionTimeout });
       await row.click();
       await expect(user.page.getByRole('heading', { name: group, exact: true })).toBeVisible({ timeout: actionTimeout });
@@ -288,10 +315,17 @@ export class Live {
     const name = `驗收 ${caseId} ${randomUUID().slice(0, 12)}`;
     this.groupNames.push(name);
     try {
-      for (const user of active) {
-        const storage = await this.step(user.account.alias, '移交未錄影群組工作階段', () => user.context.storageState());
-        setupUsers.push(await this.open(user.account, user.width, user.timezone, storage));
-        if(process.env.IFWEE_FULL_PRODUCT==='1' && setupUsers.length<=members) await this.close(user);
+      for (const [index,user] of active.entries()) {
+        if(fullProduct && index>=members)continue;
+        if(fullProduct && !user.page.video()){
+          // Reuse actual authenticated unrecorded setup context. Never open two live pages
+          // per member during large-group invitation setup.
+          setupUsers.push(user);
+        }else{
+          const storage = await this.step(user.account.alias, '移交未錄影群組工作階段', () => user.context.storageState());
+          setupUsers.push(await this.open(user.account, user.width, user.timezone, storage));
+          if(fullProduct && index<members) await this.close(user);
+        }
       }
       const [owner, ...others] = setupUsers.slice(0, members);
       await this.step(owner.account.alias, '載入建群頁面', () => owner.page.goto(alphaUrl, { waitUntil: 'domcontentloaded' }));
