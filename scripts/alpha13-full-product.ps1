@@ -24,18 +24,56 @@ try {
     $acl.AddAccessRule($rule);Set-Acl -LiteralPath $pool -AclObject $acl
     $file=Join-Path $pool 'accounts.env'
     if(!(Test-Path -LiteralPath $file)){
-        if(!(Get-Command supabase -ErrorAction SilentlyContinue)){throw 'Supabase CLI not available; no account mutation performed.'}
-        $help=& supabase projects api-keys --help 2>$null | Out-String
-        if($LASTEXITCODE -ne 0 -or $help -notmatch 'project-ref'){throw 'Supabase CLI does not support verified API-key lookup.'}
-        # Existing authenticated CLI; never echo the API key or commit it.
-        $raw=& supabase projects api-keys --project-ref qrvevcevnadlbytapakx -o json 2>$null | Out-String
-        if($LASTEXITCODE -ne 0){throw 'Alpha Admin key lookup failed. Existing CLI authorization is required.'}
-        try { $keys=$raw | ConvertFrom-Json -ErrorAction Stop } catch { $raw=$null; throw 'Admin key lookup returned unsupported JSON; no key printed.' }
-        $entry=@($keys | Where-Object { $_.name -eq 'service_role' }) | Select-Object -First 1
-        if(!$entry){throw 'No legacy service_role key returned; provisioning stopped without mutation.'}
-        $secret=$entry.api_key
-        if(!$secret){$secret=$entry.apiKey}
-        if(!$secret){throw 'Admin key response format unsupported.'}
+        # Reuse an installed CLI or an existing npm cache only. Never install global tools.
+        $secret=$null;$raw=$null;$entry=$null;$keys=$null
+        $cli=Get-Command supabase -ErrorAction SilentlyContinue | Select-Object -First 1
+        $prefix=@()
+        if($cli){$exe=$cli.Source}
+        else {
+            $npx=Get-Command npx.cmd -ErrorAction SilentlyContinue
+            if($npx){$exe=$npx.Source;$prefix=@('--no-install','supabase')}
+            else{$exe=$null}
+        }
+        if($exe){
+            try {
+                $help=& $exe @prefix projects api-keys --help 2>$null | Out-String
+                if($LASTEXITCODE -eq 0){
+                    $argsKey=@('projects','api-keys')
+                    if($help -match '--remote'){$argsKey+= '--remote=qrvevcevnadlbytapakx'}
+                    elseif($help -match '--project-ref'){$argsKey+=@('--project-ref','qrvevcevnadlbytapakx')}
+                    else{throw 'No explicit Alpha target flag'}
+                    if($help -match '--reveal'){$argsKey+='--reveal'}
+                    $argsKey+=@('-o','json')
+                    $raw=& $exe @prefix @argsKey 2>$null | Out-String
+                    if($LASTEXITCODE -eq 0){
+                        $keys=$raw | ConvertFrom-Json -ErrorAction Stop
+                        $entry=@($keys|Where-Object {$_.name -eq 'service_role'}) | Select-Object -First 1
+                        if($entry){$secret=$entry.api_key;if(!$secret){$secret=$entry.apiKey}}
+                    }
+                }
+            } catch {
+                # Never print raw API responses or credentials, even on parse errors.
+                $secret=$null
+            } finally {$raw=$null;$entry=$null;$keys=$null}
+        }
+        if(!$secret -or $secret -notmatch '^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$'){
+            Write-Host 'Existing CLI authorization unavailable. No installation required.'
+            Write-Host 'Open ONLY the Alpha preview project API Keys page, copy the legacy service_role key.'
+            Write-Host 'https://supabase.com/dashboard/project/qrvevcevnadlbytapakx/settings/api-keys'
+            Write-Host 'Paste into the masked local prompt below, never into chat or a command.'
+            $secure=Read-Host 'Alpha service_role key (masked)' -AsSecureString
+            $ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+            try{$secret=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr).Trim()}
+            finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr);$secure.Dispose()}
+            if($secret -notmatch '^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$'){throw 'Expected a legacy service_role JWT; no account mutation performed.'}
+        }
+        # Validate legacy JWT role and project before passing it to the Alpha-only Admin client.
+        try {
+            $payload=$secret.Split('.')[1].Replace('-','+').Replace('_','/')
+            $payload=$payload.PadRight($payload.Length+((4-$payload.Length%4)%4),'=')
+            $claims=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload))|ConvertFrom-Json -ErrorAction Stop
+            if($claims.role -ne 'service_role' -or $claims.ref -ne 'qrvevcevnadlbytapakx'){throw 'Wrong project or role'}
+        } catch {$secret=$null;throw 'Key is not the Alpha preview service_role. No account mutation performed.'}
         try {
             $env:IFWEE_TEST_ADMIN_KEY=$secret
             & node scripts/alpha13-provision-test-pool.mjs $pool
