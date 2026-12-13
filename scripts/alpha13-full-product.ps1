@@ -16,12 +16,28 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Pinned Alpha deployment verification failed'}
     $pool=Join-Path $env:LOCALAPPDATA 'IFWEE\Alpha13-full-product-private'
     if(!(Test-Path $pool)){New-Item -ItemType Directory -Path $pool | Out-Null}
-    # Restrict only this dedicated test directory, never touch the old repository ACL.
+    # Windows PowerShell 5.1: modify the DACL only. Do not write owner, group or SACL
+    # (SACL requires SeSecurityPrivilege). Restrict only the dedicated test directory.
     $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User
-    $acl=New-Object System.Security.AccessControl.DirectorySecurity
-    $acl.SetOwner($sid);$acl.SetAccessRuleProtection($true,$false)
+    $directory=Get-Item -LiteralPath $pool -Force
+    if(!$directory.PSIsContainer -or ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint)){
+        throw 'Private test pool must be a real directory, not a junction or link.'
+    }
+    $section=[System.Security.AccessControl.AccessControlSections]::Access
+    $acl=$directory.GetAccessControl($section)
+    $acl.SetAccessRuleProtection($true,$false)
+    foreach($existing in @($acl.GetAccessRules($true,$false,[System.Security.Principal.SecurityIdentifier]))){
+        $acl.RemoveAccessRuleSpecific($existing)
+    }
     $rule=[System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::FullControl,([System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit),[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
-    $acl.AddAccessRule($rule);Set-Acl -LiteralPath $pool -AclObject $acl
+    $acl.AddAccessRule($rule)
+    $directory.SetAccessControl($acl)
+    $verified=$directory.GetAccessControl($section)
+    $rules=@($verified.GetAccessRules($true,$true,[System.Security.Principal.SecurityIdentifier]))
+    if(!$verified.AreAccessRulesProtected -or $rules.Count -ne 1 -or $rules[0].IdentityReference.Value -ne $sid.Value -or $rules[0].AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow -or (($rules[0].FileSystemRights -band [System.Security.AccessControl.FileSystemRights]::FullControl) -ne [System.Security.AccessControl.FileSystemRights]::FullControl)){
+        throw 'Private test pool DACL verification failed; no accounts created.'
+    }
+    Write-Host 'Private test pool: current-user DACL verified.'
     $file=Join-Path $pool 'accounts.env'
     if(!(Test-Path -LiteralPath $file)){
         # Reuse an installed CLI or an existing npm cache only. Never install global tools.
@@ -39,8 +55,7 @@ try {
                 $help=& $exe @prefix projects api-keys --help 2>$null | Out-String
                 if($LASTEXITCODE -eq 0){
                     $argsKey=@('projects','api-keys')
-                    if($help -match '--remote'){$argsKey+= '--remote=qrvevcevnadlbytapakx'}
-                    elseif($help -match '--project-ref'){$argsKey+=@('--project-ref','qrvevcevnadlbytapakx')}
+                    if($help -match '--project-ref'){$argsKey+=@('--project-ref','qrvevcevnadlbytapakx')}
                     else{throw 'No explicit Alpha target flag'}
                     if($help -match '--reveal'){$argsKey+='--reveal'}
                     $argsKey+=@('-o','json')
