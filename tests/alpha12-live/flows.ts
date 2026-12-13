@@ -162,9 +162,10 @@ export async function time(user: User, title: string, start: string, end: string
   await submitInput(user, title);
 }
 
-export async function statement(user: User, title: string, text: string) {
+export async function statement(user: User, title: string, text: string, memberId?:string) {
   const scope = await edit(user, title);
   await scope.getByLabel(/什麼情況下你願意/).fill(text);
+  if(memberId&&process.env.IFWEE_RELEASE_VERSION==='alpha-1.4')await scope.getByLabel('誰必須完成這項工作？').selectOption(memberId);
   await button(scope, '預覽我說的條件').click();
   return scope;
 }
@@ -172,6 +173,7 @@ export async function statement(user: User, title: string, text: string) {
 type Supply = { count: number; reserve?: number; divisible?: boolean; replacement?: boolean };
 type Conditions = {
   statement?: string;
+  memberId?:string;
   supplies?: Record<string, number | Supply>;
   needs?: Record<string, number>;
   tasks?: string[];
@@ -180,7 +182,7 @@ type Conditions = {
 
 export async function composition(user: User, title: string, conditions: Conditions) {
   const scope = await edit(user, title);
-  if (conditions.statement) await statement(user, title, conditions.statement);
+  if (conditions.statement) await statement(user, title, conditions.statement,conditions.memberId);
   if (conditions.supplies || conditions.needs || conditions.tasks?.length) {
     const fields = button(scope, '使用資源與時段欄位');
     if (await fields.isVisible()) await fields.click();
