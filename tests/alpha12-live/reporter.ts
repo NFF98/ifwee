@@ -133,8 +133,18 @@ export default class AcceptanceReporter implements Reporter {
       status = 'FAIL'; actual = result.error?.message?.replace(/\u001b\[[0-9;]*m/g, '')?.slice(0, 1600) ?? '產品斷言未通過。';
     }
     const trace = result.attachments.find(attachment => attachment.name === '已淨化操作追蹤');
-    const measurements = trace?.path ? JSON.parse(readFileSync(trace.path, 'utf8')).measurements : undefined;
-    if (measurements?.length) actual += `\n${measurements.map((entry: { label: string; values: object }) => `${entry.label} ${JSON.stringify(entry.values)}`).join('\n')}`;
+    if(trace?.path){
+      try{
+        const payload=JSON.parse(readFileSync(trace.path,'utf8'));
+        const measurements=payload.measurements;
+        if(measurements?.length)actual += '\n'+measurements.map((entry:{label:string;values:object})=>entry.label+' '+JSON.stringify(entry.values)).join('\n');
+        if(status!=='PASS'&&process.env.IFWEE_FULL_PRODUCT==='1'){
+          const events=(payload.events??[]).filter((e:{event:string;status?:number;state?:string})=>e.state==='中斷'||e.event.includes('requestfailed:')||(typeof e.status==='number'&&e.status>=400)).slice(-20);
+          const safe=events.map((e:{user:string;event:string;ms:number;status?:number})=>({user:e.user,event:e.event,ms:e.ms,status:e.status}));
+          if(safe.length)actual += '\n淨化錯誤事件：'+JSON.stringify(safe);
+        }
+      }catch{actual+='\n淨化追蹤無法讀取；保留原斷言結果。';}
+    }
     (id.startsWith('A13-')?this.extra:this.outcomes).set(id, { status, actual, durationMs: result.duration || null,
       evidence: attachmentPaths(result), human: test.annotations.some(item => item.type === '驗收方式' && item.description !== '瀏覽器')
         ? annotation?.description ?? '需要補驗原核准判準。' : '' });
