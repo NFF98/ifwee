@@ -68,7 +68,7 @@ async function stage(name,original,env={},extra=[],limitMs=45*60_000){
 }
 const severe=phase=>{
  if(!phase.report||phase.status.startsWith('BLOCKED'))return true;
- if(phase.original)return phase.report.gate?.status!=='PASS'||!!phase.report.deploymentError;
+ if(phase.original)return phase.report.gate?.status!=='PASS'||!!phase.report.deploymentError||(phase.report.rows??[]).filter(r=>/HTTP (429|5\d\d)|NETWORK_IO_SUSPENDED/.test(r.actual??'')).length>=3;
  if(!phase.report.deploymentVerified)return true;
  const rows=phase.report.rows??[];
  const errors=rows.flatMap(r=>r.diagnostics??[]).filter(e=>e.status===429||e.status>=500||/NETWORK_IO_SUSPENDED/.test(e.event??''));
@@ -90,19 +90,22 @@ try{
   if(severe(original))throw Error('Original infrastructure gate or receipt failed; stop before adding load.');
   const modules=await stage('account-messenger',false,{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_ALPHA14_MODULES_ONLY:'1'},['--grep','FP-[AM]'],45*60_000);
   if(severe(modules))throw Error('Account/Messenger service or infrastructure failure; stop.');
-  const extra=await stage('new-guards',false,{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_ALPHA14_MODULES_ONLY:'1'},['--grep','A14-'],55*60_000);
-  if(severe(extra))throw Error('New guard service or infrastructure failure; stop.');
-  let smokeOK=(extra.report?.rows??[]).length===3&&extra.report.rows.every(r=>r.status==='PASS');
+  let smokeOK=true;
   for(const n of tiers){
    const smoke=await stage('smoke-'+n,false,{...fullEnv,IFWEE_FULL_TIER:String(n)},[],20*60_000);
    if(severe(smoke)||smoke.report?.rows?.length!==1||smoke.report.rows[0].status!=='PASS'){
     smokeOK=false;bundle.stopReason='Personal '+n+' smoke failed or blocked; no larger tier/full load started.';break;
    }
   }
-  if(!bundle.stopReason){
+  if(smokeOK){
+   const extra=await stage('new-guards',false,{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_ALPHA14_MODULES_ONLY:'1'},['--grep','A14-'],55*60_000);
+   if(severe(extra))throw Error('New guard service or infrastructure failure; stop.');
+   const coreGuard=['A14-001','A14-002','A14-003'];
+   const guardsOK=coreGuard.every(id=>extra.report?.rows?.some(r=>r.id===id&&r.status==='PASS'));
+   const safetyFailed=(original.report?.rows??[]).some(r=>r.module==='SAFE'&&r.status==='FAIL')||(modules.report?.rows??[]).some(r=>['FP-M05','FP-A14','FP-M10'].includes(r.id)&&r.status==='FAIL');
    if(flags.has('--smoke-only'))bundle.stopReason='Smoke-only mode completed; formal tier sample not run.';
-   else if(!smokeOK)bundle.stopReason='New guards not all passed; full capacity deliberately not started.';
-   else if(!original.report?.accepted)bundle.stopReason='Original 100+5 acceptance gate not met; full capacity deliberately not started.';
+   else if(!guardsOK)bundle.stopReason='Capacity/privacy guards not all passed; full capacity deliberately not started.';
+   else if(safetyFailed)bundle.stopReason='Observed safety assertion failure; stop large-scale capacity testing.';
    else{
     for(const n of tiers){
      const sample=await stage('capacity-30x-'+n,false,{...fullEnv,IFWEE_FULL_TRIALS:'30',IFWEE_FULL_TIER:String(n)},['--max-failures=2'],Math.max(60,Math.min(360,n*15))*60_000);
@@ -115,6 +118,7 @@ try{
  }
 }catch(e){bundle.stopReason=String(e.message??e);process.exitCode=1;}
 finally{
+ if(bundle.phases.some(p=>p.status!=='COMPLETE'||p.report?.rows?.some(r=>r.status!=='PASS')||p.report?.supplemental?.some(r=>r.status!=='PASS')))process.exitCode=1;
  persist();console.log('Report: '+join(folder,'index.html'));console.log('Upload: '+download);
  if(process.platform==='win32'&&!flags.has('--no-open')&&!flags.has('--list-only'))spawnSync('explorer.exe',[join(folder,'index.html')],{stdio:'ignore',timeout:10000});
 }
