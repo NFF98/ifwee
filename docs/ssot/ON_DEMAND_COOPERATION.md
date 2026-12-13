@@ -1,5 +1,8 @@
 # IFWEE Alpha 1.3 — On-demand Cooperation / 主動喬（2026-12-13）
 
+> **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。
+
+
 Founder 已確認 D-032/D-033 產品與數學強化方向；本分支為 Alpha 1.3 產品政策權威，正式 main 及部署不變。所有新實作/驗收未完成。八大數學機制詳見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md)；無背景掃描、無未授權資料、無未核准付費。原安全與相容驗收保留。
 
 ## 1. 產品／商業（D-032）
