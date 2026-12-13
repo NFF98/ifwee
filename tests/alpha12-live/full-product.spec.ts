@@ -76,15 +76,22 @@ async function allChat(live:Live){
  for(const u of live.users)await expect(u.page.getByText('即時已連線',{exact:true})).toBeVisible();
  const timings:number[]=[];
  for(let i=0;i<n;i++){
-  const u=live.users[i],receiver=live.users[(i+1)%n],started=performance.now();
-  await sendChat(u,receiver,texts[i]);timings.push(Math.round(performance.now()-started));
+  const u=live.users[i],receiver=live.users[(i+1)%n];
+  await u.page.getByRole('textbox',{name:'訊息',exact:true}).fill(texts[i]);
+  const started=performance.now();
+  await button(u.page,'送出').click();
+  await expect(receiver.page.getByRole('list',{name:'聊天訊息'}).getByText(texts[i],{exact:true})).toBeVisible();
+  timings.push(Math.round(performance.now()-started));
+  await expect(u.page.getByRole('list',{name:'聊天訊息'}).getByText(texts[i],{exact:true})).toBeVisible();
  }
  for(const u of live.users){
   const list=u.page.getByRole('list',{name:'聊天訊息'}).locator('li > p');
   await expect(list).toHaveText(texts);
  }
  const sorted=[...timings].sort((a,b)=>a-b);
- live.measure('all member sends and all receiver ordered histories',{participants:n,sent:n,receivers:n,latencySamples:n,p95UiSendMs:sorted[Math.ceil(n*.95)-1]});
+ const p95=sorted[Math.ceil(n*.95)-1];
+ live.measure('all member sends and all receiver ordered histories',{participants:n,sent:n,receivers:n,latencySamples:n,p95UiSendMs:p95});
+ if(n>=30)expect(p95,'UI send-to-recipient P95; investigate environment vs product if missed').toBeLessThanOrEqual(2000);
 }
 for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
  const family=t%6;
@@ -94,7 +101,8 @@ for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
   await group(browser,info,n,async live=>{
    await allChat(live);
    const title='群體驗收 '+n+' '+(t+1);
-   const caps=live.users.map((_,i)=>1+(i+t)%3);
+   const repeat=Math.floor(t/6);
+   const caps=live.users.map((_,i)=>1+((i+1)*(t+3)+repeat)%7);
    const sum=caps.reduce((a,b)=>a+b,0);
    if(family===0||family===1){
     const target=sum+(family===1?1:0);
@@ -119,7 +127,7 @@ for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
     for(const [i,u] of live.users.entries())expect(p.assignments.find(x=>x.actor===live.actor(u))?.amount).toBe(bounds[i]);
    }else if(family===3){
     const hours=live.users.map((_,i)=>i%2===0?['10:00','12:00']:['11:00','13:00']);
-    const duration=15+(t%3)*15;
+    const duration=15+repeat*5;
     await startRound(live,{kind:'meeting',start:tomorrow('10:00'),end:tomorrow('13:00'),duration},title,'owner_only');
     for(const [i,u] of live.users.entries())await time(u,title,tomorrow(hours[i][0]),tomorrow(hours[i][1]));
     const p=await plan(live.a,title);
@@ -129,7 +137,7 @@ for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
     expect(p.scheduled!.end-p.scheduled!.start).toBe(duration);
    }else if(family===4){
     const left=Math.floor(n/2),right=n-left;
-    const units=1+(t%3);
+    const units=1+repeat;
     const data=live.users.map((_,i)=>({s:i<left?'書':'球',d:i<left?'球':'書',count:units*(i===0?1+right-left:1)}));
     await startRound(live,mix([['書',0],['球',0]]),title,'owner_only');
     for(const [i,u] of live.users.entries())await composition(u,title,{supplies:{[data[i].s]:{count:data[i].count,divisible:true}},needs:{[data[i].d]:data[i].count}});
@@ -144,16 +152,17 @@ for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
    }else{
     // Every contributor is essential; only the last actor is unknown and has authorized a question.
     await startRound(live,seats(sum,'補給'),title,'owner_only');
-    for(const [i,u] of live.users.entries())await resource(u,title,caps[i],0,i===n-1?'conditional':'share');
-    const last=live.users[n-1];
+    const unknownIndex=(n-1+repeat)%n;
+    for(const [i,u] of live.users.entries())await resource(u,title,caps[i],0,i===unknownIndex?'conditional':'share');
+    const last=live.users[unknownIndex];
     await noPlan(live.a,title);
     const view=await snapshot(last,title);
     expect(view.myQuestion).not.toBeNull();
-    for(const u of live.users.slice(0,-1))expect((await snapshot(u,title)).myQuestion).toBeNull();
+    for(const u of live.users.filter(u=>u!==last))expect((await snapshot(u,title)).myQuestion).toBeNull();
     // Resource inquiry exact button is asserted independently of any engine internals.
     const scope=round(last,title);
     await refresh(last);
-    const answer=scope.getByRole('button',{name:/^(我可以提供|確認提供)/});
+    const answer=scope.getByRole('button',{name:'我可以提供 '+caps[unknownIndex]+' 份',exact:true});
     if(await answer.count()!==1)throw Error('Authorized resource inquiry affirmative action not uniquely available');
     await answer.click();
     await expect.poll(async()=> (await snapshot(live.a,title)).stage).toBe('feasible');
