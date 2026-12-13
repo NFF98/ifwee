@@ -250,7 +250,7 @@ export class Live {
     this.record(user, 'login');
   }
 
-  async start(count: number, options: { widths?: number[]; zones?: string[] } = {}) {
+  async start(count: number, options: { widths?: number[]; zones?: string[]; members?: number } = {}) {
     // Authenticate sequentially to stay within the isolated project's Auth limits.
     for (const [index, account] of this.accounts.slice(0, count).entries()) {
       const user = await this.open(account, options.widths?.[index] ?? 390, options.zones?.[index] ?? 'Asia/Tokyo');
@@ -258,7 +258,7 @@ export class Live {
       this.users.push(user);
     }
     if (new Set(this.actors.values()).size !== count) throw new Blocked('Alpha Auth 未建立所需的獨立帳號會話。');
-    return this.newGroup(this.users);
+    return this.newGroup(this.users,options.members??count);
   }
 
   private async switchToRecorded(user: User, group: string) {
@@ -331,7 +331,13 @@ export class Live {
           });
         }
       }
-      const next = await Promise.all(setupUsers.slice(0, members).map(user => this.switchToRecorded(user, name)));
+      const next:User[]=[];
+      const batch=localAcceptance&&members>8?4:members;
+      for(let offset=0;offset<members;offset+=batch){
+        const originals=setupUsers.slice(offset,Math.min(offset+batch,members));
+        next.push(...await Promise.all(originals.map(user=>this.switchToRecorded(user,name))));
+        await Promise.all(originals.map(user=>this.close(user)));
+      }
       this.users = [...next, ...active.slice(members)];
       await Promise.all(active.slice(0, members).map(user => this.close(user)));
       return name;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {synthesizeReservationOperator} from '../packages/batch-factory/operator-cegis.ts';
 import {compilePromise} from '../packages/cooperation-intelligence/promise-semantics.ts';
 import {handleRuntimeRequest} from '../packages/social-function-runtime/server.ts';
 import {createIsolatedPostgres} from './alpha13-test-postgres.mjs';
@@ -305,13 +306,35 @@ try{
 
  const candidateBytes=readFileSync(new URL('../batches/alpha12-free-pickup-knowledge.raw.json',import.meta.url));
  const {spec:knowledge}=JSON.parse(candidateBytes);
+ const learned=synthesizeReservationOperator([
+  {window:[0,4],duration:2,calendars:[[[0,4]]]},
+  {window:[0,9],duration:2,calendars:[[[0,2],[7,9]]]}
+ ],[{window:[20,24],duration:2,calendars:[[[20,24]],[[21,24]]]}],40);
+ assert.equal(learned.status,'needs-review');
+ knowledge.bundle.operator={reservation:learned.rule};
+ const verification=createHash('sha256').update(JSON.stringify(learned)).digest('hex');
+ const provenance=createHash('sha256').update(candidateBytes).update(JSON.stringify(knowledge.bundle.operator)).digest('hex');
+ const malformed={...knowledge,bundle:{...knowledge.bundle,operator:{reservation:{...learned.rule,intersection:'hull'}}}};
+ assert.equal(await sql(`select to_jsonb(ifwee_private.valid_cooperation_knowledge(${argsJson(malformed.bundle)})) as result;`),false);
+ assert.equal(await sql(`select to_jsonb(ifwee_private.valid_cooperation_knowledge(${argsJson(knowledge.bundle)})) as result;`),true);
  const knowledgeId=registryVersions[2];
  const pickupGoal={kind:'composition',items:[{label:'車站接送',count:0,equivalentTo:null,service:'free-pickup'}],tasks:[]};
  const preApproval=await setup(pickupGoal);
  await sql(`insert into ifwee_private.cooperation_discovery_versions(id,goal_kind,version,spec,source_hash)
-  values('${knowledgeId}','composition',9001,${argsJson(knowledge)},'${createHash('sha256').update(candidateBytes).digest('hex')}');`);
+  values('${knowledgeId}','composition',9001,${argsJson(knowledge)},'${provenance}');`);
  assert.equal((await preApproval.get('a')).promiseKnowledge,undefined);
- await approvePolicy(knowledgeId);
+ await sql(`select ifwee_private.approve_cooperation_discovery(id,source_hash,content_hash,'${verification}','算子隔離審核')
+   from ifwee_private.cooperation_discovery_versions where id='${knowledgeId}'; select 'null'::jsonb as result;`);
+ const operatorRound=await setup({kind:'composition',items:[],tasks:[{
+  label:'排程驗證',start:Math.ceil(Date.now()/60_000)+8,end:Math.ceil(Date.now()/60_000)+13,duration:5,
+ }]});
+ const operatorView=await operatorRound.get('b');
+ const [task]=operatorView.goal.tasks;
+ await operatorRound.input('b','share',{kind:'composition',supplies:[],needs:[],time:{start:task.start,end:task.end,skills:[0]}},operatorView);
+ const approved=(await operatorRound.get('a'));
+ assert.deepEqual(approved.plan.steps,[{kind:'delegate',actor:b,requester:a,task:'排程驗證',start:task.start,end:task.end}]);
+ assert.equal(approved.knowledgeVersion.sourceHash,provenance);
+ console.log('PASS Alpha 1.3 reviewed operator through the approved registry and real round preview');
  assert.equal((await preApproval.get('a')).promiseKnowledge,undefined);
  for(const group of [groupId,secondGroupId]){
   const pickup=await setup(pickupGoal,group);

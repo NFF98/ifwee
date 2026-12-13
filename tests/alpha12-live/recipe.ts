@@ -6,6 +6,7 @@ export type Recipe = {
   reason?: string;
   widths?: number[];
   zones?: string[];
+  members?: number;
   timeout?: number;
 };
 

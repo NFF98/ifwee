@@ -1,3 +1,5 @@
+import {addAction,addNondominated,dominates,validateObjectives,type Objective} from './pareto.ts';
+
 export type FactValue = 'yes' | 'no' | 'unknown' | 'withheld';
 
 export type Action = {
@@ -19,13 +21,14 @@ export type Model = {
   actions: readonly Action[];
 };
 
-export type Plan = { steps: string[]; required: string[]; repairCost: number };
+export type Plan = { steps: string[]; required: string[]; repairCost: number; objectives?:number[] };
 
 export type SearchResult = {
   status: 'feasible' | 'conditional' | 'bounded-infeasible' | 'unknown';
   plans: Plan[];
   work: number;
   complete?: false;
+  frontier?:{objectives:string[];complete:boolean;lowerBounds:number[]};
 };
 
 export const searchWorkLimit = 12_000;
@@ -43,6 +46,7 @@ type Suffix = {
   required: bigint;
   cost: number;
   steps: string[];
+  values:number[];
 };
 
 function compareId(a: string, b: string) {
@@ -91,7 +95,8 @@ function keepBest<K>(index: Map<K, Suffix[]>, key: K, added: Suffix) {
   return true;
 }
 
-export function solve(model: Model, workLimit = searchWorkLimit): SearchResult {
+export function solve(model: Model, workLimit = searchWorkLimit, objectives?:readonly Objective[]): SearchResult {
+  if(objectives&&!validateObjectives(objectives,model.depth))return {status:'unknown',plans:[],work:0};
   const unknown = new Map(
     Object.keys(model.facts)
       .filter(fact => model.facts[fact] === 'unknown' || model.facts[fact] === 'withheld')
@@ -101,7 +106,25 @@ export function solve(model: Model, workLimit = searchWorkLimit): SearchResult {
   const producers = actionIndex(model, unknown);
   const hypotheses = new Map<bigint, Suffix[]>();
   const visited = new Set<string>();
-  const pending: Suffix[] = [{ stock: model.goal, required: 0n, cost: 0, steps: [] }];
+  let retained = 0;
+  let frontierWork = 0;
+  const record=(node:Suffix)=>{
+    if(!objectives){
+      keepBest(hypotheses,node.required,node);
+      return true;
+    }
+    const choices=hypotheses.get(node.required)??[];
+    frontierWork+=Math.max(1,choices.length)*objectives.length;
+    if(frontierWork>1_000_000||retained>=512)return false;
+    const size=choices.length;
+    const signature=combination(node.steps);
+    if(choices.some(choice=>combination(choice.steps)===signature))return true;
+    addNondominated(choices,node,choice=>choice.values);
+    retained+=choices.length-size;
+    hypotheses.set(node.required,choices);
+    return true;
+  };
+  const pending: Suffix[] = [{ stock: model.goal, required: 0n, cost: 0, steps: [],values:objectives?.map(()=>0)??[] }];
   const limit = Math.min(workLimit, searchWorkLimit);
   let work = 0;
   let complete = true;
@@ -113,10 +136,17 @@ export function solve(model: Model, workLimit = searchWorkLimit): SearchResult {
     work++;
     const node = pending.pop()!;
     if (node.stock.every((quantity, i) => quantity <= model.initial[i]!)) {
-      keepBest(hypotheses, node.required, node);
+      if(!record(node)){complete=false;break;}
       continue;
     }
     if (node.steps.length === model.depth) continue;
+    // 已可實行的前綴優於未完成後綴時，非負貢獻無法逆轉支配，且須覆蓋相同假設。
+    const existing=objectives?hypotheses.get(node.required):undefined;
+    if(existing&&objectives){
+      frontierWork+=existing.length*objectives.length;
+      if(frontierWork>1_000_000){complete=false;break;}
+      if(existing.some(choice=>dominates(choice.values,node.values)))continue;
+    }
     const key = JSON.stringify([combination(node.steps),String(node.required),node.stock]);
     if (visited.has(key)) continue;
     visited.add(key);
@@ -137,9 +167,10 @@ export function solve(model: Model, workLimit = searchWorkLimit): SearchResult {
         required: node.required | action.required,
         cost: node.cost + action.cost,
         steps: [action.id, ...node.steps],
+        values:objectives?addAction(objectives,node.values,action.id):[],
       };
       if (next.stock.every((quantity, i) => quantity <= model.initial[i]!)) {
-        keepBest(hypotheses, next.required, next);
+        if(!record(next)){complete=false;break search;}
       } else {
         pending.push(next);
       }
@@ -150,7 +181,9 @@ export function solve(model: Model, workLimit = searchWorkLimit): SearchResult {
     steps: node.steps,
     required: [...unknown].filter(([, bit]) => node.required & bit).map(([id]) => id),
     repairCost: node.cost,
+    ...(objectives?{objectives:node.values}:{}),
   }));
   const status = hypotheses.has(0n) ? 'feasible' : !complete ? 'unknown' : plans.length ? 'conditional' : 'bounded-infeasible';
-  return { status, plans, work, ...(!complete&&plans.length?{complete:false as const}:{}) };
+  return { status, plans, work, ...(!complete&&plans.length?{complete:false as const}:{}),
+    ...(objectives?{frontier:{complete,objectives:objectives.map(row=>row.name),lowerBounds:objectives.map(()=>0)}}:{}) };
 }

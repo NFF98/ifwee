@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
+import { authenticated, coordinates, runtimeRequest } from './local-verification';
 import { expect } from '@playwright/test';
 import { automated, pending, type Recipe } from './recipe';
-import { accept, action, activity, composition, cost, edit, jst, mix, noPlan, openRound, plan, quantities, resource, seats, setGoal, shareToggle, startRound, submitDraft, tomorrow, verifyRound } from './flows';
+import { accept, action, activity, composition, cost, edit, jst, mix, noPlan, openRound, plan, propose, quantities, resource, seats, setGoal, shareToggle, startRound, submitDraft, tomorrow, verifyRound } from './flows';
 import { alphaApi,alphaUrl,localAcceptance } from './accounts';
 import { button, card, isRuntime, list, observe, refresh, round, sendChat, snapshot, type Live, type User } from './session';
 
@@ -94,7 +96,26 @@ export const closure: Record<string, Recipe> = {
       expect(view.canFulfill).toBe(false);
     }
   }),
-  TC086: pending('BLOCKED', '需要隔離環境的成員權限與私密頻道稽核證據，涵蓋外部角色及合法成員投影。'),
+  TC086: localAcceptance?automated(async live=>{
+    const title='成員權限輪次';
+    await propose(live.a,title,seats(2));
+    await accept(live.b,title);
+    await openRound(live.a,title);
+    await openRound(live.b,title);
+    await resource(live.a,title,1);
+    await resource(live.b,title,1);
+    await plan(live.a,title);
+    const scope=await coordinates(live.a,title,live.group);
+    const outside=await runtimeRequest(live.c,{action:'cooperation_round_get',...scope});
+    expect(outside.status).toBe(403);
+    expect(await outside.json()).toEqual({ok:false,code:'FORBIDDEN',message:'FORBIDDEN'});
+    const group=await authenticated(live.c,'/rest/v1/groups');
+    expect((await group.json()).some((item:{id:string})=>item.id===scope.groupId)).toBe(false);
+    const stream='/_fixture/events?topic='+encodeURIComponent('group:'+scope.groupId)+'&after=0';
+    const received=await authenticated(live.b,stream);
+    expect((await received.json()).some((item:{event:string})=>item.event==='cooperation')).toBe(true);
+    expect(await (await authenticated(live.c,stream)).json()).toEqual([]);
+  },{members:2}):pending('BLOCKED', '需要隔離環境的成員權限與私密頻道稽核證據，涵蓋外部角色及合法成員投影。'),
   TC087: automated(async live => {
     const title = await resourcePlan(live);
     await commit(live, title);
@@ -185,7 +206,18 @@ export const closure: Record<string, Recipe> = {
     expect(quantities(view.plan!)).toEqual([3]);
     expect(await list(live.b)).toHaveLength(1);
   }),
-  TC090: pending('BLOCKED', '需要獨立的身份綁定及資料隔離稽核證據，核對伺服器從登入會話辨識本人。'),
+  TC090: localAcceptance?automated(async live=>{
+    const title=await startRound(live,seats(2));
+    await resource(live.b,title,2,0,'private');
+    const previous=await snapshot(live.b,title);
+    const view=await snapshot(live.a,title);
+    const spoofed=await runtimeRequest(live.a,{action:'cooperation_round_input',...(await coordinates(live.a,title,live.group)),
+     actor:live.actor(live.b),operationId:randomUUID(),expectedRevision:view.revision,privateRevision:0,
+     mode:'share',value:{kind:'resource',intent:'accept',amount:2,reserve:0}});
+    expect(spoofed.status).toBe(400);
+    expect(await snapshot(live.b,title)).toEqual(previous);
+    expect((await snapshot(live.a,title)).mine).toBeNull();
+  }):pending('BLOCKED', '需要獨立的身份綁定及資料隔離稽核證據，核對伺服器從登入會話辨識本人。'),
   TC091: automated(async live => {
     for (const user of live.users) await expect(user.page.getByText('即時已連線', { exact: true })).toBeVisible();
     const a = live.realtime(live.a, 'message');

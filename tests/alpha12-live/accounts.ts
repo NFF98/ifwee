@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
 export const localAcceptance=process.env.IFWEE_ALPHA13_LOCAL==='1';
-export const alphaUrl = localAcceptance?'http://127.0.0.1:4195/':'https://nff98.github.io/ifwee-alpha-preview/';
+export const alphaUrl = localAcceptance?`http://127.0.0.1:${process.env.IFWEE_ALPHA13_LOCAL_PORT??4195}/`:'https://nff98.github.io/ifwee-alpha-preview/';
 export const alphaApi = localAcceptance?'https://alpha-browser.test':'https://qrvevcevnadlbytapakx.supabase.co';
 export const proposalEntry=localAcceptance?'喬一下':'＋ 提議合作';
 export type Account = { alias: string; email: string; password: string };

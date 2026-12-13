@@ -7,7 +7,7 @@ export type Goal =
   | { kind: 'resource'; name: string; amount: number }
   | { kind: 'activity'; cost: number; min: number; max?: number; unequal?:boolean }
   | { kind: 'meeting'; start: string; end: string; duration: number }
-  | { kind: 'composition'; items: Item[]; tasks?: Task[] };
+  | { kind: 'composition'; items: Item[]; tasks?: Task[]; tradeoffs?:boolean };
 type Item = [label: string, amount: number, equivalentTo?: number | 'pickup'];
 type Task = [label: string, start: string, end: string, duration: number];
 type Receipt = { revision: number; replayed: boolean };
@@ -44,6 +44,7 @@ export async function setGoal(user: User, goal: Goal) {
     await page.getByLabel('最晚需結束').fill(goal.end);
     await page.getByLabel('需要多久（分鐘）').fill(String(goal.duration));
   } else {
+    if(goal.tradeoffs)await page.getByRole('checkbox',{name:'比較不同的可行分配'}).check();
     for (const [index, [label, count, alternative]] of goal.items.entries()) {
       await button(page, '加入資源').click();
       const field = page.getByRole('group', { name: `資源 ${index + 1}`, exact: true });

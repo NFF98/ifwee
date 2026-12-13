@@ -3,7 +3,8 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname,resolve,sep} from 'node:path';
 import {createIsolatedPostgres} from './alpha13-test-postgres.mjs';
-import {handleRuntimeRequest} from '../packages/social-function-runtime/server.ts';
+import {verifiedReservationOperator} from '../packages/cooperation-intelligence/reservation-operator.ts';
+import {createFixtureControls} from './alpha13-fixture-controls.mjs';
 
 const moduleUrl=process.env.IFWEE_ALPHA_TEST_PGLITE_MODULE;
 if(!moduleUrl?.startsWith('file:'))throw new Error('IFWEE_ALPHA_TEST_PGLITE_MODULE 必須指向本機 PostgreSQL 測試模組。');
@@ -23,7 +24,7 @@ await db.exec(`
 
 const knowledgeSpec={semanticVersion:'ifwee-promise-zh-Hant-1',maxQuestions:4,questionCost:2,openOptions:3,
  minRemainingMinutes:0,bundle:{semantic:{freePickupAliases:['可以免費接送']},
- function:{discoveryTargets:'resources-and-tasks'},interaction:{entry:'statement-first'}}};
+ function:{discoveryTargets:'resources-and-tasks'},interaction:{entry:'statement-first'},operator:{reservation:verifiedReservationOperator}}};
 const [{id:knowledgeId,content_hash:knowledgeHash}]=(await db.query(
  `insert into ifwee_private.cooperation_discovery_versions(id,goal_kind,version,spec,source_hash)
   values(gen_random_uuid(),'composition',9001,$1,$2) returning id,content_hash`,
@@ -33,7 +34,7 @@ await db.query('select ifwee_private.approve_cooperation_discovery($1,$2,$3,$4,$
 
 const sessions=new Map();
 const authTokens=new Map();
-const port=4195;
+const port=Number(process.env.IFWEE_ALPHA13_LOCAL_PORT??4195);
 const origin=`http://127.0.0.1:${port}`;
 const site=resolve('apps/web/dist-alpha13-acceptance');
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
@@ -89,12 +90,15 @@ async function json(req){
 const codes={FORBIDDEN:403,UNAUTHENTICATED:401,NOT_FOUND:404,REVISION_CONFLICT:409,OPERATION_CONFLICT:409,
  EXPIRED:410,INVALID_INPUT:400,INVITE_INVALID:400,OWNER_CANNOT_LEAVE:400,RATE_LIMITED:429};
 
+const {edge,controlRequest}=await createFixtureControls({db,sql,rpc,userFor,respond,json,uuid,accounts});
+
 async function dispatch(req,res){
  const url=new URL(req.url,origin);
  const {pathname}=url;
  if(req.headers.host!==`127.0.0.1:${port}`||url.origin!==origin)return respond(res,403,{});
  if(req.method==='OPTIONS')return res.writeHead(204,cors).end();
- if(pathname==='/_fixture/ready')return respond(res,200,{fixture:'alpha13-local'});
+ if(pathname==='/_fixture/ready')return respond(res,200,{fixture:'alpha13-local',instance:process.env.IFWEE_ALPHA13_INSTANCE});
+ if(pathname==='/_fixture/control')return controlRequest(req,res);
  if(pathname==='/auth/v1/token'&&req.method==='POST'){
   const input=await json(req);
   const account=url.searchParams.get('grant_type')==='refresh_token'?authTokens.get(input.refresh_token):
@@ -108,14 +112,8 @@ async function dispatch(req,res){
  const user=userFor(req);
  if(pathname==='/auth/v1/user')return user?respond(res,200,user):respond(res,401,{message:'UNAUTHENTICATED'});
  if(pathname==='/functions/v1/ifwee-runtime'&&req.method==='POST'){
-  const response=await handleRuntimeRequest(new Request(url,{method:'POST',
-   headers:{authorization:req.headers.authorization??''},body:JSON.stringify(await json(req))}),{
-   identify:async token=>sessions.get(token)?.id??null,
-   rpc:async(name,args)=>{
-    try{return await rpc('service_role',args.p_actor,name,args);}
-    catch(error){throw new Error(error.code==='42501'?'FORBIDDEN':error.code==='40001'?'REVISION_CONFLICT':error.message);}
-   },
-  });
+  const response=await edge(new Request(url,{method:'POST',
+   headers:{authorization:req.headers.authorization??''},body:JSON.stringify(await json(req))}));
   return respond(res,response.status,await response.json());
  }
  if(pathname==='/rest/v1/groups'||pathname.startsWith('/rest/v1/rpc/')||pathname==='/_fixture/events'){

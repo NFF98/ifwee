@@ -1,3 +1,5 @@
+import type {ReservationOperator} from './reservation-operator.ts';
+
 export const promiseSemanticVersion = 'ifwee-promise-zh-Hant-1' as const;
 
 type Span = readonly [start: number, end: number];
@@ -7,6 +9,7 @@ export type PromiseKnowledge = {
   semantic: { freePickupAliases: string[] };
   function: { discoveryTargets: 'resources' | 'resources-and-tasks' };
   interaction: { entry: 'statement-first' | 'fields-first' };
+  operator?: { reservation: ReservationOperator };
 };
 export type PromisePredicate =
   | ({ kind: 'receives-at-least' } & Quantity)

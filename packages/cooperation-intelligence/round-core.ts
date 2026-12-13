@@ -1,5 +1,6 @@
 import {discoverCompiledCooperation, validatedModel, type compileCooperationModel} from './domain.ts';
 import type {Plan} from './planner.ts';
+import {addAction,validateObjectives,type Objective} from './pareto.ts';
 
 export type ActivityCondition = {
  intent: 'accept' | 'decline' | 'conditional';
@@ -35,6 +36,8 @@ type MultiStepRound = {
  model: unknown;
  reviewed: unknown;
  memberLimit?:12|200;
+ objectives?:readonly Objective[];
+ workLimit?:number;
 };
 type MultiStepOutcome = ReturnType<typeof discoverCompiledCooperation> | {status: 'invalid-input'};
 type MeetingRound = Omit<MultiStepRound,'kind'|'model'|'reviewed'|'memberLimit'> & {
@@ -161,7 +164,7 @@ function solveActivity(round: ActivityRound): ActivityOutcome {
  return {status: 'bounded-infeasible', solution: null, complete: true, work};
 }
 
-function verifyMultiStep(input: ReturnType<typeof compileCooperationModel>, plan: Plan & {participants: string[]}): boolean {
+function verifyMultiStep(input: ReturnType<typeof compileCooperationModel>, plan: Plan & {participants: string[]},objectives?:readonly Objective[]): boolean {
  const {model, participants} = input;
  if (plan.steps.length > model.depth || new Set(plan.steps).size !== plan.steps.length) return false;
  const actions = new Map(model.actions.map(action => [action.id, action]));
@@ -169,6 +172,7 @@ function verifyMultiStep(input: ReturnType<typeof compileCooperationModel>, plan
  const required = new Set<string>();
  const people = new Set<string>();
  let repairCost = 0;
+ let values=objectives?.map(()=>0);
  for (const id of plan.steps) {
   const action = actions.get(id);
   if (!action || !amounts.every((amount, i) => amount >= Math.max(action.needs[i]!, action.spend[i]!))) return false;
@@ -179,9 +183,11 @@ function verifyMultiStep(input: ReturnType<typeof compileCooperationModel>, plan
   for (let i = 0; i < amounts.length; i++) amounts[i]! += action.produce[i]! - action.spend[i]!;
   for (const actor of participants.get(id) ?? []) people.add(actor);
   repairCost += action.repairCost;
+  if(values&&objectives)values=addAction(objectives,values,id);
  }
  return amounts.every((amount, i) => Number.isSafeInteger(amount) && amount >= model.goal[i]!)
   && repairCost === plan.repairCost
+  && (!values||(plan.objectives?.length===values.length&&values.every((value,i)=>value===plan.objectives![i])))
   && required.size === plan.required.length && plan.required.every(fact => required.has(fact))
   && people.size === plan.participants.length && plan.participants.every(actor => people.has(actor));
 }
@@ -215,7 +221,8 @@ export function solveRound(round: ActivityRound | MultiStepRound | MeetingRound 
  }
  const input = validatedModel(round.model, round.reviewed, round.memberLimit);
  if (!input) return {status: 'invalid-input'};
- const result = discoverCompiledCooperation(input);
- if (!result.plans.every(plan => verifyMultiStep(input, plan))) return {status: 'invalid-input'};
+ if(round.objectives&&!validateObjectives(round.objectives,input.model.depth))return {status:'invalid-input'};
+ const result = discoverCompiledCooperation(input,round.objectives,round.workLimit);
+ if (!result.plans.every(plan => verifyMultiStep(input, plan,round.objectives))) return {status: 'invalid-input'};
  return result;
 }

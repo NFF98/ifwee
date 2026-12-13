@@ -1,4 +1,7 @@
 
+import { CandidateDependencies } from '../cooperation-intelligence/capabilities.ts';
+import { isVerifiedReservationOperator } from '../cooperation-intelligence/reservation-operator.ts';
+import { applyCompositionAnswer, planCompositionInquiry, type CompositionQuestion } from './composition-inquiry.ts';
 import { optimizeDecision } from '../cooperation-intelligence/adaptive-policy.ts';
 import { promiseSemanticVersion, type PromiseKnowledge } from '../cooperation-intelligence/promise-semantics.ts';
 import { solveRound, type ActivityCondition } from '../cooperation-intelligence/round-core.ts';
@@ -52,6 +55,10 @@ export type RoundView = {
  members:Pick<Person,'id'|'name'>[];
  mine:StoredRound['mine'];
  plan:Plan|null;
+ alternatives?:{plan:Plan;canSelect:boolean}[];
+ frontierComplete?:boolean;
+ compositionQuestion?:CompositionQuestion;
+ inquiryAvailableAt?:number;
  confirmedCount:number;
  fulfilledCount:number;
  canSelect:boolean;
@@ -122,14 +129,30 @@ function availableDiscovery(round:StoredRound){
   round.now+policy.minRemainingMinutes*60000<round.deadline?policy:null;
 }
 
-async function preview(state:StoredRound,scope:{groupId:string;roundId:string}):Promise<{stage:Stage;plan:Plan|null;questionOwner?:string;partialAmount?:number}> {
+type RoundScope = {groupId:string;roundId:string};
+type Preview = {stage:Stage;plan:Plan|null;questionOwner?:string;partialAmount?:number;
+ alternatives?:Plan[];frontierComplete?:boolean;compositionQuestion?:CompositionQuestion;inquiryAvailableAt?:number};
+const roundDependencies = new Map<string,CandidateDependencies>();
+
+function compositionScope(state:StoredRound,scope:RoundScope){
+ const key=scope.groupId+'/'+scope.roundId;
+ let dependencies=roundDependencies.get(key);
+ if(!dependencies)dependencies=new CandidateDependencies();
+ else roundDependencies.delete(key);
+ roundDependencies.set(key,dependencies);
+ if(roundDependencies.size>32)roundDependencies.delete(roundDependencies.keys().next().value!);
+ const reservation=state.discoveryPolicy&&state.discoveryPolicy.bundle?.operator?.reservation;
+ return {...scope,revision:state.revision,now:state.now,deadline:state.deadline,dependencies,
+  ...(isVerifiedReservationOperator(reservation)?{reservationOperator:reservation}:{})};
+}
+
+async function preview(state:StoredRound,scope:RoundScope):Promise<Preview> {
  const terms={...scope,revision:state.revision,now:state.now,deadline:state.deadline};
  const answers=Object.entries(state.shared);
  const pending=answers.length<state.members.length;
  let assignments:Assignment[];
  let participants:string[];
  let scheduled:Plan['scheduled'];
- let steps:Plan['steps'];
  if(state.goal.kind==='activity'){
   const conditions=Object.fromEntries(answers.flatMap(([actor,input])=>input.kind==='activity'?[[actor,input]]:[]));
   const result=solveRound({kind:'activity',...terms,config:state.goal,members:state.members,conditions});
@@ -151,12 +174,31 @@ async function preview(state:StoredRound,scope:{groupId:string;roundId:string}):
   scheduled={start:result.start,end:result.end};
  }else if(state.goal.kind==='composition'){
   const inputs: [string,CompositionInput][]=answers.flatMap(([id,input])=>input.kind==='composition'?[[id,input]]:[]);
-  const result=solveComposition(state.goal,inputs,state.proposer,state.members.map(person=>person.id),terms);
-  if(result.status!=='feasible')return {stage:result.status==='invalid-input'?'unknown':
-   result.status==='conditional'||(result.status==='bounded-infeasible'&&pending)?'collecting':result.status,plan:null};
-  participants=result.plan.participants;
-  steps=result.plan.steps;
-  assignments=[];
+  const members=state.members.map(person=>person.id);
+  const candidateScope=compositionScope(state,scope);
+  const goal=state.goal;
+  const result=solveComposition(goal,inputs,state.proposer,members,candidateScope);
+  if(result.status!=='feasible'){
+   const policy=availableDiscovery(state);
+   if(policy&&result.status!=='invalid-input'&&inputs.some(([,input])=>input.inquiry)){
+    const decision=planCompositionInquiry(goal,inputs,state.proposer,members,{...candidateScope,dependencies:new CandidateDependencies()},policy,
+     state.inquiryAttempts??state.inquiryAnswers??0,new Set(state.deferredActors));
+    if(decision.kind==='ask')return {stage:'conditional',plan:null,questionOwner:decision.question.actor,compositionQuestion:decision.prompt};
+    if(decision.kind==='wait')return {stage:'conditional',plan:null,inquiryAvailableAt:decision.until};
+   }
+   return {stage:result.status==='invalid-input'?'unknown':
+    result.status==='conditional'||(result.status==='bounded-infeasible'&&pending)?'collecting':result.status,plan:null};
+  }
+  const materialize=async ({participants,steps}:CompositionPlan):Promise<Plan>=>({
+   digest:await digest([scope.groupId,scope.roundId,state.deadline,goal,2,participants,[],null,steps]),participants,assignments:[],steps,
+  });
+  const plan=await materialize(result.plan);
+  if(!goal.tradeoffs)return {stage:'feasible',plan};
+  const materialized=await Promise.all((result.alternatives??[]).slice(0,32).map(materialize));
+  const unique=new Map(materialized.filter(option=>option.digest!==plan.digest).map(option=>[option.digest,option]));
+  const alternatives=[...unique.values()].slice(0,12);
+  return {stage:'feasible',plan,alternatives,frontierComplete:result.frontierComplete===true&&
+   (result.alternatives?.length??0)===materialized.length&&unique.size===alternatives.length};
  }else{
   const settled=solveRound({kind:'resource',...terms,target:state.goal.amount,sources:answers.flatMap(([actor,input])=>
    input.kind==='resource'&&input.intent==='accept'?[{actor,capacity:input.amount-input.reserve}]:[])});
@@ -199,8 +241,8 @@ async function preview(state:StoredRound,scope:{groupId:string;roundId:string}):
      ...(amounts.get(inquiry.question.id)?.partial?{partialAmount:missing}:{})}:{})};
   }
  }
- const hash=await digest([scope.groupId,scope.roundId,state.deadline,state.goal,2,participants,assignments,scheduled??null,steps??null]);
- return {stage:'feasible',plan:{digest:hash,participants,assignments,...(scheduled?{scheduled}:{}),...(steps?{steps}:{})}};
+ const hash=await digest([scope.groupId,scope.roundId,state.deadline,state.goal,2,participants,assignments,scheduled??null,null]);
+ return {stage:'feasible',plan:{digest:hash,participants,assignments,...(scheduled?{scheduled}:{})}};
 }
 
 function openDiscovery(round:StoredRound,actor:string,stage:Stage,scope:{groupId:string;roundId:string}):RoundView['discovery']{
@@ -295,6 +337,13 @@ function openDiscovery(round:StoredRound,actor:string,stage:Stage,scope:{groupId
  if(remaining.length)return {kind:'composition',options:remaining};
 }
 
+// A structured answer must not promote or overwrite a newer private draft.
+function sameSharedComposition(round:StoredRound,actor:string):boolean {
+ const shared=round.shared[actor];
+ return shared?.kind==='composition'&&round.mine?.value.kind==='composition'&&
+  JSON.stringify(shared)===JSON.stringify(round.mine.value);
+}
+
 export async function handleCooperationRound(actor:string,body:Record<string,unknown>,rpc:RPC) {
  const scope={groupId:id(body.groupId),roundId:id(body.roundId)};
  const call=(action:string,args:Record<string,unknown>={})=>
@@ -303,11 +352,11 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
  if(body.action==='cooperation_round_get'){
   keys(body,base);
   const round=await call('load') as StoredRound;
-  const {plan,stage,questionOwner,partialAmount}=round.plan?{plan:round.plan,stage:round.status==='completed'?'completed':
+  const {plan,stage,questionOwner,partialAmount,alternatives,frontierComplete,compositionQuestion,inquiryAvailableAt}:Preview=round.plan?{plan:round.plan,stage:round.status==='completed'?'completed':
    round.disputed?'disputed':round.plan.participants.length===round.confirmed.length?'committed':'confirming',questionOwner:undefined,partialAmount:undefined} as const:await preview(round,scope);
   const involved=Boolean(plan?.participants.includes(actor));
   const ownShared=round.shared[actor];
-  const discovery=openDiscovery(round,actor,stage,scope);
+  const discovery=compositionQuestion||inquiryAvailableAt?undefined:openDiscovery(round,actor,stage,scope);
   const bundle=round.goal.kind==='composition'&&round.discoveryPolicy?round.discoveryPolicy.bundle:undefined;
   const finishingTime=Math.max(plan?.scheduled?.end??0,...(plan?.steps??[]).flatMap(step=>step.kind==='delegate'?[step.end]:[]));
   const view:RoundView={
@@ -323,6 +372,10 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
    myQuestion:questionOwner===actor&&ownShared?.kind==='resource'&&
     !(round.mine?.value.kind==='resource'&&round.mine.value.deferredRevision===round.revision)
     ? {amount:ownShared.amount,reserve:ownShared.reserve,...(partialAmount!==undefined?{partialAmount}:{})}:null,
+   ...(alternatives?{alternatives:alternatives.map(plan=>({plan,canSelect:actor===round.proposer||plan.participants.includes(actor)}))}:{}),
+   ...(frontierComplete!==undefined?{frontierComplete}:{}),
+   ...(compositionQuestion&&questionOwner===actor&&sameSharedComposition(round,actor)?{compositionQuestion}:{}),
+   ...(inquiryAvailableAt!==undefined?{inquiryAvailableAt}:{}),
    ...(discovery?{discovery}:{}),
    ...(bundle?{promiseKnowledge:{semantic:bundle.semantic,interaction:bundle.interaction}}:{}),
    ...(round.knowledgeVersion?{knowledgeVersion:round.knowledgeVersion}:{}),
@@ -342,6 +395,13 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   const published=round.shared[actor];
   const request={operationId,expectedRevision,privateRevision,inquiry:answered?'answer':'defer',...(answered?{answer:body.answer}:{})};
   if(round.revision!==expectedRevision||round.mine?.privateRevision!==privateRevision)return call('replayinquiry',request);
+  if(own?.kind==='composition'&&published?.kind==='composition'&&published.inquiry&&!round.plan&&sameSharedComposition(round,actor)){
+   const {questionOwner,compositionQuestion}=await preview(round,scope);
+   if(questionOwner!==actor||!compositionQuestion)throw new Error('FORBIDDEN');
+   if(!answered)return call('input',{...request,mode:'private',value:own});
+   if((typeof answer!=='number'&&typeof answer!=='boolean')||!compositionQuestion.answers.includes(answer))return invalid();
+   return call('input',{...request,mode:'share',value:applyCompositionAnswer(published,answer)});
+  }
   if(own?.kind!=='resource'||published?.kind!=='resource'||published.intent!=='conditional'||!published.allowQuestion||round.plan)
    throw new Error('FORBIDDEN');
   const {questionOwner,partialAmount}=await preview(round,scope);
@@ -374,8 +434,9 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   case 'cooperation_round_select': {
    const round=await call('load') as StoredRound;
    if(round.revision!==expectedRevision)return call('select',command);
-   const {plan}=await preview(round,scope);
-   if(!plan||plan.digest!==body.digest)throw new Error('REVISION_CONFLICT');
+   const current=await preview(round,scope);
+   const plan=[current.plan,...current.alternatives??[]].find(plan=>plan?.digest===body.digest);
+   if(!plan)throw new Error('REVISION_CONFLICT');
    return call('select',{...command,plan});
   }
   case 'cooperation_round_confirm': return call('confirm',command);

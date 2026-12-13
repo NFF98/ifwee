@@ -1,5 +1,6 @@
 import {validatedModel} from './domain.ts';
 import type {CooperationSnapshot} from './privacy.ts';
+import {isVerifiedReservationOperator,reservationStarts,type ReservationOperator} from './reservation-operator.ts';
 
 type Primitive = 'transfer' | 'convert' | 'reserve';
 type CapabilityContract = {
@@ -52,6 +53,7 @@ export type CandidateRequest = {
  reservations: readonly ReservationNeed[];
  recipes: readonly ReviewRecipe[];
  depth:number;
+ reservationOperator?:ReservationOperator;
  canSubstitute?:(supply:ResourceSupply)=>boolean;
  acceptsSubstitute?:(need:ResourceNeed)=>boolean;
  canTransfer?:(supply:ResourceSupply,need:ResourceNeed)=>boolean;
@@ -82,15 +84,40 @@ function contains(windows: readonly Window[],start: number,end: number) {
  return windows.some(([from,to])=>from<=start && end<=to);
 }
 
-export function buildCooperationCandidates(request: CandidateRequest): CandidateResult {
+type DraftOffer={offer:Omit<Offer,'id'>&Record<string,unknown>;tags:CapabilityId[]};
+type Bucket={signature:string;entries:DraftOffer[];work:number};
+export class CandidateDependencies {
+ private buckets=new Map<string,Bucket>();
+ reused=0;
+ rebuilt=0;
+
+ get(key:string,signature:string,compile:()=>Bucket):Bucket {
+  const prior=this.buckets.get(key);
+  if(prior?.signature===signature){
+   this.buckets.delete(key);
+   this.buckets.set(key,prior);
+   this.reused++;
+   return prior;
+  }
+  const next=compile();
+  this.buckets.delete(key);
+  if(this.buckets.size>=256)this.buckets.delete(this.buckets.keys().next().value!);
+  this.buckets.set(key,next);
+  this.rebuilt++;
+  return next;
+ }
+}
+
+export function buildCooperationCandidates(request: CandidateRequest,dependencies?:CandidateDependencies): CandidateResult {
  let work=0;
  const spend=()=>{if(++work>maxCandidateWork)throw exhausted;};
  try{
   const {members,supplies,needs,reservations,availability,depth}=request;
   if(members.length>200||supplies.length+needs.length+reservations.length>64||availability.length>16||
      request.recipes.length>32||depth>12)return {status:'unknown',work};
+  if(request.reservationOperator&&!isVerifiedReservationOperator(request.reservationOperator))throw invalid;
   if(members.length<2||new Set(members).size!==members.length||!checkedWhole(depth,1,12))throw invalid;
-  const roster=new Set(members);
+  const roster=new Map([...members].sort().map((member,i)=>[member,i]));
   const accounts: Account[]=[];
   const goal: Quantity[]=[];
   const facts: Model['facts'][number][]=[];
@@ -103,6 +130,22 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
    offers.push({...offer,id} as Offer);
    candidates[id]=capabilities;
   };
+  function bucket(key:string,inputs:unknown,assemble:(emit:(offer:DraftOffer['offer'],tags:CapabilityId[])=>void)=>void){
+   if(!dependencies){assemble(emitted);return;}
+   const before=work;
+   const signature=JSON.stringify(inputs);
+   const result=dependencies.get(key,signature,()=>{
+    const entries:DraftOffer[]=[];
+    assemble((offer,tags)=>{
+     if(offers.length+entries.length>=maxCandidates)throw exhausted;
+     entries.push({offer,tags});
+    });
+    return {signature,entries,work:work-before};
+   });
+   work=before+result.work;
+   if(work>maxCandidateWork)throw exhausted;
+   for(const {offer,tags} of result.entries)emitted(offer,tags);
+  }
   for(const row of supplies){
    if(row.type==='reservation'||!roster.has(row.owner)||!checkedWhole(row.amount,1,1_000_000_000)||
       !checkedWhole(row.reserve,0,row.amount)||!checkedWhole(row.repairCost,0,1_000_000_000))throw invalid;
@@ -117,15 +160,36 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
    goal.push({id:row.id,amount:row.amount});
   }
   const eligible=supplies.filter(s=>s.willingness!=='no' && s.amount>s.reserve);
-  for(const need of needs){
-   const sources=eligible.filter(s=>sameResource(s,need)&&request.canTransfer?.(s,need)!==false);
+  const match=needs.map(need=>({need,sources:eligible.filter(s=>sameResource(s,need)&&request.canTransfer?.(s,need)!==false)}));
+  const neighbors=new Map<string,Set<string>>();
+  for(const {need,sources} of match)for(const supply of sources){
+   if(supply.owner===need.owner||(!supply.divisible&&(supply.reserve>0||supply.amount>need.amount)))continue;
+   const next=neighbors.get(supply.owner)??new Set<string>();
+   next.add(need.owner);
+   neighbors.set(supply.owner,next);
+  }
+  const reachable=new Map<string,Set<string>>();
+  for(const [actor,next] of neighbors){
+   const seen=new Set<string>();
+   const pending=[...next];
+   while(pending.length){
+    const recipient=pending.pop()!;
+    if(seen.has(recipient))continue;
+    seen.add(recipient);
+    pending.push(...neighbors.get(recipient)??[]);
+   }
+   reachable.set(actor,seen);
+  }
+  for(const {need,sources} of match){
    const canSubstitute=request.recipes.some(recipe=>recipe.outputs.some(output=>sameResource(output,need)));
    const available=sources.reduce((total,supply)=>total+supply.amount-supply.reserve,0);
+   const reciprocalActors=new Set(sources.filter(supply=>need.owner!==supply.owner&&
+    reachable.get(need.owner)?.has(supply.owner)).map(supply=>supply.owner));
+   bucket('transfer:'+need.id,[need,sources,canSubstitute,[...reciprocalActors]],emit=>{
    for(const supply of sources){
     spend();
     const free=supply.amount-supply.reserve;
-    const reciprocal=need.owner!==supply.owner && eligible.some(s=>s.owner===need.owner)
-     && needs.some(n=>n.owner===supply.owner);
+    const reciprocal=reciprocalActors.has(supply.owner);
     const tags: CapabilityId[]=['SHARE'];
     if(reciprocal)tags.push('SWAP');
     if(supply.divisible)tags.push('SPLIT');
@@ -136,10 +200,11 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
     const min=canSubstitute?1:Math.max(1,need.amount-(available-free));
     for(let amount=supply.divisible?min:supply.amount;amount<=max;amount++){
      spend();
-     emitted({kind:'transfer',legs:[{from:supply.id,to:need.id,amount}],needs:supply.prerequisiteTask?[{id:supply.prerequisiteTask,amount:1}]:[],
+     emit({kind:'transfer',legs:[{from:supply.id,to:need.id,amount}],needs:supply.prerequisiteTask?[{id:supply.prerequisiteTask,amount:1}]:[],
       requires:supply.willingness==='unknown'?['supply-'+supply.id]:[],repairCost:supply.repairCost},tags);
     }
    }
+   });
   }
   const reviewed=request.recipes.map(recipe=>({
    id:recipe.id,
@@ -149,22 +214,26 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
   for(const recipe of request.recipes){
    if(recipe.inputs.length!==1||recipe.outputs.length!==1)throw invalid;
    const before=recipe.inputs[0]!,after=recipe.outputs[0]!;
-   for(const supply of eligible){
-    if(!sameResource(before,supply)||before.amount>supply.amount-supply.reserve||request.canSubstitute?.(supply)===false)continue;
-    for(const need of needs){
+   const sources=eligible.filter(supply=>sameResource(before,supply)&&before.amount<=supply.amount-supply.reserve&&
+    request.canSubstitute?.(supply)!==false);
+   const targets=needs.map(need=>({need,allowed:sameResource(after,need)&&after.amount<=need.amount&&request.acceptsSubstitute?.(need)!==false}));
+   bucket('convert:'+recipe.id,[recipe,sources,targets],emit=>{
+   for(const supply of sources){
+    for(const {need,allowed} of targets){
      spend();
-     if(!sameResource(after,need)||after.amount>need.amount||request.acceptsSubstitute?.(need)===false)continue;
+     if(!allowed)continue;
      const copies=Math.min(Math.floor((supply.amount-supply.reserve)/before.amount),Math.floor(need.amount/after.amount));
      for(let copy=0;copy<copies;copy++){
       spend();
-      emitted({kind:'convert',recipe:recipe.id,inputs:[supply.id],outputs:[need.id],needs:supply.prerequisiteTask?[{id:supply.prerequisiteTask,amount:1}]:[],
+      emit({kind:'convert',recipe:recipe.id,inputs:[supply.id],outputs:[need.id],needs:supply.prerequisiteTask?[{id:supply.prerequisiteTask,amount:1}]:[],
        requires:supply.willingness==='unknown'?['supply-'+supply.id]:[],repairCost:supply.repairCost},['SUBSTITUTE']);
      }
     }
    }
+   });
   }
 
-  const calendars=new Map(availability.map((entry,i)=>[entry.owner,{...entry,asset:'calendar-'+(i+1)}]));
+  const calendars=new Map(availability.map(entry=>[entry.owner,{...entry,asset:'calendar-'+roster.get(entry.owner)}]));
   if(calendars.size!==availability.length)throw invalid;
   for(const entry of calendars.values()){
    if(!roster.has(entry.owner)||entry.windows.length>12)throw invalid;
@@ -186,18 +255,27 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
     if(variants[0]!.length!==people.size)continue;
     if(people.size>8)throw exhausted;
    }
-   for(const variant of variants){
-    for(let start=from;start+need.duration<=to;start++){
-     spend();
-     const end=start+need.duration;
-     if(!variant.every(entry=>contains(entry.windows,start,end)))continue;
-     emitted({kind:'reserve',result:need.id,slots:variant.map(entry=>({asset:entry.asset,start,end})),needs:[],
-      requires:variant.filter(entry=>entry.willingness==='unknown').map(entry=>'available-'+entry.asset),repairCost:0},
-      [need.kind==='meeting'?'RESCHEDULE':'DELEGATE']);
+   bucket('reserve:'+need.id,[need,variants,request.reservationOperator],emit=>{
+    for(const variant of variants){
+     const operator=request.reservationOperator;
+     function* legacyStarts(){
+      for(let start=from;start+need.duration<=to;start++){
+       spend();
+       if(variant.every(entry=>contains(entry.windows,start,start+need.duration)))yield start;
+      }
+     }
+     const starts=operator?reservationStarts(operator,need.window,need.duration,variant.map(entry=>entry.windows)):legacyStarts();
+     for(const start of starts){
+      if(operator)spend();
+      const end=start+need.duration;
+      emit({kind:'reserve',result:need.id,slots:variant.map(entry=>({asset:entry.asset,start,end})),needs:[],
+       requires:variant.filter(entry=>entry.willingness==='unknown').map(entry=>'available-'+entry.asset),repairCost:0},
+       [need.kind==='meeting'?'RESCHEDULE':'DELEGATE']);
+     }
     }
-   }
+   });
   }
-  if(facts.length>12)throw exhausted;
+  if(facts.length>64)throw exhausted;
   const model={version:'1' as const,depth,goal,accounts,assets,facts,offers};
   if(!validatedModel({...model,members},reviewed,200))return {status:'invalid-input',work};
   return {status:'ready',model,candidates,reviewed,work};

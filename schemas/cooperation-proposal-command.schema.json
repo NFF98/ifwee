@@ -85,6 +85,7 @@
           "required": ["kind", "items", "tasks"],
           "properties": {
             "kind": {"const": "composition"},
+            "tradeoffs": {"const": true},
             "items": {
               "type": "array", "maxItems": 6,
               "items": {

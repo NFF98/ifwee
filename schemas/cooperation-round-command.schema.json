@@ -115,11 +115,28 @@
             "supplies": {"type": "array", "maxItems": 6, "items": {"$ref": "#/$defs/supply"}},
             "needs": {"type": "array", "maxItems": 6, "items": {"$ref": "#/$defs/need"}},
             "time": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/availability"}]},
-            "condition": {"$ref": "#/$defs/promiseCondition"}
+            "condition": {"$ref": "#/$defs/promiseCondition"},
+            "inquiry": {"$ref": "#/$defs/compositionInquiry"}
           },
           "additionalProperties": false
         }
       ]
+    },
+    "compositionInquiry": {
+      "type": "object", "required": ["kind"], "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["resource", "task"]},
+        "item": {"$ref": "#/$defs/itemIndex"},
+        "count": {"$ref": "#/$defs/quantity", "minimum": 1},
+        "task": {"type": "integer", "minimum": 0, "maximum": 3},
+        "start": {"$ref": "#/$defs/minutes"},
+        "end": {"$ref": "#/$defs/minutes"},
+        "notBefore": {"type": "integer", "minimum": 1, "maximum": 8640000000000000},
+        "notAfter": {"type": "integer", "minimum": 1, "maximum": 8640000000000000}
+      },
+      "if": {"properties": {"kind": {"const": "resource"}}},
+      "then": {"required": ["item", "count"], "not": {"anyOf": [{"required": ["task"]}, {"required": ["start"]}, {"required": ["end"]}]}},
+      "else": {"required": ["task", "start", "end"], "not": {"anyOf": [{"required": ["item"]}, {"required": ["count"]}]}}
     },
     "promiseCondition": {
       "type": "object", "required": ["version", "alternatives"], "additionalProperties": false,

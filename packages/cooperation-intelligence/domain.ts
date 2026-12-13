@@ -2,6 +2,7 @@ import { searchWorkLimit, solve } from './planner.ts';
 import type { Action, FactValue, Model, Plan } from './planner.ts';
 import { selectQuestion } from './questions.ts';
 import {minimalConflict,minimalRepairs} from './gap.ts';
+import type {Objective} from './pareto.ts';
 
 type Entry = Record<string, unknown>;
 type Quantity = { id: string; amount: number };
@@ -271,9 +272,9 @@ export function discoverCooperation(raw: unknown, reviewed: unknown) {
   return discoverCompiledCooperation(input);
 }
 
-export function discoverCompiledCooperation(input: ReturnType<typeof compileCooperationModel>) {
+export function discoverCompiledCooperation(input: ReturnType<typeof compileCooperationModel>,objectives?:readonly Objective[],workLimit?:number) {
   const { model, facts, participants } = input;
-  const result = solve(model);
+  const result = solve(model,workLimit,objectives);
   const baseline = model.actions.some(action => action.repairCost > 0)
     ? solve({ ...model, actions: model.actions.filter(action => action.repairCost === 0) })
     : result;

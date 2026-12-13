@@ -1,6 +1,6 @@
 import type {WebSocketRoute} from '@playwright/test';
 
-const endpoint='http://127.0.0.1:4195/_fixture/events';
+const endpoint=`http://127.0.0.1:${process.env.IFWEE_ALPHA13_LOCAL_PORT??4195}/_fixture/events`;
 
 export function bridgeLocalRealtime(socket:WebSocketRoute,onEvent:(event:string)=>void){
  let timer:NodeJS.Timeout|undefined;

@@ -5,6 +5,7 @@ export type AdaptiveQuestion = Inquiry & {
  duration?: number;
 };
 export type ReachableOutcome = {
+ validThrough?:number;
  requirements: readonly {question: string; accepts: readonly string[]}[];
  // 業務明示的偏好序位。0 為最佳；等價方案使用同一序位。
  rank: number;
@@ -57,7 +58,8 @@ export function optimizeDecision(input:Input):DecisionIntent {
  function evaluate(outcomes:readonly ReachableOutcome[], asked:ReadonlySet<string>, time:number,left:number,budget:number,collected:number):Bound {
   // 已知可行的序位與仍可能達到的最佳序位構成可核對的 regret 上界。
   const possible=outcomes.reduce((best,outcome)=>Math.min(best,outcome.rank),lastRank);
-  const certain=outcomes.reduce((best,outcome)=>outcome.requirements.length?best:Math.min(best,outcome.rank),lastRank);
+  const certain=outcomes.reduce((best,outcome)=>outcome.requirements.length||time>(outcome.validThrough??deadline)?
+   best:Math.min(best,outcome.rank),lastRank);
   const potential=capacity?collected+questions.reduce((sum,q)=>sum+(asked.has(q.id)?0:maximum.get(q.id)!),0):0;
   const regret=capacity?Number(collected<capacity.target&&potential>=capacity.target):certain-possible;
   const stopScore={regret,cost:0};
@@ -133,6 +135,7 @@ export function optimizeDecision(input:Input):DecisionIntent {
     const amount=capacity.amounts.get(q.id)?.[answer];
     return Number.isSafeInteger(amount)&&amount!>=0&&amount!<=1_000_000;
    }))))&&input.outcomes.every(o=>Number.isSafeInteger(o.rank)&&o.rank>=0&&o.rank<Number.MAX_SAFE_INTEGER&&
+   (o.validThrough===undefined||Number.isSafeInteger(o.validThrough))&&
    new Set(o.requirements.map(r=>r.question)).size===o.requirements.length&&
    o.requirements.every(r=>r.accepts.length>0&&r.accepts.every(a=>questionById.get(r.question)?.answers.includes(a))));
  const bound=valid?evaluate(input.outcomes,new Set(),now,Math.min(questions.length,turns),costLimit,0):

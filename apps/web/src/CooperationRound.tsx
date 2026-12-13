@@ -76,15 +76,25 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
   void send({action:'input',body:{expectedRevision:view.revision,operationId:crypto.randomUUID(),
    privateRevision:view.mine?.privateRevision??0,mode,...(value?{value}:{})}});
  }
- function planAction(action:string){
-  if(!view?.plan)return;
-  void send({action,body:{expectedRevision:view.revision,operationId:crypto.randomUUID(),digest:view.plan.digest}});
+ function planAction(action:string,digest=view?.plan?.digest){
+  if(!view||!digest)return;
+  void send({action,body:{expectedRevision:view.revision,operationId:crypto.randomUUID(),digest}});
+ }
+ function inquiryAnswer(answer?:boolean|number){
+  if(!view)return;
+  void send({action:answer===undefined?'defer':'answer',body:{operationId:crypto.randomUUID(),expectedRevision:view.revision,
+   privateRevision:view.mine?.privateRevision??0,...(answer!==undefined?{answer}:{})}});
  }
  const disabled=busy||!online||Boolean(pending)||Boolean(readError);
  if(!view)return <p className="small" role="status">{readError||(!online?'連線後可查看合作。':'正在讀取合作…')}</p>;
  const finished=view.stage==='completed';
  const committed=view.stage==='committed'||view.stage==='disputed';
  const people=new Map(view.members.map(({id,name})=>[id,name==='IFWEE 使用者'?'成員 '+id.slice(0,6):name]));
+ const question=view.compositionQuestion;
+ const goal=view.goal;
+ const offer=question?.offer;
+ const offerLabel=goal.kind==='composition'&&offer?
+  (offer.kind==='resource'?goal.items[offer.item]?.label:goal.tasks[offer.task]?.label):undefined;
  return <section aria-label="合作詳情">
   <p role="status">{stageText[view.stage]}</p>
   <p>{view.goal.kind==='resource'?`共同需要 ${view.goal.amount} 份「${view.goal.name}」`:
@@ -128,17 +138,32 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
    onOther={()=>{setSuggestion(undefined);setEditing(true);}}
    onAnswer={answer=>void send({action:'answer',body:{answer,operationId:crypto.randomUUID(),
     expectedRevision:view.revision,privateRevision:view.mine?.privateRevision??0}})}/>}
+  {!editing&&question&&offerLabel&&<section aria-label="合作條件詢問">
+   <h4>{offer?.kind==='task'?`你能在已分享的時段處理「${offerLabel}」嗎？`:`你能提供多少份「${offerLabel}」？`}</h4>
+   {question.answers.map(answer=><button key={String(answer)} type="button" disabled={disabled} onClick={()=>inquiryAnswer(answer)}>
+    {answer===false?'這次無法協助':answer===true?'我可以處理':`我可以提供 ${answer} 份`}
+   </button>)}
+   <button type="button" className="text-button" disabled={disabled} onClick={()=>inquiryAnswer()}>稍後再決定</button>
+  </section>}
+  {view.inquiryAvailableAt!==undefined&&<p className="small">下一次可詢問時間為 {new Date(view.inquiryAvailableAt).toLocaleString('zh-TW')}。</p>}
   {view.plan&&<div>
    <h4>{view.stage==='feasible'?'可行方案':'已選方案'}</h4>
    {view.plan.scheduled&&<p>{new Date(view.plan.scheduled.start*60000).toLocaleString('zh-TW')} ～ {new Date(view.plan.scheduled.end*60000).toLocaleTimeString('zh-TW')}</p>}
-   {view.plan.steps&&<ul>{view.plan.steps.map((step,i)=><li key={i}>{step.kind==='delegate'
-    ?`${people.get(step.actor)}處理「${step.task}」，${new Date(step.start*60000).toLocaleString('zh-TW')} 開始`
-    :`${people.get(step.from)}提供 ${step.amount} 份「${step.item}」給 ${people.get(step.to)}${step.afterTask?`（完成「${step.afterTask}」後）`:''}${step.kind==='substitute'?`，用來替代「${step.replacementFor}」`:''}`}</li>)}</ul>}
+   <CompositionSteps steps={view.plan.steps} people={people}/>
    {view.plan.assignments.length>0&&<ul>{view.plan.assignments.map(({actor,amount})=><li key={actor}>
     {people.get(actor)??'成員'} · {view.goal.kind==='resource'?`提供 ${amount} 份`:`分攤 ${amount}`}
    </li>)}</ul>}
    {view.stage!=='feasible'&&<p className="small">已確認 {view.confirmedCount}／{view.plan.participants.length} 人 · 履行回報 {view.fulfilledCount}／{view.plan.participants.length} 人</p>}
    {view.canSelect&&<button type="button" disabled={disabled} onClick={()=>planAction('select')}>選擇此方案</button>}
+   {Boolean(view.alternatives?.length)&&<section aria-label="其他可行分配">
+    <h4>其他可行分配</h4>
+    {view.alternatives?.map(({plan,canSelect},index)=><article key={plan.digest}>
+     <h5>分配 {index+2}</h5>
+     <CompositionSteps steps={plan.steps} people={people}/>
+     {canSelect&&<button type="button" disabled={disabled} onClick={()=>planAction('select',plan.digest)}>選擇分配 {index+2}</button>}
+    </article>)}
+   </section>}
+   {view.frontierComplete===false&&<p className="small">目前列出已找到的可行分配，可能還有其他選項。</p>}
    {view.canConfirm&&<>
     <button type="button" disabled={disabled} onClick={()=>planAction('confirm')}>本人確認此方案</button>
     <button type="button" className="text-button" disabled={disabled} onClick={()=>planAction('refuse')}>拒絕此方案</button>
@@ -155,6 +180,13 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
    {view.reward==='recorded'&&<p role="status">已記錄你的打賞意願，沒有扣款。</p>}
   </div>}
  </section>;
+}
+
+function CompositionSteps({steps,people}:{steps:NonNullable<RoundView['plan']>['steps'];people:Map<string,string>}){
+ if(!steps)return null;
+ return <ul>{steps.map((step,i)=><li key={i}>{step.kind==='delegate'
+  ?`${people.get(step.actor)}處理「${step.task}」，${new Date(step.start*60000).toLocaleString('zh-TW')} 開始`
+  :`${people.get(step.from)}提供 ${step.amount} 份「${step.item}」給 ${people.get(step.to)}${step.afterTask?`（完成「${step.afterTask}」後）`:''}${step.kind==='substitute'?`，用來替代「${step.replacementFor}」`:''}`}</li>)}</ul>;
 }
 
 function Question({disabled,onLater,onAnswer,onOther,partialAmount}:{

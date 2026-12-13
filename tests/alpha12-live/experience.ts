@@ -1,7 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import {localAcceptance,proposalEntry} from './accounts';
+import {control,coordinates,registryCases} from './local-verification';
 import { automated, pending, type Recipe } from './recipe';
-import { action, accept, activity, composition, cost, draft, edit, mix, noPlan, openRound, pickup, plan, propose, quantities, resource, seats, setGoal, shareToggle, startRound, statement, submitDraft, submitInput, tomorrow, verifyRound, type Goal } from './flows';
+import { action, accept, activity, composition, cost, draft, edit, jst, mix, noPlan, openRound, pickup, plan, propose, quantities, resource, seats, setGoal, shareToggle, startRound, statement, submitDraft, submitInput, tomorrow, verifyRound, type Goal } from './flows';
 import { button, card, list, observe, refresh, round, sendChat, snapshot, type Live, type User } from './session';
 
 const suggestion = (user: User) => button(user.page, '預覽合作提議');
@@ -286,7 +287,18 @@ export const experience: Record<string, Recipe> = {
     await scope.getByLabel(/最晚何時可以問我/).fill(tomorrow('11:00'));
     await submitInput(live.b, title);
     expect((await noPlan(live.b, title)).myQuestion).toBeNull();
-  }, { pending: 'BLOCKED', reason: '完成未授權與窗前檢查後，仍需依伺服器真實時間核對明日 10–11 點窗內與窗後。' }),
+    if(localAcceptance){
+     const {roundId}=await coordinates(live.b,title,live.group);
+     try{
+      await control('clock',{roundId,now:jst('10:30')*60_000});
+      expect((await snapshot(live.b,title)).myQuestion).toMatchObject({amount:2});
+      await expect(question(live.b,title)).toBeVisible();
+      await control('clock',{roundId,now:jst('11:00')*60_000});
+      expect((await snapshot(live.b,title)).myQuestion).toBeNull();
+      await expect(question(live.b,title)).toBeHidden();
+     }finally{await control('clock',{roundId,now:Date.now()});}
+    }
+  }, localAcceptance?{}:{ pending: 'BLOCKED', reason: '完成未授權與窗前檢查後，仍需依伺服器真實時間核對明日 10–11 點窗內與窗後。' }),
   TC027: automated(async live => {
     const title = await startRound(live, seats(3));
     await resource(live.a, title, 1);
@@ -473,10 +485,10 @@ export const experience: Record<string, Recipe> = {
     await expect(live.a.page.getByText('需求已送達，等待人工處理，尚未發布。')).toBeVisible();
     await expect(live.a.page.getByText('等待人工 AI 批次', { exact: true })).toBeVisible();
   }),
-  TC043: pending('BLOCKED', '需要經核准的隔離待審候選與 Registry 唯讀證據，才能核對拒絕及既有合作無變更。'),
-  TC044: pending('BLOCKED', '需要隔離待審候選與已配置審批角色的測試界面。'),
-  TC045: pending('BLOCKED', '需要具有明示審批權的隔離角色、合法測試候選與 Registry 雜湊查核途徑。'),
-  TC046: pending('BLOCKED', '需要隔離 v1、v2 已批准版本及既有輪次，並能查驗版本引用與舊承諾。'),
+  TC043: localAcceptance?automated(registryCases.unapproved):pending('BLOCKED', '需要經核准的隔離待審候選與 Registry 唯讀證據，才能核對拒絕及既有合作無變更。'),
+  TC044: localAcceptance?automated(registryCases.ordinary):pending('BLOCKED', '需要隔離待審候選與已配置審批角色的測試界面。'),
+  TC045: localAcceptance?automated(registryCases.hashes):pending('BLOCKED', '需要具有明示審批權的隔離角色、合法測試候選與 Registry 雜湊查核途徑。'),
+  TC046: localAcceptance?automated(registryCases.versions):pending('BLOCKED', '需要隔離 v1、v2 已批准版本及既有輪次，並能查驗版本引用與舊承諾。'),
   TC047: automated(async live => {
     const title = await startRound(live, pickup);
     await pair(live, '這是驗收聊天', '收到');
@@ -485,8 +497,9 @@ export const experience: Record<string, Recipe> = {
     await submitInput(live.b, title);
     await composition(live.a, title, { supplies: { 免費接送: 1 } });
     expect((await plan(live.b, title)).steps).toEqual(expect.arrayContaining([expect.objectContaining({ item: '免費接送', amount: 1 })]));
-  }, { pending: 'BLOCKED', reason: '瀏覽器限制外部網路，仍需獨立的 Alpha 服務端出站依賴證據。' }),
-  TC048: pending('BLOCKED', '需要隔離批次候選驗證流程及唯讀 Registry；這輪的產品群組無候選驗證權限。'),
-  TC049: pending('BLOCKED', '需要可撤銷的隔離 v1、舊輪次、核准撤銷權及版本策略查核。'),
+    if(localAcceptance)expect(await control('outbound')).toEqual({outsideRequests:0});
+  }, localAcceptance?{}:{ pending: 'BLOCKED', reason: '瀏覽器限制外部網路，仍需獨立的 Alpha 服務端出站依賴證據。' }),
+  TC048: localAcceptance?automated(registryCases.malformed):pending('BLOCKED', '需要隔離批次候選驗證流程及唯讀 Registry；這輪的產品群組無候選驗證權限。'),
+  TC049: localAcceptance?automated(registryCases.revocation):pending('BLOCKED', '需要可撤銷的隔離 v1、舊輪次、核准撤銷權及版本策略查核。'),
   TC050: pending('BLOCKED', '需要隔離工廠生成與驗證環境，再由人員核對四種需求都有被表達或明示不支援。'),
 };
