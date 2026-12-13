@@ -30,7 +30,7 @@ try {
         # Existing authenticated CLI; never echo the API key or commit it.
         $raw=& supabase projects api-keys --project-ref qrvevcevnadlbytapakx -o json 2>$null | Out-String
         if($LASTEXITCODE -ne 0){throw 'Alpha Admin key lookup failed. Existing CLI authorization is required.'}
-        $keys=$raw | ConvertFrom-Json
+        try { $keys=$raw | ConvertFrom-Json -ErrorAction Stop } catch { $raw=$null; throw 'Admin key lookup returned unsupported JSON; no key printed.' }
         $entry=@($keys | Where-Object { $_.name -eq 'service_role' }) | Select-Object -First 1
         if(!$entry){throw 'No legacy service_role key returned; provisioning stopped without mutation.'}
         $secret=$entry.api_key
@@ -86,7 +86,7 @@ try {
     if($Full -and $smokeOK -and $originalOK){
         $env:IFWEE_FULL_TRIALS='30';$env:IFWEE_FULL_CAPACITY_ONLY='1'
         $env:IFWEE_ALPHA12_RUN_ID=$runId+'-30'
-        & node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-full.config.ts
+        & node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-full.config.ts --max-failures=1
         $fullExit=$LASTEXITCODE
         $f=Join-Path (Get-Location) "test-results/alpha13-live-runs/$env:IFWEE_ALPHA12_RUN_ID/full-product-results.json"
         if(Test-Path $f){$extended=Get-Content $f -Raw -Encoding UTF8|ConvertFrom-Json}
