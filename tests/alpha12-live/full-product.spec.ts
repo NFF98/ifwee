@@ -194,12 +194,22 @@ async function api(user:User,key:string,path:string,body?:Record<string,unknown>
  const u=new URL(path,alphaApi);
  if(u.origin!==alphaApi)throw Error('Alpha-only request required');
  const token=await localSession(user);
- return fetch(u,{method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(15000),headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+ // Use the authenticated APP browser's network path, not a second Node transport.
+ // Credentials stay in memory; only return response status and parsed body to assertions.
+ let result:{status:number;ok:boolean;data:unknown};
+ try{
+  result=await user.page.evaluate(async ({url,key,token,body})=>{
+   const response=await fetch(url,{method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(20000),headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+   return {status:response.status,ok:response.ok,data:await response.json().catch(()=>null)};
+  },{url:u.href,key,token,body});
+ }catch{throw new Blocked('Authenticated browser API request did not return an observable response; transport/CORS/service diagnosis required.');}
+ if(result.status===429||result.status>=500)throw new Blocked('Authenticated browser API returned HTTP '+result.status+'; service or quota investigation required.');
+ return {status:result.status,ok:result.ok,json:async()=>result.data};
 }
 async function groupId(live:Live,key:string){
  const path='/rest/v1/groups?select=id&name='+encodeURIComponent('eq.'+live.group);
  const r=await api(live.a,key,path);expect(r.status).toBe(200);
- const rows=await r.json();expect(rows.length).toBe(1);return rows[0].id as string;
+ const rows=await r.json() as {id:string}[];expect(rows.length).toBe(1);return rows[0].id;
 }
 async function otherDevice(browser:Browser,live:Live,run:(page:Page)=>Promise<void>){
  const context=await browser.newContext({serviceWorkers:'block'});
@@ -237,7 +247,7 @@ if(!onlyCapacity){
  test('FP-M01 群組文字與 Unicode',async({browser},info)=>{await group(browser,info,2,async live=>{await sendChat(live.a,live.b,'中文／日本語／emoji 🧪');});});
  test('FP-M02 空白訊息不得提交',async({browser},info)=>{await group(browser,info,2,async live=>{await live.a.page.getByRole('textbox',{name:'訊息',exact:true}).fill('   ');await expect(button(live.a.page,'送出')).toBeDisabled();});});
  test('FP-M04 離線重連補回',async({browser},info)=>{await group(browser,info,2,async live=>{await live.b.context.setOffline(true);try{await live.a.page.getByRole('textbox',{name:'訊息',exact:true}).fill('離線期間');await button(live.a.page,'送出').click();await expect(live.a.page.getByRole('list',{name:'聊天訊息'}).getByText('離線期間')).toBeVisible();}finally{await live.b.context.setOffline(false);}await expect(live.b.page.getByRole('list',{name:'聊天訊息'}).getByText('離線期間')).toBeVisible({timeout:30000});});});
- test('FP-M05 群外帳號不得看到群組',async({browser},info)=>{await group(browser,info,3,async live=>{await expect(live.c.page.getByRole('heading',{name:'我的群組'})).toBeVisible();await expect(live.c.page.locator('.groups').getByText(live.group,{exact:true})).toHaveCount(0);const key=await alphaKey(live.a),id=await groupId(live,key);const r=await api(live.c,key,'/rest/v1/groups?select=id&id=eq.'+id);expect(r.status).toBe(200);expect(await r.json()).toEqual([]);const denied=await api(live.c,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:id,p_after_seq:0,p_limit:10});expect(denied.ok()).toBe(false);},2);});
+ test('FP-M05 群外帳號不得看到群組',async({browser},info)=>{await group(browser,info,3,async live=>{await expect(live.c.page.getByRole('heading',{name:'我的群組'})).toBeVisible();await expect(live.c.page.locator('.groups').getByText(live.group,{exact:true})).toHaveCount(0);const key=await alphaKey(live.a),id=await groupId(live,key);const r=await api(live.c,key,'/rest/v1/groups?select=id&id=eq.'+id);expect(r.status).toBe(200);expect(await r.json()).toEqual([]);const denied=await api(live.c,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:id,p_after_seq:0,p_limit:10});expect([401,403]).toContain(denied.status);expect(denied.ok).toBe(false);},2);});
  test('FP-M06 邀請及撤銷基本流程',async({browser},info)=>{await group(browser,info,2,async live=>{await sendChat(live.a,live.b,'邀請成功');});});
  test('FP-A04 多裝置獨立工作階段同一身份',async({browser},info)=>{await group(browser,info,2,async live=>{await otherDevice(browser,live,async page=>{await expect(page.getByRole('heading',{name:live.group,exact:true})).toBeVisible();});});});
  test('FP-A14 真實身份注入不得覆寫他人私存',async({browser},info)=>{await group(browser,info,2,async live=>{
@@ -285,7 +295,7 @@ if(!onlyCapacity){
   await expect(live.b.page.getByRole('heading',{name:'我的群組'})).toBeVisible();
   await expect(live.b.page.locator('.groups').getByText(live.group,{exact:true})).toHaveCount(0);
   const r=await api(live.b,key,'/rest/v1/groups?select=id&id=eq.'+id);expect(r.status).toBe(200);expect(await r.json()).toEqual([]);
-  const denied=await api(live.b,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:id,p_after_seq:0,p_limit:10});expect(denied.ok()).toBe(false);
+  const denied=await api(live.b,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:id,p_after_seq:0,p_limit:10});expect([401,403]).toContain(denied.status);expect(denied.ok).toBe(false);
  });});
  test('FP-M18 同帳號多裝置同步',async({browser},info)=>{await group(browser,info,2,async live=>{await otherDevice(browser,live,async page=>{
   await sendChat(live.a,live.b,'第一裝置訊息');
