@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import {localAcceptance} from './accounts';
+import {alpha13Acceptance} from './accounts';
 import { automated, type Recipe } from './recipe';
 import { activity, composition, cost, jst, mix, noPlan, plan, quantities, resource, seats, startRound, time, tomorrow } from './flows';
 import { button, round, snapshot, type Live, type User } from './session';
@@ -171,9 +171,9 @@ export const mathematics: Record<string, Recipe> = {
     await schedule(live, title, '10:30', '11:00', 30);
   }),
   TC068: automated(async live => {
-    const title=localAcceptance?await startRound(live,{kind:'activity',cost:600,min:2,unequal:true}):
+    const title=alpha13Acceptance?await startRound(live,{kind:'activity',cost:600,min:2,unequal:true}):
       await activityAmounts(live,200,400);
-    if(localAcceptance){
+    if(alpha13Acceptance){
       await cost(live.a,title,200);
       await cost(live.b,title,400);
     }
