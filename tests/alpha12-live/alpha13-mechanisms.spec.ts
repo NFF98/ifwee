@@ -1,19 +1,19 @@
 import {expect,test,type Browser,type TestInfo} from '@playwright/test';
 import {loadAccounts} from './accounts';
-import {action,composition,edit,mix,noPlan,plan,startRound,submitInput,tomorrow} from './flows';
-import {button,Live,observe,refresh,round,snapshot} from './session';
+import {action,composition,edit,mix,noPlan,plan,resource,seats,startRound,submitInput,tomorrow} from './flows';
+import {button,Live,list,observe,refresh,round,sendChat,snapshot} from './session';
 
-async function withGroup(browser:Browser,info:TestInfo,run:(live:Live)=>Promise<void>){
- const live=new Live(browser,info,loadAccounts().accounts.slice(0,3));
- try{
-  await live.start(3);
-  await run(live);
- }finally{
-  await live.finish();
- }
+async function withGroup(browser:Browser,info:TestInfo,run:(live:Live)=>Promise<void>,count=3){
+ const access=loadAccounts();
+ if(!access.rotated||access.accounts.length<count){info.annotations.push({type:'BLOCKED',description:'缺少已輪替的隔離測試帳號'});test.skip(true,'缺少隔離測試帳號');return;}
+ const live=new Live(browser,info,access.accounts.slice(0,count));
+ let failure:unknown;
+ try{await live.start(count);await run(live);}catch(error){failure=error;}
+ finally{try{await live.finish();}catch(error){failure??=error;}}
+ if(failure)throw new Error(live.sanitize((failure as Error).message));
 }
 
-test('兩位成員分別確認資源與工作，選案後仍須各自承諾',async ({browser},info)=>{
+test('A13-001 兩位成員分別確認資源與工作，選案後仍須各自承諾',async ({browser},info)=>{
  await withGroup(browser,info,async live=>{
   const title=await startRound(live,mix([['急救箱',1]],[['溪岸點交',tomorrow('10:00'),tomorrow('10:30'),30]]),'溪岸志工交接');
   const porter=await edit(live.b,title);
@@ -59,7 +59,7 @@ test('兩位成員分別確認資源與工作，選案後仍須各自承諾',asy
  });
 });
 
-test('不同成員負擔的不可支配分配可選，撤回後不再出現',async ({browser},info)=>{
+test('A13-002 不同成員負擔的不可支配分配可選，撤回後不再出現',async ({browser},info)=>{
  await withGroup(browser,info,async live=>{
   const title=await startRound(live,{kind:'composition',items:[['備用投影機',1]],tradeoffs:true},'社區放映備援分配');
   await composition(live.b,title,{supplies:{備用投影機:1}});
