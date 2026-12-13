@@ -1,4 +1,7 @@
 # Alpha 1.3 Experience Compiler — Actor-specific A2UI
+
+> **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。
+
 輸入核心為 [統一數學核心](UNIFIED_MATHEMATICAL_CORE.md) §§6–7 的 DecisionIntent，不由前端決定問誰或猜偏好。主動喬政策見 [ON_DEMAND_COOPERATION](ON_DEMAND_COOPERATION.md)。保留 V6 與 Inline/Expanded 共用同一權威狀態；Apple 級為可測目標，非認證。以下為有效編譯契約，舊研究/排程已移除。
 ## 1. Experience contract：使用者應感受到什麼
 人在聊天中主動選擇「喬一下」並確認共同目標，IFWEE 在聊天內形成可理解的共享微型應用；他人不需讀完整聊天、不需學會工具、不需自己找按鈕。打開時三個問題立即可回答：這是什麼？目前發生什麼？我現在能做什麼？完成動作之後看到權威結果，沒有可操作任務的人只看到結果；卡片跟著共享狀態演進，而非永遠顯示生成時的表單。設計不等於只顯示一個按鈕：主要行動必須突出，所有必要的其他行動必須可發現。
