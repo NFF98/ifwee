@@ -13,11 +13,11 @@ const modulesOnly=process.env.IFWEE_ALPHA14_MODULES_ONLY==='1';
 function pending(info:TestInfo,reason:string,kind='BLOCKED'){
  info.annotations.push({type:kind,description:reason});test.skip(true,reason);
 }
-async function group(browser:Browser,info:TestInfo,n:number,run:(live:Live)=>Promise<void>,members=n){
+async function group(browser:Browser,info:TestInfo,n:number,run:(live:Live)=>Promise<void>,members=n,offset=0){
  let access;
  try{access=loadAccounts();}catch{pending(info,'Private test account file unavailable');return;}
- if(!access.rotated||access.accounts.length<n){pending(info,'Not enough approved test identities');return;}
- const live=new Live(browser,info,access.accounts.slice(0,n));
+ if(!access.rotated||access.accounts.length<n+offset){pending(info,'Not enough approved test identities');return;}
+ const live=new Live(browser,info,access.accounts.slice(offset,offset+n));
  let failure:unknown;
  try{await live.start(n,{members});await run(live);}
  catch(e){failure=e;}
@@ -388,6 +388,43 @@ if(!onlyCapacity){
    await action(live.a,title,'select');await action(live.a,title,'confirm');await action(live.b,title,'confirm');
    expect((await snapshot(live.a,title)).stage).toBe('committed');expect((await snapshot(live.c,title)).canFulfill).toBe(false);
   });});
+  test('A14-004 好友邀請、本人同意、私聊唯一及封鎖後拒絕',async({browser},info)=>{await group(browser,info,3,async live=>{
+   const key=await alphaKey(live.a),a=live.a.page,b=live.b.page;
+   const aid=live.actor(live.a),bid=live.actor(live.b);
+   for(const page of [a,b]){await button(page,'‹ 群組').click();await button(page,'好友').click();await expect(page.getByRole('heading',{name:'好友',exact:true})).toBeVisible();await button(page,'更新好友').click();}
+   const row=(page:Page,id:string)=>page.locator('li').filter({hasText:id.slice(0,8)});
+   if(await row(a,bid).count()||await row(b,aid).count())throw new Blocked('Dedicated QA pair already has friendship history; fresh-invite gate requires an unused pair.');
+   await a.getByLabel('對方的成員識別碼').fill(bid);await button(a,'送出好友邀請').click();
+   await expect(row(a,bid)).toContainText('等待對方回覆');
+   await button(b,'更新好友').click();await expect(row(b,aid)).toContainText('收到好友邀請');
+   expect((await api(live.a,key,'/rest/v1/rpc/ifwee_friendship',{p_target:bid,p_action:'accept'})).ok).toBe(false);
+   await button(row(b,aid),'接受').click();await expect(button(row(b,aid),'開啟私聊')).toBeVisible();
+   await button(a,'更新好友').click();
+   const open=async(page:Page,id:string)=>{
+    const [response]=await Promise.all([page.waitForResponse(r=>r.url()===alphaApi+'/rest/v1/rpc/ifwee_friendship'&&r.request().postDataJSON()?.p_action==='direct'),button(row(page,id),'開啟私聊').click()]);
+    expect(response.ok()).toBe(true);const data=await response.json();expect(typeof data.groupId).toBe('string');
+    await expect(page.getByRole('heading',{name:'私聊',exact:true})).toBeVisible();return data.groupId as string;
+   };
+   const direct=await open(a,bid);expect(await open(b,aid)).toBe(direct);
+   const text='QA-direct-'+randomUUID().slice(0,8);await sendChat(live.a,live.b,text);
+   const denied=await api(live.c,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:direct,p_after_seq:0,p_limit:10});expect([401,403]).toContain(denied.status);
+   const invite=await api(live.a,key,'/rest/v1/rpc/ifwee_create_invite',{p_group_id:direct,p_expires_hours:24});expect(invite.ok).toBe(false);
+   await button(a,'好友').click();await expect(button(row(a,bid),'封鎖')).toBeVisible();a.once('dialog',d=>d.accept());await button(row(a,bid),'封鎖').click();await expect(button(row(a,bid),'查看私聊歷史')).toBeVisible();
+   const write=await api(live.b,key,'/rest/v1/rpc/ifwee_send_message',{p_group_id:direct,p_client_message_id:randomUUID(),p_body:'QA-blocked-write'});
+   expect(write.ok).toBe(false);await button(row(a,bid),'查看私聊歷史').click();await expect(a.getByRole('list',{name:'聊天訊息'}).getByText(text,{exact:true})).toBeVisible();
+   // Test-owned QA relationship is retained for evidence; no real account or contact is changed.
+  },3,30);});
+  test('A14-005 本人已讀游標、未讀提醒與靜音持久化',async({browser},info)=>{await group(browser,info,2,async live=>{
+   await sendChat(live.a,live.b,'QA-unread-'+randomUUID().slice(0,8));
+   const page=live.b.page;await page.getByText(/搜尋訊息與未讀設定/).click();
+   await expect(button(page,'將已顯示的訊息標為已讀')).toBeEnabled();
+   await button(page,'將已顯示的訊息標為已讀').click();await expect(button(page,'將已顯示的訊息標為已讀')).toBeDisabled();
+   await button(page,'靜音未讀提醒').click();await expect(button(page,'顯示未讀提醒')).toBeVisible();
+   await page.reload();await live.enter(live.b,live.group);await page.getByText(/搜尋訊息與未讀設定/).click();
+   await expect(button(page,'顯示未讀提醒')).toBeVisible();await expect(button(page,'將已顯示的訊息標為已讀')).toBeDisabled();
+   await button(page,'顯示未讀提醒').click();await expect(button(page,'靜音未讀提醒')).toBeVisible();
+  });});
+
  }
 
  const missing=[
