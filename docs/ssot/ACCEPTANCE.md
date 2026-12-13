@@ -1,4 +1,7 @@
 # IFWEE Alpha 1.3 驗收標準
+
+> **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。
+
 全部新增閘門 NOT RUN。權威 [統一核心](UNIFIED_MATHEMATICAL_CORE.md)、[ODC-01～12](ON_DEMAND_COOPERATION.md)、[A01–20/C01–08](../design/cooperation-mvp/05-mvp-acceptance.md)。原100案、原10個失敗案例與舊安全回歸均保留；只修訂已失效的自動聊天觸發、絕對禁即時AI等測試期待。不得將被修訂的舊結果算作新PASS。
 
 ## Q — 合作智慧品質硬閘（工程目標，非既有成績）
@@ -10,7 +13,7 @@
 | Q03 Core | 可行見證獨立重播100%；小域 exhaustive oracle 比較、已確認目標下最適或達預凍結品質界≥95%案例；大域界/超限、MUS最小性、MCS合法性、incumbent保留；不把截斷標無解。 |
 | Q04 WHO/WHAT/WHEN/HOW/CONFIRM/STOP | 隱藏供需、偏好、零資訊、唯一資源、互補、多值回答、拒答、時間窗、動態變更；可解且有合法回覆域發掘≥95%，決策品質≥95%案例達預凍結 oracle 界；相對全問卷中位詢問減少≥50%且同目標達成率不降。獨立列無回覆分支與最壞成本。各項單獨報告。 |
 | Q05 Factory | 獨立反例/凍結未見集合，通用規格驗證正確≥95%；真批次 AI 候選、人審、跨群不改 core/bundle 重用至少一例；未驗知識發布0。 |
-| Q06 容量/穩定性 | 12/20/30/50/100/200人分層，每級至少30次代表性問題；可支援域有效完整執行≥95%，權威版本/重放/跨群/安全錯誤0；超限如實標示，不能排除失敗後宣稱通過。 |
+| Q06 容量/穩定性 | Personal 2/3/5/8/12/20/30人本輪；Business 50/100/200/500/1000人未來獨立驗收；每級至少30次代表性問題；可支援域有效完整執行≥95%，權威版本/重放/跨群/安全錯誤0；超限如實標示，不能排除失敗後宣稱通過。 |
 | Q07 Apple級UX | actor-specific 正確操作/內容≥95%（獨立預期與真人）；保留 AC-21 60需求/5人×3未見卡、5秒理解≥80%、無提示完成≥90%，新版主要任務以≥95%為強化目標；必要確認不省略、誤承諾0、可及性/viewport硬閘。 |
 | Q08 真實合作價值 | 人工LINE式聊天、投票/問卷、純Gemini、IFWEE，對照相同資訊、權限、時間與成本；真人實際履行、詢問/時間、重用及打賞意願。原方法未成但客觀有解的案例中，IFWEE突破率≥50%為候選研究目標；未有真人結果不能宣稱MOAT。 |
 六大技術 Q01語意、Q02a Registry、Q02b LEGO、Q03統一核心、Q05工廠、Q06容量穩定，各≥95%獨立通過；Q04決策與Q07 UX另行硬閘，不能平均抵銷。分母、分層、置信區間、實際覆蓋及失敗原因必報；樣本不足不宣稱普遍95%。Q08商業證據與工程正確性分開。
@@ -77,4 +80,8 @@ EXPERIENCE_QUALITY_GATE.md 定義不可補償的安全/語意/可達/可及性/�
 見 [LIVE_ACCEPTANCE](../evidence/alpha-v1.3/LIVE_ACCEPTANCE.md)。保留原100案分母與歷史；新增5個產品回歸另計；修訂的三個觸發案例待 Founder 覆核。線上預檢固定產品 SHA，真實帳號、實際 Auth/Runtime/Realtime；本機隔離結果不算線上。自動化報告與六大技術、真人及商業證據分開。PowerShell 不消耗 Codex 額度。
 
 ## Full product supplement — draft pending Founder review
-[Account Module](ACCOUNT_MODULE.md) · [Messenger Module](MESSENGER_MODULE.md) · [Full Product Acceptance](FULL_PRODUCT_ACCEPTANCE.md). Added independent FP-A/FP-M and Q06 live product tiers; never reinterpret the original 100-case score. 2–100 active contributors, 30 trials per tier; 200 remains a separate original target. Do not claim readiness from smoke, synthetic solver probes or blocked features. Run scripts/alpha13-full-product.ps1. No release or existing account data changes.
+[Account Module](ACCOUNT_MODULE.md) · [Messenger Module](MESSENGER_MODULE.md) · [Full Product Acceptance](FULL_PRODUCT_ACCEPTANCE.md). Added independent FP-A/FP-M and Q06 live product tiers; never reinterpret the original 100-case score. Personal 2–30 active contributors, 30 trials per required tier, plus partial contributors and cap race checks; 50/100/200 historical tiers retained for future Business alongside 500/1000. Historical 407 inventory unchanged. Do not claim readiness from smoke, synthetic solver probes or blocked features. Run scripts/alpha13-full-product.ps1. No release or existing account data changes.
+
+
+## D034–D037 新硬閘
+30/31 人邊界及並行邀請、既有超限群保留；真實全員及部分合法貢獻、burst/reconnect/receipt/權限撤回、同版共用結果、每個有效 key 一次成功共同求解（重試另計）、每 actor/key 一個 in-flight read、聊天保留容量及超載明示。兩版本 Q01–Q08 各自驗收，未知不算 PASS；200ms approved core 與 2s normal chat/shared targets 保留。新增驗收未執行。
