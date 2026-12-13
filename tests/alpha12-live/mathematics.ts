@@ -277,7 +277,7 @@ export const mathematics: Record<string, Recipe> = {
     const ordinal=roster.findIndex(m=>m.id===live.actor(live.c))+1;
     expect(ordinal).toBeGreaterThan(0);
     live.measure('TC080 intended C roster index',{ordinal,originalThirdIsC:ordinal===3?1:0});
-    await composition(live.b, title, { statement: `如果第${ordinal}位成員完成30分鐘「布置」，就我提供1份「線」` });
+    await composition(live.b, title, { statement: `如果第${ordinal}位成員完成30分鐘「布置」，就我提供1份「線」`,memberId:live.actor(live.c) });
     const bound=(await snapshot(live.b,title)).mine?.value;
     expect(bound?.kind).toBe('composition');
     if(bound?.kind!=='composition')throw Error('TC080 composition condition not saved');
