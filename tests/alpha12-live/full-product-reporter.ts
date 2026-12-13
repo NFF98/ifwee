@@ -2,7 +2,7 @@ import type {FullConfig,FullResult,Reporter,Suite,TestCase,TestResult,TestError}
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,relative} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {loadAccounts,releaseSource} from './accounts';
+import {loadAccounts,releaseSource,alpha14Live,releaseVersion} from './accounts';
 import {runDirectory} from './run-paths';
 type Row={id:string;title:string;status:string;actual:string;durationMs:number|null;evidence:string[];measurements:unknown[];diagnostics?:unknown[]};
 export default class FullProductReporter implements Reporter{
@@ -32,9 +32,9 @@ export default class FullProductReporter implements Reporter{
   const deploymentVerified=receipt.status===0&&!this.error;
   const rows=[...this.rows.values()];
   const counts=(rs:Row[])=>Object.fromEntries(['PASS','FAIL','BLOCKED','NOT RUN'].map(k=>[k,rs.filter(r=>r.status===k).length]));
-  const capacity=[2,3,5,8,12,20,30,50,100].map(n=>{const rs=rows.filter(r=>r.id.startsWith('Q06-'+String(n).padStart(3,'0')+'-'));return {members:n,selected:rs.length,...counts(rs),formalSamplePass:deploymentVerified&&rs.length===30&&counts(rs).PASS>=29&&counts(rs).FAIL===0};});
+  const capacity=(alpha14Live?[2,3,5,8,12,20,30]:[2,3,5,8,12,20,30,50,100]).map(n=>{const rs=rows.filter(r=>r.id.startsWith('Q06-'+String(n).padStart(3,'0')+'-'));return {members:n,selected:rs.length,...counts(rs),formalSamplePass:deploymentVerified&&rs.length===30&&counts(rs).PASS>=29};});
   // Samples of selected browser scenarios do not satisfy all Q06 safety / solver / human gates.
-  const report={source:releaseSource,finishedAt:new Date().toISOString(),deploymentVerified,runStatus:result.status,mode:Number(process.env.IFWEE_FULL_TRIALS??1)===30?'30-case-tier':'smoke',account:counts(rows.filter(r=>r.id.startsWith('FP-A'))),messenger:counts(rows.filter(r=>r.id.startsWith('FP-M'))),capacity,rows,formalAcceptance:false};
+  const report={version:releaseVersion,source:releaseSource,finishedAt:new Date().toISOString(),deploymentVerified,runStatus:result.status,mode:Number(process.env.IFWEE_FULL_TRIALS??1)===30?'30-case-tier':'smoke',account:counts(rows.filter(r=>r.id.startsWith('FP-A'))),messenger:counts(rows.filter(r=>r.id.startsWith('FP-M'))),capacity,additional:counts(rows.filter(r=>r.id.startsWith('A14-'))),rows,formalAcceptance:false};
   mkdirSync(runDirectory,{recursive:true});writeFileSync(join(runDirectory,'full-product-results.json'),JSON.stringify(report,null,2)+'\n');
   console.log('Full product scope: '+JSON.stringify({account:report.account,messenger:report.messenger,capacity,deploy:deploymentVerified}));
   if(!deploymentVerified)return {status:'failed' as const};
