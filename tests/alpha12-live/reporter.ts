@@ -3,12 +3,12 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestError, TestResult } from '@playwright/test/reporter';
 import { caseHeaders, cases, readCsv } from './manifest';
-import {localAcceptance,alpha13Live,releaseSource} from './accounts';
+import {localAcceptance,alpha13Live,alpha14Live,releaseVersion,releaseSource} from './accounts';
 import { gateProject, runDirectory } from './run-paths';
 
 const output = resolve(runDirectory, localAcceptance||alpha13Live?'alpha13-result':'alpha12-result');
 const source = localAcceptance?(process.env.IFWEE_ALPHA13_SOURCE??'Alpha 1.3 工作副本'):alpha13Live?releaseSource:'880a55ac5b0adcb9cd3948eafa9cd7ef58f4d429';
-const title=localAcceptance?'IFWEE Alpha 1.3 隔離本機產品回歸':alpha13Live?'IFWEE Alpha 1.3 真實線上產品驗收':'IFWEE Alpha 1.2 驗收報告';
+const title=localAcceptance?'IFWEE Alpha 1.3 隔離本機產品回歸':alpha14Live?'IFWEE Alpha 1.4 真實線上產品驗收':alpha13Live?'IFWEE Alpha 1.3 真實線上產品驗收':'IFWEE Alpha 1.2 驗收報告';
 const allowed = ['PASS', 'FAIL', 'BLOCKED', 'NOT RUN', 'N/A'] as const;
 type Status = typeof allowed[number];
 export type Outcome = { status: Status; actual: string; durationMs: number | null; evidence: string[]; human: string };
@@ -47,7 +47,7 @@ export function writeReports(outcomes: ReadonlyMap<string, Outcome>, deploymentE
   const supplementalPass=supplemental.every(row=>row.status==='PASS');
   const safetyPending=rows.filter(row=>row.module==='SAFE'&&row.status!=='PASS').map(row=>row.id);
   const accepted = (!alpha13Live||(selected===100&&supplementalPass&&safetyPending.length===0)) && !localAcceptance && gate.status === 'PASS' && !deploymentError && counts.PASS >= 95 && p0.length === 0;
-  const result = { source, finishedAt: new Date().toISOString(), scope:localAcceptance?'synthetic-auth-local-postgres':alpha13Live?'live-alpha13':'live-alpha12', denominator: 100, selected, counts, p0Pending: p0, accepted, deploymentError, gate, rows, supplemental, safetyPending, formalAcceptance:false };
+  const result = { source,version:alpha13Live?releaseVersion:undefined, finishedAt: new Date().toISOString(), scope:localAcceptance?'synthetic-auth-local-postgres':alpha14Live?'live-alpha14':alpha13Live?'live-alpha13':'live-alpha12', denominator: 100, selected, counts, p0Pending: p0, accepted, deploymentError, gate, rows, supplemental, safetyPending, formalAcceptance:false };
   writeFileSync(resolve(directory, 'results.json'), `${JSON.stringify(result, null, 2)}\n`);
 
   writeFileSync(resolve(directory, 'index.html'), `<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
