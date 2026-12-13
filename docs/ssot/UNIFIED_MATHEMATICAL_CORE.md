@@ -1,4 +1,7 @@
 # IFWEE Alpha 1.3 — Unified Mathematical Core / Adaptive Multi-Agent Cooperation Optimization
+
+> **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。
+
 2026-12-13｜Founder 核准強化方向 D-033｜數學規格與工程目標，非已實作證明。
 產品政策見 [主動喬](ON_DEMAND_COOPERATION.md)。5 Engines + 7 LEGO + 1 Core 不變。保留舊活動精確算法與 PR35 多步規劃，在同一權威入口 solveRound 下整合；不得以另建研究產品代替。以下八機制共用同一 typed constraint IR、revision、授權快照與驗證器；不是八個新引擎。
 
