@@ -2,9 +2,13 @@ import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
 export const localAcceptance=process.env.IFWEE_ALPHA13_LOCAL==='1';
+export const alpha13Live=process.env.IFWEE_ALPHA13_LIVE==='1';
+if(alpha13Live&&localAcceptance)throw new Error('Cannot mix live and local acceptance.');
+export const alpha13Acceptance=localAcceptance||alpha13Live;
+export const releaseSource=process.env.IFWEE_ALPHA13_RELEASE_SHA??'5ac0cdd2138c3b2873aeab09a9e609fa334e3176';
 export const alphaUrl = localAcceptance?`http://127.0.0.1:${process.env.IFWEE_ALPHA13_LOCAL_PORT??4195}/`:'https://nff98.github.io/ifwee-alpha-preview/';
 export const alphaApi = localAcceptance?'https://alpha-browser.test':'https://qrvevcevnadlbytapakx.supabase.co';
-export const proposalEntry=localAcceptance?'喬一下':'＋ 提議合作';
+export const proposalEntry=alpha13Acceptance?'喬一下':'＋ 提議合作';
 export type Account = { alias: string; email: string; password: string };
 
 export function parseAccounts(text: string): Account[] {
@@ -32,10 +36,10 @@ export function loadAccounts() {
     alias,email:`${alias.toLowerCase()}@alpha13.test`,password:'ifwee-local-acceptance',
   }))};
   let text: string;
-  try { text = readFileSync('.env.alpha12-founder', 'utf8').replace(/^\uFEFF/, ''); }
-  catch { throw new Error('無法讀取本機 .env.alpha12-founder。'); }
+  try { text = readFileSync(alpha13Live?(process.env.IFWEE_ALPHA13_ACCOUNTS_FILE??'.env.alpha12-founder'):'.env.alpha12-founder', 'utf8').replace(/^\uFEFF/, ''); }
+  catch { throw new Error('無法讀取本機隔離測試帳號檔。'); }
   if (/^https:\/\//m.test(text) && !text.split(/\r?\n/).includes(alphaUrl)) {
-    throw new Error('帳號檔指定的部署網址不符 Alpha 1.2。');
+    throw new Error('帳號檔指定的部署網址不符指定 Alpha。');
   }
   return {
     accounts: parseAccounts(text),
