@@ -1,7 +1,10 @@
 # IFWEE Alpha 1.3 開發規則
 
+> **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。
+
+
 ## 權威及安全
-Business First、User Story First、SSOT First。Founder 決定方向、預算、範圍及正式驗收；Codex 實作、除錯、測試、PR。正式 main 不直接改；Alpha 1.3 隔離分支以 ON_DEMAND_COOPERATION、UNIFIED_MATHEMATICAL_CORE、ACCEPTANCE、07 工程任務為權威。原機器契約需安全遷移並保留回歸。不可重建已完成基礎設施或建立場景專用產品。
+Business First、User Story First、SSOT First。Founder 決定方向、預算、範圍及正式驗收；Codex 僅實作及已確認缺陷修正；測試、部署、PR 及驗收由 ChatGPT/獨立驗證器負責。正式 main 不直接改；Alpha 1.3 隔離分支以 ON_DEMAND_COOPERATION、UNIFIED_MATHEMATICAL_CORE、ACCEPTANCE、07 工程任務為權威。原機器契約需安全遷移並保留回歸。不可重建已完成基礎設施或建立場景專用產品。
 禁止平時聊天掃描、未授權資料上傳、任意 AI 程式執行、洩漏憑證、代人承諾、代付或真實扣款。只有符合 [主動喬](ON_DEMAND_COOPERATION.md) §4 授權及預算的線上語意分析可呼叫。預設 OFF；不得擅自啟用付費 API、服務、正式部署。新增 primitive 需型別、上限、權限、版本、相容性及獨立測試。不得將 AI schema 合法等同語意正確。
 ## 執行循環
 1. 保存本機 WIP、diff、HEAD、測試報告；不 reset/clean 或覆蓋；核對基線、SSOT、US/AC 與 schema。
