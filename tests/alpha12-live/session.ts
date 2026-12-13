@@ -183,8 +183,8 @@ export class Live {
       const rpc = response.url().slice(rpcPrefix.length);
       if (rpcActions.has(rpc)) this.record(user, rpc, response.status());
     });
-    if (record) {
-      this.recordings.push(user);
+    if (record) this.recordings.push(user);
+    if (record || process.env.IFWEE_FULL_PRODUCT==='1') {
       page.on('websocket', socket => {
         if (new URL(socket.url()).origin !== alphaRealtime) return;
         socket.on('framereceived', ({ payload }) => {
@@ -202,6 +202,8 @@ export class Live {
         const action = response.request().postDataJSON()?.action;
         if (safeActions.has(action)) this.record(user, action, response.status());
       });
+    }
+    if (record) {
       // Counts actual trusted pointer clicks. Only allowlisted inquiry controls receive a specific label.
       await this.step(account.alias, '設定淨化操作追蹤', async () => {
         await page.exposeFunction('alpha12Click', (kind: 'answer' | 'discovery' | 'click') => {
@@ -393,7 +395,7 @@ export class Live {
     try {
       if (video && !page.isClosed() && page.url().startsWith(alphaUrl) && !page.url().includes('#')) {
         await this.step(alias, '保存已遮蔽截圖', async () => {
-          const body = await page.screenshot({ timeout: 3000, mask: [page.locator('#email,#password,#new-password,#invite-link'), page.getByText(/[^\s]+@[^\s]+\.[^\s]+/)] });
+          const body = await page.screenshot({ timeout: 3000, mask: [page.locator('#email,#password,#new-password,#invite-link'), page.locator('input[type=email],input[type=password],.invite-box')] });
           await this.info.attach(`${alias} 截圖`, { body, contentType: 'image/png' });
         }, actionTimeout);
       }
