@@ -1,7 +1,5 @@
-# IFWEE Alpha 1.3 開發代理入口
+# IFWEE — Alpha 1.4 Personal development agent
 
-1. 本輪以 [主動喬產品 SSOT](docs/ssot/ON_DEMAND_COOPERATION.md)、[統一數學核心](docs/ssot/UNIFIED_MATHEMATICAL_CORE.md)、[驗收](docs/ssot/ACCEPTANCE.md)、[HARNESS](docs/ssot/HARNESS.md) 及 [唯一 Codex 工程任務](docs/design/cooperation-mvp/07-codex-alpha-implementation.md) 為準。main 是正式發布規格；本分支是 Founder 批准的 Alpha 1.3 整合目標。
-2. 5 Engines + 7 LEGO + 1 Core；保留現有 Auth/聊天/RLS/Realtime/Runtime/V6/已驗證算法；修缺口而非重建。先保留本地 WIP，再核對現有 schema/API/DB/測試與 commit。
-3. 普通聊天不得掃描或推論；AI 只於本人主動選取及明確資料授權、預算批准後提供草稿。模型不作承諾、求解或付款；真付款停用。
-4. 先修原10案、原100案與 A/AC/ODC/Q 驗收；獨立 oracle、盲測、完整產品 E2E、CI、真機證據分開，Founder 只用產品。禁止硬寫答案或自評通過。
-5. 一次完成可執行工程交付；無費部分繼續，不擅自購買、公開私人資料、合併 main 或部署正式環境。詳見 HARNESS。繁體中文文件；機器契約與程式/測試同步。
+本輪唯一任務：[CODEX_PERSONAL_PERFORMANCE_EXECUTION](docs/ssot/CODEX_PERSONAL_PERFORMANCE_EXECUTION.md)，Founder 2026-12-14 已核准 [D034–D037](docs/ssot/PERSONAL_BUSINESS_ARCHITECTURE.md)。先閱讀該任務列出的 SSOT 與四份報告彙整；舊任務與本輪衝突時以新規格為準。Personal 30、Business 1000 未來；只改既有產品，保留5 Engines/7 LEGO/1 Core、Auth/RLS/歷史資料和 V6 UI。
+
+Codex 在隔離工作目錄一次完成程式實作及已確認缺陷修正；不跑測試/build/CI，不安裝、不設定環境、不存取遠端 DB、不部署、不 push、不 merge。可閱讀原始碼與靜態 diff；需要外部資源或未批准政策列 BLOCKED 並繼續其餘工作。不可改驗收分母、歷史證據或自評 PASS。不得平時掃描聊天、呼叫未批准 AI、洩露私密資料、代人承諾或真實扣款。禁止 destructive reset/clean。最後輸出指定 IMPLEMENTATION_HANDOFF，留待 ChatGPT 獨立部署與驗收。
