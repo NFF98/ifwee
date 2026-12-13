@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import {localAcceptance,proposalEntry} from './accounts';
+import {localAcceptance,alpha13Acceptance,proposalEntry} from './accounts';
 import {control,coordinates,registryCases} from './local-verification';
 import { automated, pending, type Recipe } from './recipe';
 import { action, accept, activity, composition, cost, draft, edit, jst, mix, noPlan, openRound, pickup, plan, propose, quantities, resource, seats, setGoal, shareToggle, startRound, statement, submitDraft, submitInput, tomorrow, verifyRound, type Goal } from './flows';
@@ -61,7 +61,7 @@ export const experience: Record<string, Recipe> = {
   }),
   TC002: automated(async live => {
     await pair(live, '週末活動需要6個座位', '一起想辦法');
-    if(localAcceptance){
+    if(alpha13Acceptance){
       await expect(suggestion(live.a)).toBeHidden();
       await button(live.a.page,'從這則訊息提議合作').click();
       await button(live.a.page,'預覽分析範圍').click();
@@ -87,7 +87,7 @@ export const experience: Record<string, Recipe> = {
   }),
   TC004: automated(async live => {
     await sendChat(live.a, live.b, '2 人聚餐，總費用600元');
-    if(localAcceptance){
+    if(alpha13Acceptance){
       await expect(suggestion(live.a)).toBeHidden();
       await button(live.a.page,'從這則訊息提議合作').click();
       await button(live.a.page,'預覽分析範圍').click();
@@ -140,7 +140,7 @@ export const experience: Record<string, Recipe> = {
       .filter({ hasNot: page.getByRole('button', { name: '從這則訊息提議合作' }) });
     // A raw chat message is never treated as a system proposal.
     const recommendation = page.locator('.chat .notice').filter({ has: suggestion(live.a) });
-    if(localAcceptance){
+    if(alpha13Acceptance){
       await expect(suggestion(live.a)).toBeHidden();
       await button(page,'從這則訊息提議合作').click();
       await setGoal(live.a,seats(2,'帳篷'));
