@@ -72,3 +72,6 @@ EXPERIENCE_QUALITY_GATE.md 定義不可補償的安全/語意/可達/可及性/�
 
 ## AC-23：自然語言至可操作功能（提案，NOT RUN）
 依 Q01、Q02。≥200條獨立自然語言、≥3種未見合法組合，支援正確≥95%、直接匹配 precision≥95%、重大錯誤與未授權義務0；報澄清/拒絕/coverage，真正 Runtime/A2UI/雙帳號/真機及人類盲測；不以合成模型、手寫合約或局部 DOM 原型代替。
+
+## Alpha 1.3 線上自動驗收執行
+見 [LIVE_ACCEPTANCE](../evidence/alpha-v1.3/LIVE_ACCEPTANCE.md)。保留原100案分母與歷史；新增5個產品回歸另計；修訂的三個觸發案例待 Founder 覆核。線上預檢固定產品 SHA，真實帳號、實際 Auth/Runtime/Realtime；本機隔離結果不算線上。自動化報告與六大技術、真人及商業證據分開。PowerShell 不消耗 Codex 額度。
