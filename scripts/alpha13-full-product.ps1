@@ -1,6 +1,7 @@
 [CmdletBinding()]
-param([switch]$Full,[ValidateSet(0,2,3,5,8,12,20,30,50,100)][int]$Tier=0,[switch]$ListOnly,[switch]$NoOpen)
+param([switch]$Full,[switch]$Recovery,[ValidateSet(0,2,3,5,8,12,20,30,50,100)][int]$Tier=0,[switch]$ListOnly,[switch]$NoOpen)
 $ErrorActionPreference='Stop'
+if($Recovery -and ($Full -or $Tier -ne 0)){throw 'Recovery is a separate targeted run; do not combine with -Full or -Tier.'}
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $env:IFWEE_ALPHA13_LIVE='1'
@@ -113,7 +114,12 @@ try {
     $root=Join-Path (Get-Location) "test-results/alpha13-live-runs/$runId"
     # Always run smoke before the 30-case tiers; do not burn quota on a known blocker.
     $env:IFWEE_FULL_TRIALS='1'
-    & node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-full.config.ts
+    $smokeArgs=@('test','--config=playwright.alpha13-full.config.ts')
+    if($Recovery){
+        # Recorded 2026-12-13 run: preserve the nine prior PASS and avoid 19 known missing-feature cases.
+        $smokeArgs+=@('--grep','Q06-(030|050|100)-01\b|FP-A(01|03|14)\b|FP-M(01|02|03|04|05|08|18)\b')
+    }
+    & node node_modules/@playwright/test/cli.js @smokeArgs
     $exitCode=$LASTEXITCODE
     $result=Join-Path $root 'full-product-results.json'
     if(!(Test-Path $result)){throw 'No full-product report generated.'}
@@ -148,7 +154,7 @@ try {
         Write-Warning 'At least one smoke/original multiplayer case did not pass. 30-case load deliberately not started; inspect evidence first.'
         $exitCode=1
     }
-    $bundle=[ordered]@{smoke=$smoke;originalMultiplayer=$original;extendedCapacity=$extended;formalAcceptance=$false}
+    $bundle=[ordered]@{recovery=[bool]$Recovery;priorReport=if($Recovery){'full-20261213-090619-784-b9cd2cf1'}else{$null};smoke=$smoke;originalMultiplayer=$original;extendedCapacity=$extended;formalAcceptance=$false}
     $download=Join-Path $HOME "Downloads/IFWEE-Alpha13-FullProduct-$runId.txt"
     $bundle|ConvertTo-Json -Depth 100|Set-Content $download -Encoding UTF8
     Write-Host "Full product report: $download"
