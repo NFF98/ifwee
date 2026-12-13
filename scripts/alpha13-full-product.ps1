@@ -20,7 +20,7 @@ try {
     $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User
     $acl=New-Object System.Security.AccessControl.DirectorySecurity
     $acl.SetOwner($sid);$acl.SetAccessRuleProtection($true,$false)
-    $rule=New-Object System.Security.AccessControl.FileSystemAccessRule($sid,'FullControl','ContainerInherit,ObjectInherit','None','Allow')
+    $rule=[System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::FullControl,([System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit),[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
     $acl.AddAccessRule($rule);Set-Acl -LiteralPath $pool -AclObject $acl
     $file=Join-Path $pool 'accounts.env'
     if(!(Test-Path -LiteralPath $file)){
@@ -58,15 +58,46 @@ try {
     $env:IFWEE_ALPHA12_RUN_ID='full-'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss-fff')+'-'+[Guid]::NewGuid().ToString('N').Substring(0,8)
     $runId=$env:IFWEE_ALPHA12_RUN_ID
     $root=Join-Path (Get-Location) "test-results/alpha13-live-runs/$runId"
-    # Full = 30 per tier. Default = one per tier; never label smoke as formal capacity PASS.
+    # Always run smoke before the 30-case tiers; do not burn quota on a known blocker.
+    $env:IFWEE_FULL_TRIALS='1'
     & node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-full.config.ts
     $exitCode=$LASTEXITCODE
     $result=Join-Path $root 'full-product-results.json'
     if(!(Test-Path $result)){throw 'No full-product report generated.'}
-    $report=Get-Content $result -Raw -Encoding UTF8 | ConvertFrom-Json
-    if(!$report.deploymentVerified){throw 'Deployment receipt mismatch; report cannot be accepted.'}
+    $smoke=Get-Content $result -Raw -Encoding UTF8 | ConvertFrom-Json
+    if(!$smoke.deploymentVerified){throw 'Deployment receipt mismatch; report cannot be accepted.'}
+    $original=$null
+    $extended=$null
+    $selected=@($smoke.capacity | Where-Object {$_.selected -gt 0})
+    # Original 11 previously blocked multiplayer cases, independent report. No rerun of 75 PASS.
+    if($Tier -eq 0){
+        $env:IFWEE_ALPHA12_RUN_ID=$runId+'-original'
+        & node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-live.config.ts --grep 'TC(029|030|057|058|078|079|080|099|100)\b|A13-00[12]\b'
+        $originalExit=$LASTEXITCODE
+        $originalFile=Join-Path (Get-Location) "test-results/alpha13-live-runs/$env:IFWEE_ALPHA12_RUN_ID/alpha13-result/results.json"
+        if(Test-Path $originalFile){
+            $o=Get-Content $originalFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $original=[ordered]@{source=$o.source;gate=$o.gate;deploymentError=$o.deploymentError;rows=@($o.rows|Where-Object {$_.id -match '^TC(029|030|057|058|078|079|080|099|100)$'});supplemental=@($o.supplemental|Where-Object {$_.id -match '^A13-00[12]$'})}
+        }
+        if($originalExit -ne 0){$exitCode=$originalExit}
+    }
+    $smokeOK=$selected.Count -gt 0 -and @($selected|Where-Object {$_.PASS -ne $_.selected}).Count -eq 0
+    $originalOK=($Tier -ne 0) -or ($null -ne $original -and !$original.deploymentError -and $original.gate.status -eq 'PASS' -and @($original.rows+$original.supplemental|Where-Object {$_.status -ne 'PASS'}).Count -eq 0)
+    if($Full -and $smokeOK -and $originalOK){
+        $env:IFWEE_FULL_TRIALS='30';$env:IFWEE_FULL_CAPACITY_ONLY='1'
+        $env:IFWEE_ALPHA12_RUN_ID=$runId+'-30'
+        & node node_modules/@playwright/test/cli.js test --config=playwright.alpha13-full.config.ts
+        $fullExit=$LASTEXITCODE
+        $f=Join-Path (Get-Location) "test-results/alpha13-live-runs/$env:IFWEE_ALPHA12_RUN_ID/full-product-results.json"
+        if(Test-Path $f){$extended=Get-Content $f -Raw -Encoding UTF8|ConvertFrom-Json}
+        if($fullExit -ne 0){$exitCode=$fullExit}
+    } elseif($Full){
+        Write-Warning 'At least one smoke/original multiplayer case did not pass. 30-case load deliberately not started; inspect evidence first.'
+        $exitCode=1
+    }
+    $bundle=[ordered]@{smoke=$smoke;originalMultiplayer=$original;extendedCapacity=$extended;formalAcceptance=$false}
     $download=Join-Path $HOME "Downloads/IFWEE-Alpha13-FullProduct-$runId.txt"
-    Get-Content $result -Raw -Encoding UTF8 | Set-Content $download -Encoding UTF8
+    $bundle|ConvertTo-Json -Depth 100|Set-Content $download -Encoding UTF8
     Write-Host "Full product report: $download"
     if(!$NoOpen){Invoke-Item (Join-Path $root 'full-html/index.html');explorer.exe /select,$download}
     exit $exitCode
