@@ -1,5 +1,12 @@
 # Alpha 1.3 API 契約
 以下保留既有 HTTP/RPC/Edge 認證及機器契約兼容；新欄位為目標，Codex 對照實際 handlers/schema 原子遷移，不宣稱已部署。
+## Alpha 1.3 實作中的 HTTP 映射
+
+- `cooperation_members(groupId)` 回傳群組內現任成員。提議可指定 `participantIds`，需包含發起者及建立政策要求的成員。活動的 `costPolicy=within_caps` 在投票前揭示，明示允許依共享上限計算不等額方案。無此欄位的歷史活動仍依原等額規則。
+- `cooperation_analysis_start/status/revoke` 採 [命令契約](../../schemas/cooperation-analysis-command.schema.json)。授權綁工作、草稿版本、用途、供應商、群組、作者與所選內容雜湊，有效 10 分鐘。服務只處理本人選取的訊息。已提交的本機工作在查詢狀態時完成確定性草稿，驗證後只回目標、來源範圍和未知欄位。更高草稿版本及撤回阻止上一版發布。Gemini 路徑回 `disabled`。
+- `cooperation_round_answer` 接受原有布林值，以及此輪特別提供的整數數量選項。`defer` 不更改共享意願。`cooperation_round_dispute` 可由已承諾方案的相關成員提出履行異議。`cooperation_round_reward` 只接受對已達成版本的本人意願，綁既有 `digest`、版本和操作識別碼。
+- `cooperation_round_get` 可回 `success`、本人 `reward` 狀態，以及已批准的 `knowledgeVersion` 唯讀來源雜湊。選定方案的確認接受同一方案版本下的並行操作。共享輸入未選方案前按本人版本控制，選方案後依依賴範圍保留或失效。
+
 ## 新增/擴充邏輯操作（名稱可映射現有 API）
 - draft_start/analysis_consent/analysis_start/analysis_get/analysis_cancel：本人選定 group、message ID+revision/hash、方向與用途、作者/資料授權、provider、expiry、idempotency；server-side 驗證 actor/RLS/預算後非同步，取消撤回拒絕後續呼叫與發布。回私人草稿、typed IR、evidence/unknowns/status，絕不回跨人原文或代承諾。
 - goal_confirm：相關人確認 goal/criteria/revision/creation policy；未成立不建立 active round。manual 路徑同契約。

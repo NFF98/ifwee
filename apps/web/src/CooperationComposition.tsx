@@ -55,7 +55,8 @@ function localDate(minute:number):string {
  const date=new Date(minute*60000);
  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
-export function CompositionInputFields({goal,initial,disabled,send,suggestion,knowledge}:{
+export function CompositionInputFields({goal,initial,disabled,send,suggestion,knowledge,members=[]}:{
+ members?:readonly {id:string;name:string}[];
  goal:CompositionGoal;initial:CompositionInput|undefined;disabled:boolean;
  suggestion?:{item:number;count:number}|{task:number};
  knowledge?:Pick<PromiseKnowledge,'semantic'|'interaction'>;
@@ -88,7 +89,12 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
    return;
   }
   const {spec}=parsed;
-  const alternatives=spec.when?receiptAlternatives(spec.when):undefined;
+  const task=spec.when?.kind==='task-completion'?spec.when:undefined;
+  const candidates=task?goal.tasks.flatMap(({label,duration},index)=>
+   label.normalize('NFKC')===task.label.normalize('NFKC')&&duration===task.duration?[index]:[]):[];
+  const actor=task?(task.member===undefined?null:members[task.member-1]?.id):undefined;
+  const taskRequirement=actor!==undefined&&candidates.length===1?{task:candidates[0]!,actor}:undefined;
+  const alternatives=taskRequirement?[[]]:spec.when?receiptAlternatives(spec.when):undefined;
   const participation=spec.actions.some(action=>action.kind==='participate');
   if((spec.when&&!alternatives)||(participation&&!alternatives?.every(branch=>
    branch.some(({item})=>goal.items[item]?.service==='free-pickup')))){
@@ -103,7 +109,7 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
     ...(demand&&'count' in demand?{need:String(demand.count),acceptReplacement:false}:{})};
   }));
   if(alternatives&&spec.implication!=='unconditional')setCondition({version:spec.semanticVersion,alternatives,
-   implication:spec.implication,...(participation?{participation:true}:{})});
+   implication:spec.implication,...(participation?{participation:true}:{}),...(taskRequirement?{taskRequirement}:{})});
   setShowFields(!participation);
   setReviewedStatement(statement);
   setSemanticStatus('已預填下方欄位。請核對原句、數量及條件後再儲存或分享。');
@@ -137,7 +143,11 @@ export function CompositionInputFields({goal,initial,disabled,send,suggestion,kn
    <legend>{condition.participation
     ?condition.implication==='necessary'?'符合下列條件才願意參加':'符合下列條件，我願意參加'
     :'至少符合下列一組條件'}</legend>
-   <ul>{condition.alternatives.map((branch,index)=><li key={index}>
+   {condition.taskRequirement&&<p>
+    {members.find(person=>person.id===condition.taskRequirement?.actor)?.name??'可協助的成員'}
+    {condition.taskRequirement.actor?.slice(0,6)} 完成「{goal.tasks[condition.taskRequirement.task]?.label}」後才提供。
+   </p>}
+   <ul>{condition.alternatives.filter(branch=>branch.length>0).map((branch,index)=><li key={index}>
     {branch.map(({item,count})=>`我收到至少 ${count} 份「${goal.items[item]?.label}」${goal.items[item]?.service?'（無須支付乘車費）':''}`).join('，且')}
    </li>)}</ul>
    <button type="button" className="text-button" onClick={()=>{

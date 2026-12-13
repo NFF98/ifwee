@@ -3,10 +3,12 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestError, TestResult } from '@playwright/test/reporter';
 import { caseHeaders, cases, readCsv } from './manifest';
+import {localAcceptance} from './accounts';
 import { gateProject, runDirectory } from './run-paths';
 
-const output = resolve(runDirectory, 'alpha12-result');
-const source = '880a55ac5b0adcb9cd3948eafa9cd7ef58f4d429';
+const output = resolve(runDirectory, localAcceptance?'alpha13-result':'alpha12-result');
+const source = localAcceptance?(process.env.IFWEE_ALPHA13_SOURCE??'Alpha 1.3 工作副本'):'880a55ac5b0adcb9cd3948eafa9cd7ef58f4d429';
+const title=localAcceptance?'IFWEE Alpha 1.3 隔離本機產品回歸':'IFWEE Alpha 1.2 驗收報告';
 const allowed = ['PASS', 'FAIL', 'BLOCKED', 'NOT RUN', 'N/A'] as const;
 type Status = typeof allowed[number];
 export type Outcome = { status: Status; actual: string; durationMs: number | null; evidence: string[]; human: string };
@@ -34,20 +36,21 @@ export function writeReports(outcomes: ReadonlyMap<string, Outcome>, deploymentE
   });
   const counts = Object.fromEntries(allowed.map(status => [status, rows.filter(row => row.status === status).length])) as Record<Status, number>;
   const p0 = rows.filter(row => row.priority === 'P0' && row.status !== 'PASS').map(row => row.id);
-  const accepted = gate.status === 'PASS' && !deploymentError && counts.PASS >= 95 && p0.length === 0;
-  const result = { source, finishedAt: new Date().toISOString(), denominator: 100, selected, counts, p0Pending: p0, accepted, deploymentError, gate, rows };
+  const accepted = !localAcceptance && gate.status === 'PASS' && !deploymentError && counts.PASS >= 95 && p0.length === 0;
+  const result = { source, finishedAt: new Date().toISOString(), scope:localAcceptance?'synthetic-auth-local-postgres':'live-alpha12', denominator: 100, selected, counts, p0Pending: p0, accepted, deploymentError, gate, rows };
   writeFileSync(resolve(directory, 'results.json'), `${JSON.stringify(result, null, 2)}\n`);
 
   writeFileSync(resolve(directory, 'index.html'), `<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>IFWEE Alpha 1.2 驗收報告</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
 <style>body{font:16px/1.55 system-ui,sans-serif;max-width:1200px;margin:32px auto;padding:0 16px;color:#193247}h1{font-size:28px}a{color:#005ea2}table{border-collapse:collapse;width:100%}td,th{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #d5e0e8}th{background:#edf4fa;position:sticky;top:0}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:inherit}.pass{color:#176534}.fail{color:#a22c22}nav{margin:16px 0}label{display:block;margin:12px 0}select{font:inherit}</style>
-<h1>IFWEE Alpha 1.2 驗收報告</h1><p>部署來源 <code>${source}</code></p>
+<h1>${title}</h1><p>程式來源 <code>${source}</code></p>
 <p>固定分母 ${result.denominator}，本輪選取 ${selected} 案。${allowed.map(status => `${status} ${counts[status]}`).join(' · ')}</p>
+${localAcceptance?'<p>本機驗收使用實際 PWA 和 PostgreSQL，登入與通知傳輸使用隔離測試接線，不計入實際部署門檻。</p>':''}
 <p>共用流程閘門 ${gate.status}　${html(gate.actual)}</p>
 <p>驗收門檻為 95／100 且所有 P0 通過。本輪${accepted ? '已達門檻' : '未達門檻'}。</p>
 ${deploymentError ? `<p class="fail">${html(deploymentError)}</p>` : ''}
 <p>待通過 P0　${p0.join('、') || '無'}</p>
-<nav><a href="acceptance.xlsx">Excel 結果矩陣</a> · <a href="results.json">JSON 結果</a> · <a href="../alpha12-html/index.html">Playwright 詳細報告與媒體</a></nav>
+<nav><a href="acceptance.xlsx">Excel 結果矩陣</a> · <a href="results.json">JSON 結果</a> · <a href="${localAcceptance?'../playwright/index.html':'../alpha12-html/index.html'}">Playwright 詳細報告與媒體</a></nav>
 <label for="filter">依狀態篩選 <select id="filter"><option value="">全部案例</option>${allowed.map(status => `<option>${status}</option>`).join('')}</select></label>
 <table><thead><tr><th scope="col">案例</th><th scope="col">狀態</th><th scope="col">實際結果／待辦</th><th scope="col">核准判準</th><th scope="col">證據</th></tr></thead><tbody>
 ${rows.map(row => `<tr data-state="${row.status}"><td><strong>${row.id} ${html(row.title)}</strong><br>${html(row.priority)} · ${html(row.module)}</td><td class="${row.status.toLowerCase()}">${row.status}</td><td><pre>${html(row.actual)}</pre>${row.durationMs === null ? '' : `<small>${row.durationMs} ms</small>`}</td><td><details><summary>查看判準</summary><p>${html(row.expected)}</p></details></td><td>${row.evidence.map((path, index) => `<a href="${html(path.split('/').map(encodeURIComponent).join('/'))}">檔案 ${index + 1}</a>`).join('<br>')}</td></tr>`).join('\n')}
@@ -142,7 +145,7 @@ export default class AcceptanceReporter implements Reporter {
       if (receipt.status !== 0) this.suiteError = '執行後部署憑據未通過核對。本輪結果不能計入正式驗收。';
     }
     const report = writeReports(this.outcomes, this.suiteError, output, this.gate, this.selected.size);
-    console.log(`Alpha 1.2 驗收結果 ${JSON.stringify(report.counts)}，共 ${report.denominator} 案。`);
-    if (result.status === 'passed' && (this.suiteError || (this.selected.size === 100 && !report.accepted))) return { status: 'failed' as const };
+    console.log(`${title} ${JSON.stringify(report.counts)}，共 ${report.denominator} 案。`);
+    if (result.status === 'passed' && (this.suiteError || (!localAcceptance && this.selected.size === 100 && !report.accepted))) return { status: 'failed' as const };
   }
 }

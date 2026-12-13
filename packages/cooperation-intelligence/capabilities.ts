@@ -35,6 +35,7 @@ export type ResourceSupply = ResourceKind & {
  id:string;owner:string;amount:number;reserve:number;divisible:boolean;willingness:'yes'|'no'|'unknown';
  repairCost:number;
  allowQuestion?:boolean;
+ prerequisiteTask?:string;
 };
 export type ResourceNeed = ResourceKind & {id:string;owner:string;amount:number};
 export type Availability = {
@@ -54,6 +55,7 @@ export type CandidateRequest = {
  canSubstitute?:(supply:ResourceSupply)=>boolean;
  acceptsSubstitute?:(need:ResourceNeed)=>boolean;
  canTransfer?:(supply:ResourceSupply,need:ResourceNeed)=>boolean;
+ canAssign?:(need:ReservationNeed,actor:string)=>boolean;
 };
 type Ready = {
  status:'ready'; model:Model;
@@ -134,7 +136,7 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
     const min=canSubstitute?1:Math.max(1,need.amount-(available-free));
     for(let amount=supply.divisible?min:supply.amount;amount<=max;amount++){
      spend();
-     emitted({kind:'transfer',legs:[{from:supply.id,to:need.id,amount}],needs:[],
+     emitted({kind:'transfer',legs:[{from:supply.id,to:need.id,amount}],needs:supply.prerequisiteTask?[{id:supply.prerequisiteTask,amount:1}]:[],
       requires:supply.willingness==='unknown'?['supply-'+supply.id]:[],repairCost:supply.repairCost},tags);
     }
    }
@@ -155,7 +157,7 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
      const copies=Math.min(Math.floor((supply.amount-supply.reserve)/before.amount),Math.floor(need.amount/after.amount));
      for(let copy=0;copy<copies;copy++){
       spend();
-      emitted({kind:'convert',recipe:recipe.id,inputs:[supply.id],outputs:[need.id],needs:[],
+      emitted({kind:'convert',recipe:recipe.id,inputs:[supply.id],outputs:[need.id],needs:supply.prerequisiteTask?[{id:supply.prerequisiteTask,amount:1}]:[],
        requires:supply.willingness==='unknown'?['supply-'+supply.id]:[],repairCost:supply.repairCost},['SUBSTITUTE']);
      }
     }
@@ -177,7 +179,7 @@ export function buildCooperationCandidates(request: CandidateRequest): Candidate
    goal.push({id:need.id,amount:1});
    const available=[...calendars.values()].filter(entry=>entry.willingness!=='no');
    const variants=need.kind==='meeting'?[available.filter(entry=>need.people.includes(entry.owner))]
-    :available.filter(entry=>entry.skills.includes(need.skill)).map(entry=>[entry]);
+    :available.filter(entry=>entry.skills.includes(need.skill)&&request.canAssign?.(need,entry.owner)!==false).map(entry=>[entry]);
    if(need.kind==='meeting'){
     const people=new Set(need.people);
     if(people.size!==need.people.length||people.size<2||need.people.some(person=>!roster.has(person)))throw invalid;

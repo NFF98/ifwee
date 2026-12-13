@@ -1,10 +1,11 @@
 import { expect, type Locator } from '@playwright/test';
+import {proposalEntry} from './accounts';
 import type { RoundView } from '../../packages/social-function-runtime/cooperation-round-host';
 import { button, card, list, observe, refresh, round, snapshot, type Live, type User } from './session';
 
 export type Goal =
   | { kind: 'resource'; name: string; amount: number }
-  | { kind: 'activity'; cost: number; min: number; max?: number }
+  | { kind: 'activity'; cost: number; min: number; max?: number; unequal?:boolean }
   | { kind: 'meeting'; start: string; end: string; duration: number }
   | { kind: 'composition'; items: Item[]; tasks?: Task[] };
 type Item = [label: string, amount: number, equivalentTo?: number | 'pickup'];
@@ -22,7 +23,7 @@ export function tomorrow(hour: string, zone = 'Asia/Tokyo') {
 export const jst = (hour: string) => Date.parse(`${tomorrow(hour)}+09:00`) / 60_000;
 
 export async function draft(user: User, title: string, summary: string, alreadyOpen = false) {
-  if (!alreadyOpen) await button(user.page, '＋ 提議合作').click();
+  if (!alreadyOpen) await button(user.page, proposalEntry).click();
   await user.page.getByLabel('想一起完成什麼？').fill(title);
   await user.page.getByLabel('要達到的目標與必要條件').fill(summary);
 }
@@ -37,6 +38,7 @@ export async function setGoal(user: User, goal: Goal) {
     await page.getByLabel('全部費用（整數）').fill(String(goal.cost));
     await page.getByLabel('最少參與人數').fill(String(goal.min));
     await page.getByLabel('最多參與人數').fill(String(goal.max ?? 200));
+    if(goal.unequal)await page.getByRole('checkbox',{name:'允許依本人上限調整各自分攤'}).check();
   } else if (goal.kind === 'meeting') {
     await page.getByLabel('最早可開始').fill(goal.start);
     await page.getByLabel('最晚需結束').fill(goal.end);

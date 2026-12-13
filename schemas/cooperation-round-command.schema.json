@@ -6,7 +6,7 @@
   "properties": {
     "action": {
       "enum": ["cooperation_round_get", "cooperation_round_input", "cooperation_round_defer", "cooperation_round_answer", "cooperation_round_select",
-        "cooperation_round_confirm", "cooperation_round_refuse", "cooperation_round_fulfill"]
+        "cooperation_round_confirm", "cooperation_round_refuse", "cooperation_round_fulfill", "cooperation_round_dispute", "cooperation_round_reward"]
     },
     "groupId": {"$ref": "#/$defs/id"},
     "roundId": {"$ref": "#/$defs/id"},
@@ -15,7 +15,7 @@
     "privateRevision": {"$ref": "#/$defs/revision"},
     "mode": {"enum": ["private", "share", "withdraw"]},
     "value": {"$ref": "#/$defs/input"},
-    "answer": {"type": "boolean"},
+    "answer": {"oneOf":[{"type":"boolean"},{"type":"integer","minimum":1,"maximum":1000000}]},
     "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
   },
   "additionalProperties": false,
@@ -40,7 +40,7 @@
     },
     {
       "properties": {"action": {"enum": ["cooperation_round_select", "cooperation_round_confirm",
-        "cooperation_round_refuse", "cooperation_round_fulfill"]}},
+        "cooperation_round_refuse", "cooperation_round_fulfill", "cooperation_round_dispute", "cooperation_round_reward"]}},
       "required": ["operationId", "expectedRevision", "digest"],
       "maxProperties": 6
     }
@@ -127,13 +127,17 @@
         "version": {"const": "ifwee-promise-zh-Hant-1"},
         "participation": {"const": true},
         "implication": {"enum": ["necessary", "willing-if"]},
+        "taskRequirement":{"type":"object","required":["task","actor"],"additionalProperties":false,"properties":{
+          "task":{"type":"integer","minimum":0,"maximum":3},"actor":{"oneOf":[{"$ref":"#/$defs/id"},{"type":"null"}]}
+        }},
         "alternatives": {"type": "array", "minItems": 1, "maxItems": 8, "items": {
-          "type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true, "items": {
+          "type": "array", "maxItems": 6, "uniqueItems": true, "items": {
             "type": "object", "required": ["item", "count"], "additionalProperties": false,
             "properties": {"item": {"$ref": "#/$defs/itemIndex"}, "count": {"$ref": "#/$defs/quantity", "minimum": 1}}
           }
         }}
-      }
+      },
+      "allOf":[{"if":{"not":{"required":["taskRequirement"]}},"then":{"properties":{"alternatives":{"items":{"minItems":1}}}}}]
     },
     "supply": {
       "type": "object", "required": ["item", "count", "reserve", "divisible", "acceptEquivalent"],

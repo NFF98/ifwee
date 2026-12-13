@@ -88,7 +88,12 @@ test('完整界內無解與工作額度截斷分開，即使已有暫時見證�
   const { name: _, expected: _expected, ...model } = fixed[4];
   assert.equal(solve({ ...model, depth: 0 }).status, 'bounded-infeasible');
   assert.equal(solve({ ...model, depth: 1 }).plans[0].repairCost, 3);
-  assert.deepEqual(solve(model, 3), { status: 'unknown', plans: [], work: 3 });
+  const partial = solve(model, 3);
+  assert.equal(partial.status, 'feasible');
+  assert.equal(partial.complete, false);
+  assert.equal(partial.work, 3);
+  assert.equal(replay(model, new Set(), partial.plans[0].steps), 3);
+  assert.deepEqual(solve(model, 1), { status: 'unknown', plans: [], work: 1 });
 });
 
 test('有界整數回歸與獨立正向枚舉在 1,000 個不同模型、8,000 個世界一致', () => {

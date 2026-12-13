@@ -1,7 +1,7 @@
 import {buildCooperationCandidates, type Availability, type ReservationNeed, type ResourceNeed, type ResourceSupply, type ReviewRecipe} from '../cooperation-intelligence/capabilities.ts';
 import {solveRound} from '../cooperation-intelligence/round-core.ts';
 import {mergeReceipts,promiseBranchLimit,promiseSemanticVersion,type Receipt} from '../cooperation-intelligence/promise-semantics.ts';
-import {integer, invalid, keys} from './cooperation-command.ts';
+import {id, integer, invalid, keys} from './cooperation-command.ts';
 
 export type CompositionGoal = {
  kind:'composition';
@@ -13,9 +13,10 @@ export type CompositionInput = {
  supplies:{item:number;count:number;reserve:number;divisible:boolean;acceptEquivalent:boolean}[];
  needs:{item:number;count:number;acceptReplacement:boolean}[];
  time:{start:number;end:number;skills:number[]}|null;
- condition?:{version:typeof promiseSemanticVersion; alternatives:Receipt[][];participation?:true;implication?:'necessary'|'willing-if'};
+ condition?:{version:typeof promiseSemanticVersion; alternatives:Receipt[][];participation?:true;implication?:'necessary'|'willing-if';
+  taskRequirement?:{task:number;actor:string|null}};
 };
-type Step = ({kind:'transfer'}|{kind:'substitute';replacementFor:string}) & {from:string;to:string;item:string;amount:number}
+type Step = ({kind:'transfer'}|{kind:'substitute';replacementFor:string}) & {from:string;to:string;item:string;amount:number;afterTask?:string}
  | {kind:'delegate';actor:string;requester:string;task:string;start:number;end:number};
 export type CompositionPlan = {steps:Step[];participants:string[];repairCost:number};
 type CompositionOutcome = {status:'feasible';plan:CompositionPlan}
@@ -87,7 +88,11 @@ export function parseCompositionInput(raw:unknown):CompositionInput{
 function parseCondition(raw:unknown):NonNullable<CompositionInput['condition']>{
  const participation=Boolean(raw&&typeof raw==='object'&&Object.hasOwn(raw,'participation'));
  const hasImplication=Boolean(raw&&typeof raw==='object'&&Object.hasOwn(raw,'implication'));
- const fields=keys(raw,['version','alternatives',...(participation?['participation']:[]),...(hasImplication?['implication']:[])]);
+ const hasTask=Boolean(raw&&typeof raw==='object'&&Object.hasOwn(raw,'taskRequirement'));
+ const fields=keys(raw,['version','alternatives',...(participation?['participation']:[]),...(hasImplication?['implication']:[]),
+  ...(hasTask?['taskRequirement']:[])]);
+ const task=hasTask?keys(fields.taskRequirement,['task','actor']):null;
+ const taskRequirement=task?{task:integer(task.task,0,3),actor:task.actor===null?null:id(task.actor)}:undefined;
  const implication=fields.implication;
  if(participation&&fields.participation!==true)return invalid();
  if(hasImplication&&implication!=='necessary'&&implication!=='willing-if')return invalid();
@@ -97,17 +102,20 @@ function parseCondition(raw:unknown):NonNullable<CompositionInput['condition']>{
    const term=keys(entry,['item','count']);
    return {item:integer(term.item,0,5),count:integer(term.count,1,100)};
   });
-  if(!branch.length)return invalid();
+  if(!branch.length&&!taskRequirement)return invalid();
   unique(branch.map(receipt=>receipt.item));
   return branch;
  });
  if(!alternatives.length)return invalid();
  return {version:promiseSemanticVersion,alternatives,...(participation?{participation:true as const}:{}),
+  ...(taskRequirement?{taskRequirement}:{}),
   ...(implication==='necessary'||implication==='willing-if'?{implication}:{})};
 }
-export function validateCompositionBindings(goal:CompositionGoal,input:CompositionInput) {
+export function validateCompositionBindings(goal:CompositionGoal,input:CompositionInput,members?:readonly string[]) {
+ const task=input.condition?.taskRequirement;
  return input.supplies.every(row=>row.item<goal.items.length)&&input.needs.every(row=>row.item<goal.items.length)
   && (input.time?.skills.every(index=>index<goal.tasks.length)??true)
+  && (!task||(task.task<goal.tasks.length&&(!members||task.actor===null||members.includes(task.actor))))
   && (input.condition?.alternatives.every(branch=>branch.every(row=>row.item<goal.items.length)&&
    (!input.condition?.participation||branch.some(row=>goal.items[row.item]?.service==='free-pickup')))??true);
 }
@@ -117,7 +125,7 @@ const taskId=(i:number)=>'task-'+i;
 const unit='piece';
 type Scope = {groupId:string;roundId:string;revision:number;now:number;deadline:number};
 export function solveComposition(goal:CompositionGoal,inputs: [string,CompositionInput][],owner:string,members:string[],scope:Scope):CompositionOutcome {
- if(inputs.some(([,input])=>!validateCompositionBindings(goal,input)))return {status:'invalid-input'};
+ if(inputs.some(([,input])=>!validateCompositionBindings(goal,input,members)))return {status:'invalid-input'};
  const ordered=[...inputs].sort(([a],[b])=>a<b?-1:a>b?1:0);
  const optional=ordered.filter(([,input])=>input.condition);
  const shared=ordered.filter(([,input])=>!input.condition);
@@ -172,9 +180,13 @@ function solveCompositionBranch(goal:CompositionGoal,inputs: [string,Composition
  const replacementTargets=new Set<string>();
  const externalReceipts=new Set<string>();
  for(const [i,item] of goal.items.entries()){
-  if(item.count){
+  // 共同門檻由每位收件者的實際交接一起滿足，只有剩餘需求才交給發起者。
+  const personalized = inputs.reduce((total, [,input]) =>
+   total + (input.needs.find(row=>row.item===i)?.count??0), 0);
+  const remainder = Math.max(0,item.count-personalized);
+  if(remainder){
    const id='group-'+itemId(i);
-   needs.push({id,owner,type:itemId(i),unit,amount:item.count});
+   needs.push({id,owner,type:itemId(i),unit,amount:remainder});
    replacementTargets.add(id);
   }
   if(item.equivalentTo===null)continue;
@@ -184,9 +196,10 @@ function solveCompositionBranch(goal:CompositionGoal,inputs: [string,Composition
  for(const [index,[actor,input]] of inputs.entries()){
   for(const row of input.supplies){
    const id=`supply-${index}-${row.item}`;
+   const task=input.condition?.taskRequirement;
    supplies.push({id,owner:actor,type:itemId(row.item),unit,amount:row.count,reserve:row.reserve,divisible:row.divisible,
-    willingness:'yes',repairCost:0});
-   if(row.acceptEquivalent&&row.divisible)substitutions.add(id);
+    willingness:'yes',repairCost:0,...(task?{prerequisiteTask:taskId(task.task)}:{})});
+   if(row.acceptEquivalent&&row.divisible&&!task)substitutions.add(id);
   }
   for(const row of input.needs){
    const id=`need-${index}-${row.item}`;
@@ -200,6 +213,10 @@ function solveCompositionBranch(goal:CompositionGoal,inputs: [string,Composition
  if(!needs.length&&!reservations.length)return {status:'conditional' as const};
  const built=buildCooperationCandidates({members,supplies,needs,availability,reservations,recipes,depth:12,
   canTransfer:(supply,need)=>!externalReceipts.has(need.id)||supply.owner!==need.owner,
+  canAssign:(need,actor)=>inputs.every(([participant,input])=>{
+   const required=input.condition?.taskRequirement;
+   return !required||taskId(required.task)!==need.id||(required.actor===null?participant!==actor:required.actor===actor);
+  }),
   canSubstitute:supply=>substitutions.has(supply.id),acceptsSubstitute:need=>replacementTargets.has(need.id)});
  if(built.status!=='ready')return built;
  const solved=solveRound({kind:'multi-step',...scope,model:{...built.model,members},reviewed:built.reviewed,memberLimit:200});
@@ -215,7 +232,10 @@ function solveCompositionBranch(goal:CompositionGoal,inputs: [string,Composition
   if(offer.kind==='transfer'){
    for(const leg of offer.legs){
     const from=accounts.get(leg.from)!,to=accounts.get(leg.to)!;
-    steps.push({kind:'transfer',from:from.owner,to:to.owner,item:goal.items[Number(to.type.slice(5))]!.label,amount:leg.amount});
+    const prerequisite=supplies.find(supply=>supply.id===leg.from)?.prerequisiteTask;
+    const afterTask=prerequisite?goal.tasks[Number(prerequisite.slice(5))]?.label:undefined;
+    steps.push({kind:'transfer',from:from.owner,to:to.owner,item:goal.items[Number(to.type.slice(5))]!.label,amount:leg.amount,
+     ...(afterTask?{afterTask}:{})});
    }
   }else if(offer.kind==='convert'){
    const from=accounts.get(offer.inputs[0]!)!,to=accounts.get(offer.outputs[0]!)!;

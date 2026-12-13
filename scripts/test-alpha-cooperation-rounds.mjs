@@ -5,6 +5,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {compilePromise} from '../packages/cooperation-intelligence/promise-semantics.ts';
 import {handleRuntimeRequest} from '../packages/social-function-runtime/server.ts';
+import {createIsolatedPostgres} from './alpha13-test-postgres.mjs';
 
 const [container]=process.argv.slice(2);
 const i=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -13,6 +14,8 @@ const secondGroupId=randomUUID();
 const registryVersions=Array.from({length:3},()=>randomUUID());
 const argsJson=value=>`convert_from(decode('${Buffer.from(JSON.stringify(value)).toString('base64')}','base64'),'UTF8')::jsonb`;
 const localModule=process.env.IFWEE_ALPHA_TEST_PG_MODULE;
+const embeddedModule=process.env.IFWEE_ALPHA_TEST_PGLITE_MODULE;
+const db=embeddedModule?await createIsolatedPostgres(embeddedModule,true):null;
 
 function psql(query){
  return new Promise((resolve,reject)=>{
@@ -28,9 +31,13 @@ function psql(query){
 }
 async function sql(query){
  try{
+  if(db){
+   const results=await db.exec(`reset role; ${query}`);
+   return results.at(-1)?.rows[0]?.result??null;
+  }
   if(localModule){
    const {default:{Client}}=await import(localModule);
-   const client=new Client({host:'127.0.0.1',port:54921,database:process.env.IFWEE_ALPHA_TEST_PG_DATABASE??'ifwee_alpha',user:'postgres'});
+   const client=new Client({host:'127.0.0.1',port:Number(process.env.IFWEE_ALPHA_TEST_PG_PORT??54921),database:process.env.IFWEE_ALPHA_TEST_PG_DATABASE??'ifwee_alpha',user:'postgres'});
    await client.connect();
    try{
     const response=await client.query(query);
@@ -43,6 +50,8 @@ async function sql(query){
   return result?JSON.parse(result):null;
  }catch(error){
   if(error.code==='42501')throw Error('FORBIDDEN');
+  if(error.code==='40001')throw Error('REVISION_CONFLICT');
+  if(db&&/^[A-Z_]+$/.test(error.message))throw Error(error.message);
   const code=/ERROR:\s+([A-Z_]+)/.exec(String(error.stderr))?.[1];
   if(code)throw Error(code);
   throw error;
@@ -51,7 +60,7 @@ async function sql(query){
 const deps={
  identify:async token=>({a,b,outsider}[token]??null),
  rpc:async(name,args)=>{
-  assert.ok(['ifwee_cooperation','ifwee_cooperation_round'].includes(name));
+  assert.ok(['ifwee_cooperation','ifwee_cooperation_round','ifwee_cooperation_analysis'].includes(name));
   assert.match(args.p_actor,/^[a-f0-9-]{36}$/);
   assert.match(args.p_action,/^[a-z]+$/);
   return sql(`set role service_role; select public.${name}('${args.p_actor}','${args.p_action}',${argsJson(args.p_args)}) as result;`);
@@ -184,16 +193,29 @@ try{
  assert.equal((await resource.get('a')).plan,null);
  await resource.input('b','share',{...resourceInput,amount:3,reserve:0},await resource.get('b'));
  await resource.decision('a','select',await resource.get('a'));
- await resource.decision('a','confirm',await resource.get('a'));
- assert.equal((await resource.get('b')).stage,'confirming');
- await resource.decision('b','confirm',await resource.get('b'));
- assert.equal((await resource.get('b')).stage,'committed');
- await resource.decision('a','fulfill',await resource.get('a'));
- const last=await resource.get('b');
+ const [versionA,versionB]=await Promise.all([resource.get('a'),resource.get('b')]);
+ await Promise.all([resource.decision('a','confirm',versionA),resource.decision('b','confirm',versionB)]);
+ const [committedA,last]=await Promise.all([resource.get('a'),resource.get('b')]);
+ assert.equal(last.stage,'committed');
+ assert.equal(last.confirmedCount,2);
+ assert.equal(last.reward,null);
+ await resource.command('b','reward',{operationId:randomUUID(),expectedRevision:last.revision,digest:last.plan.digest},403);
+ await resource.decision('a','fulfill',committedA);
+ assert.equal((await resource.get('b')).success,'partial');
  const fulfillment={operationId:randomUUID(),expectedRevision:last.revision,digest:last.plan.digest};
  await resource.command('b','fulfill',fulfillment);
  assert.equal((await resource.command('b','fulfill',fulfillment)).replayed,true);
- assert.equal((await resource.get('a')).stage,'completed');
+ const achieved=await resource.get('a');
+ assert.equal(achieved.stage,'completed');
+ assert.equal(achieved.success,'achieved');
+ assert.equal(achieved.reward,'available');
+ const reward={operationId:randomUUID(),expectedRevision:achieved.revision,digest:achieved.plan.digest};
+ await resource.command('a','reward',{...reward,expectedRevision:achieved.revision-1},409);
+ await resource.command('outsider','reward',reward,403);
+ await resource.command('a','reward',reward);
+ assert.equal((await resource.command('a','reward',reward)).replayed,true);
+ assert.equal((await resource.get('a')).reward,'recorded');
+ assert.equal((await resource.get('b')).reward,'available');
  assert.equal((await list('a')).find(p=>p.id===resource.round.proposalId).status,'completed');
  console.log('PASS Alpha resource round: private input, share, multi-step calculation, versioned consent, revoke, fulfillment, history');
 
@@ -380,15 +402,66 @@ try{
  assert.equal(exchangeView.plan.steps.length,3);
  await exchange.decision('a','select',exchangeView);
  const concurrent=await exchange.get('a');
- const competing=await Promise.allSettled(['a','b'].map(actor=>exchange.decision(actor,'confirm',concurrent)));
- assert.equal(competing.filter(result=>result.status==='fulfilled').length,1);
- assert.match(String(competing.find(result=>result.status==='rejected')?.reason),/REVISION_CONFLICT/);
- const retry=competing[0].status==='fulfilled'?'b':'a';
- await exchange.decision(retry,'confirm',await exchange.get(retry));
+ await Promise.all(['a','b'].map(actor=>exchange.decision(actor,'confirm',concurrent)));
+ assert.equal((await exchange.get('b')).confirmedCount,2);
  assert.equal((await exchange.get('b')).stage,'confirming');
  await exchange.decision('outsider','confirm',await exchange.get('outsider'));
  assert.equal((await exchange.get('a')).stage,'committed');
  console.log('PASS Alpha exchange: three-party cycle synthesized from inputs and committed only after every affected actor confirms');
+ const committedExchange=await exchange.get('a');
+ await exchange.decision('a','fulfill',committedExchange);
+ await exchange.decision('b','dispute',committedExchange);
+ const disputed=await exchange.get('outsider');
+ assert.equal(disputed.success,'disputed');
+ assert.equal(disputed.reward,null);
+ await exchange.command('outsider','fulfill',{operationId:randomUUID(),expectedRevision:disputed.revision,digest:disputed.plan.digest},403);
+ console.log('PASS Alpha 1.3 dispute after partial fulfillment blocks achievement and reward');
+ const scopedId=randomUUID();
+ assert.equal((await call('a',{action:'cooperation_members'})).length,3);
+ await call('a',{action:'cooperation_propose',proposalId:scopedId,title:'指定成員',summary:'只需兩位成員',
+  deadline:Date.now()+600000,policy:{kind:'all'},participantIds:[a,b],goal:{kind:'resource',name:'器材',amount:1}});
+ await call('outsider',{action:'cooperation_respond',proposalId:scopedId,expectedRevision:0,operationId:randomUUID(),decision:'accept'},403);
+ await call('b',{action:'cooperation_respond',proposalId:scopedId,expectedRevision:0,operationId:randomUUID(),decision:'accept'});
+ const scoped=(await list('b')).find(card=>card.id===scopedId);
+ const scopedView=await call('b',{action:'cooperation_round_get',roundId:scoped.roundId});
+ assert.deepEqual(scopedView.members.map(actor=>actor.id),[a,b]);
+ await call('outsider',{action:'cooperation_round_get',roundId:scoped.roundId},403);
+ console.log('PASS Alpha 1.3 selected roster and non-participant authorization');
+
+ const messageId=randomUUID();
+ const draftId=randomUUID();
+ const body='需要6個座位';
+ await sql(`insert into public.messages(id,group_id,author_id,client_message_id,seq,body)
+  values('${messageId}','${groupId}','${a}','${randomUUID()}',1,'${body}');`);
+ const analysis={jobId:randomUUID(),draftId,draftVersion:1,provider:'local',consent:true,
+  selection:[{id:messageId,hash:createHash('sha256').update(body).digest('hex')}]};
+ const startAnalysis=(actor,record,expected=200,group=groupId)=>
+  call(actor,{action:'cooperation_analysis_start',...record},expected,group);
+ const analyze=(actor,action,jobId,expected=200,group=groupId)=>
+  call(actor,{action:`cooperation_analysis_${action}`,jobId},expected,group);
+ await startAnalysis('a',{...analysis,consent:false},400);
+ await startAnalysis('b',analysis,403);
+ await startAnalysis('a',analysis,403,secondGroupId);
+ await startAnalysis('a',{...analysis,selection:[{id:messageId,hash:'0'.repeat(64)}]},403);
+ assert.equal((await startAnalysis('a',analysis)).status,'pending');
+ assert.equal((await startAnalysis('a',analysis)).jobId,analysis.jobId);
+ await startAnalysis('a',{...analysis,provider:'gemini'},409);
+ await analyze('b','status',analysis.jobId,403);
+ await analyze('a','status',analysis.jobId,403,secondGroupId);
+ const ready=await analyze('a','status',analysis.jobId);
+ assert.equal(ready.status,'ready');
+ assert.deepEqual(ready.result.goalDraft,{kind:'resource',name:'座位',amount:6});
+ assert.ok(!Object.hasOwn(ready,'source'));
+ const provider={...analysis,jobId:randomUUID(),draftVersion:2,provider:'gemini'};
+ assert.equal((await startAnalysis('a',provider)).status,'disabled');
+ assert.equal((await analyze('a','status',provider.jobId)).status,'disabled');
+ assert.equal((await analyze('a','status',analysis.jobId)).status,'revoked');
+ assert.equal((await analyze('a','revoke',provider.jobId)).status,'revoked');
+ const expired={...analysis,jobId:randomUUID(),draftVersion:3};
+ await startAnalysis('a',expired);
+ await sql(`update ifwee_private.cooperation_analysis_jobs set expires_at=now()-interval '1 second' where id='${expired.jobId}';`);
+ assert.equal((await analyze('a','status',expired.jobId)).status,'expired');
+ console.log('PASS Alpha 1.3 analysis consent: actor, group, content hash, replay, expiry, revocation and disabled Gemini');
 }finally{
  await sql(`delete from public.groups where id in ('${groupId}','${secondGroupId}');
   delete from ifwee_private.cooperation_discovery_channels where version_id in ('${registryVersions.join("','")}');

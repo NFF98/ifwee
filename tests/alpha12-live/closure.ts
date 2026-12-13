@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { automated, pending, type Recipe } from './recipe';
 import { accept, action, activity, composition, cost, edit, jst, mix, noPlan, openRound, plan, quantities, resource, seats, setGoal, shareToggle, startRound, submitDraft, tomorrow, verifyRound } from './flows';
-import { alphaApi } from './accounts';
+import { alphaApi,alphaUrl,localAcceptance } from './accounts';
 import { button, card, isRuntime, list, observe, refresh, round, sendChat, snapshot, type Live, type User } from './session';
 
 const runtime = `${alphaApi}/functions/v1/ifwee-runtime`;
@@ -124,7 +124,7 @@ export const closure: Record<string, Recipe> = {
         confirmSent();
         await held;
       }
-      await route.continue();
+      if(localAcceptance)await route.fallback();else await route.continue();
     });
     try {
       const rejected = live.b.page.waitForResponse(response => isRuntime(response, 'cooperation_round_confirm'), { timeout: 25_000 });
@@ -156,9 +156,13 @@ export const closure: Record<string, Recipe> = {
     await live.a.page.route(runtime, async route => {
       const request = route.request();
       const payload = request.method() === 'POST' ? request.postDataJSON() : undefined;
-      if (payload?.action !== 'cooperation_round_input' || delivered) { await route.continue(); return; }
+      if (payload?.action !== 'cooperation_round_input' || delivered) {
+        if(localAcceptance)await route.fallback();else await route.continue();
+        return;
+      }
       originalId = payload.operationId;
-      const response = await route.fetch({ maxRedirects: 0, maxRetries: 0, timeout: 10_000 });
+      const response = await route.fetch({ maxRedirects: 0, maxRetries: 0, timeout: 10_000,
+       ...(localAcceptance?{url:new URL('/functions/v1/ifwee-runtime',alphaUrl).href}:{}) });
       const receipt = await response.json();
       delivered = response.ok() && receipt.ok === true;
       await route.abort('connectionreset');

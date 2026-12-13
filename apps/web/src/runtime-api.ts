@@ -3,8 +3,9 @@ import type {Capability} from './graph-discovery';
 import type {GraphIntent,ProductionQuestion,proposeGraphCustomization} from '../../../packages/batch-factory/card-factory.ts';
 import type {readGraphProjection} from '../../../packages/social-function-runtime/graph.ts';
 import type {TypedCatalog,TypedSnapshot} from '../../../packages/social-function-runtime/typed-host.ts';
-import type {CooperationAction,ProposalCard,ProposalDraft} from '../../../packages/social-function-runtime/cooperation-host.ts';
+import type {CooperationAction,ProposalCard,ProposalDraft,ProposalMember} from '../../../packages/social-function-runtime/cooperation-host.ts';
 import type {RoundView} from '../../../packages/social-function-runtime/cooperation-round-host.ts';
+import type {AnalysisView} from '../../../packages/social-function-runtime/cooperation-analysis.ts';
 import {backend} from './backend';
 import {validateTemplate} from '../../../packages/social-function-runtime/runtime.ts';
 export type Catalog={templates:{id:string;spec:Template}[];instances:{id:string;title:string;revision:number;deadline:string;status:string}[]};
@@ -59,8 +60,15 @@ export const typedApi={
   request<{revision:number;replayed:boolean}>({action:'typed_command',instanceId,command}),
 };
 type ProposalReceipt={proposalId:string;revision:number;replayed:boolean};
+export const cooperationAnalysisApi={
+ start:(groupId:string,jobId:string,draftId:string,draftVersion:number,selection:{id:string;hash:string}[])=>
+  request<AnalysisView>({action:'cooperation_analysis_start',groupId,jobId,draftId,draftVersion,selection,provider:'local',consent:true}),
+ status:(groupId:string,jobId:string)=>request<AnalysisView>({action:'cooperation_analysis_status',groupId,jobId}),
+ revoke:(groupId:string,jobId:string)=>request<AnalysisView>({action:'cooperation_analysis_revoke',groupId,jobId}),
+};
 export const cooperationApi={
  list:(groupId:string)=>request<ProposalCard[]>({action:'cooperation_list',groupId}),
+ members:(groupId:string)=>request<ProposalMember[]>({action:'cooperation_members',groupId}),
  propose:(draft:ProposalDraft)=>request<ProposalReceipt>({action:'cooperation_propose',...draft}),
  respond:(groupId:string,proposalId:string,expectedRevision:number,operationId:string,action:CooperationAction)=>
   request<ProposalReceipt>(action==='cancel'

@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
-export const alphaUrl = 'https://nff98.github.io/ifwee-alpha-preview/';
-export const alphaApi = 'https://qrvevcevnadlbytapakx.supabase.co';
+export const localAcceptance=process.env.IFWEE_ALPHA13_LOCAL==='1';
+export const alphaUrl = localAcceptance?'http://127.0.0.1:4195/':'https://nff98.github.io/ifwee-alpha-preview/';
+export const alphaApi = localAcceptance?'https://alpha-browser.test':'https://qrvevcevnadlbytapakx.supabase.co';
+export const proposalEntry=localAcceptance?'喬一下':'＋ 提議合作';
 export type Account = { alias: string; email: string; password: string };
 
 export function parseAccounts(text: string): Account[] {
@@ -26,6 +28,9 @@ export function parseAccounts(text: string): Account[] {
 }
 
 export function loadAccounts() {
+  if(localAcceptance)return {rotated:true,accounts:[...'ABCDEFGHIJKLMNOPQRST'].map(alias=>({
+    alias,email:`${alias.toLowerCase()}@alpha13.test`,password:'ifwee-local-acceptance',
+  }))};
   let text: string;
   try { text = readFileSync('.env.alpha12-founder', 'utf8').replace(/^\uFEFF/, ''); }
   catch { throw new Error('無法讀取本機 .env.alpha12-founder。'); }

@@ -15,6 +15,7 @@ export type Model = {
   goal: readonly number[];
   facts: Readonly<Record<string, FactValue>>;
   depth: number;
+  singleUse?: boolean;
   actions: readonly Action[];
 };
 
@@ -24,13 +25,14 @@ export type SearchResult = {
   status: 'feasible' | 'conditional' | 'bounded-infeasible' | 'unknown';
   plans: Plan[];
   work: number;
+  complete?: false;
 };
 
 export const searchWorkLimit = 12_000;
 
 type IndexedAction = {
   id: string;
-  required: number;
+  required: bigint;
   precondition: number[];
   delta: number[];
   cost: number;
@@ -38,7 +40,7 @@ type IndexedAction = {
 
 type Suffix = {
   stock: readonly number[];
-  required: number;
+  required: bigint;
   cost: number;
   steps: string[];
 };
@@ -47,12 +49,12 @@ function compareId(a: string, b: string) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function actionIndex(model: Model, unknown: Map<string, number>) {
+function actionIndex(model: Model, unknown: Map<string, bigint>) {
   const producers: IndexedAction[][] = model.initial.map(() => []);
   const actions = [...model.actions].sort((a, b) => compareId(a.id, b.id));
   for (const action of actions) {
     if (action.requires.some(fact => model.facts[fact] === 'no')) continue;
-    const required = action.requires.reduce((mask, fact) => mask | (unknown.get(fact) ?? 0), 0);
+    const required = action.requires.reduce((mask, fact) => mask | (unknown.get(fact) ?? 0n), 0n);
     const delta = action.produce.map((quantity, i) => quantity - action.spend[i]!);
     const precondition = action.needs.map((quantity, i) => Math.max(quantity, action.spend[i]!));
     const indexed = { id: action.id, required, delta, precondition, cost: action.repairCost };
@@ -94,16 +96,20 @@ export function solve(model: Model, workLimit = searchWorkLimit): SearchResult {
     Object.keys(model.facts)
       .filter(fact => model.facts[fact] === 'unknown' || model.facts[fact] === 'withheld')
       .sort(compareId)
-      .map((fact, i) => [fact, 1 << i] as const),
+      .map((fact, i) => [fact, 1n << BigInt(i)] as const),
   );
   const producers = actionIndex(model, unknown);
-  const hypotheses = new Map<number, Suffix[]>();
-  const visited = new Map<string, Suffix[]>();
-  const pending: Suffix[] = [{ stock: model.goal, required: 0, cost: 0, steps: [] }];
+  const hypotheses = new Map<bigint, Suffix[]>();
+  const visited = new Set<string>();
+  const pending: Suffix[] = [{ stock: model.goal, required: 0n, cost: 0, steps: [] }];
   const limit = Math.min(workLimit, searchWorkLimit);
   let work = 0;
-  while (pending.length) {
-    if (work >= limit) return { status: 'unknown', plans: [], work };
+  let complete = true;
+  search: while (pending.length) {
+    if (work >= limit) {
+      complete = false;
+      break;
+    }
     work++;
     const node = pending.pop()!;
     if (node.stock.every((quantity, i) => quantity <= model.initial[i]!)) {
@@ -111,22 +117,32 @@ export function solve(model: Model, workLimit = searchWorkLimit): SearchResult {
       continue;
     }
     if (node.steps.length === model.depth) continue;
-    const key = `${node.steps.length};${node.required};${node.stock.join(',')}`;
-    if (!keepBest(visited, key, node)) continue;
+    const key = JSON.stringify([combination(node.steps),String(node.required),node.stock]);
+    if (visited.has(key)) continue;
+    visited.add(key);
 
     const relevant = new Set<IndexedAction>();
     node.stock.forEach((quantity, i) => {
       if (quantity > 0) producers[i]!.forEach(action => relevant.add(action));
     });
     for (const action of relevant) {
-      if (work >= limit) return { status: 'unknown', plans: [], work };
+      if (model.singleUse && node.steps.includes(action.id)) continue;
+      if (work >= limit) {
+        complete = false;
+        break search;
+      }
       work++;
-      pending.push({
+      const next = {
         stock: node.stock.map((quantity, i) => Math.max(action.precondition[i]!, quantity - action.delta[i]!)),
         required: node.required | action.required,
         cost: node.cost + action.cost,
         steps: [action.id, ...node.steps],
-      });
+      };
+      if (next.stock.every((quantity, i) => quantity <= model.initial[i]!)) {
+        keepBest(hypotheses, next.required, next);
+      } else {
+        pending.push(next);
+      }
     }
   }
 
@@ -135,6 +151,6 @@ export function solve(model: Model, workLimit = searchWorkLimit): SearchResult {
     required: [...unknown].filter(([, bit]) => node.required & bit).map(([id]) => id),
     repairCost: node.cost,
   }));
-  const status = hypotheses.has(0) ? 'feasible' : plans.length ? 'conditional' : 'bounded-infeasible';
-  return { status, plans, work };
+  const status = hypotheses.has(0n) ? 'feasible' : !complete ? 'unknown' : plans.length ? 'conditional' : 'bounded-infeasible';
+  return { status, plans, work, ...(!complete&&plans.length?{complete:false as const}:{}) };
 }

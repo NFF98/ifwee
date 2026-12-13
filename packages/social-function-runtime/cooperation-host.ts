@@ -9,7 +9,7 @@ export type CreationPolicy =
 
 export type CooperationAction = 'accept' | 'decline' | 'cancel';
 export type ProposalStatus = 'pending' | 'active' | 'cancelled' | 'declined' | 'expired' | 'roster_changed' | 'completed';
-export type CooperationGoal = {kind:'activity';totalCost:number;minParticipants:number;maxParticipants:number}
+export type CooperationGoal = {kind:'activity';totalCost:number;minParticipants:number;maxParticipants:number;costPolicy?:'within_caps'}
  | {kind:'resource';name:string;amount:number}
  | {kind:'meeting';start:number;end:number;duration:number}
  | CompositionGoal;
@@ -28,6 +28,8 @@ export type ProposalCard = {
  requiredCount: number;
  acceptCount: number;
  allowedActions: CooperationAction[];
+ canOpen?:boolean;
+ costPolicy?:'within_caps'|null;
 };
 
 export type ProposalDraft = {
@@ -38,7 +40,9 @@ export type ProposalDraft = {
  deadline: number;
  policy: CreationPolicy;
  goal: CooperationGoal;
+ participantIds?:string[];
 };
+export type ProposalMember={id:string;name:string;isOwner:boolean};
 
 type Receipt = {proposalId: string; revision: number; replayed: boolean};
 type RPC = (name: string, args: ObjectValue) => Promise<unknown>;
@@ -72,10 +76,12 @@ function policy(value: unknown): CreationPolicy {
 function goal(value: unknown): CooperationGoal {
  if (!value || typeof value !== 'object' || !('kind' in value)) return invalid();
  if(value.kind==='activity'){
-  const fields=keys(value,['kind','totalCost','minParticipants','maxParticipants']);
+  const adaptive=Object.hasOwn(value,'costPolicy');
+  const fields=keys(value,['kind','totalCost','minParticipants','maxParticipants',...(adaptive?['costPolicy']:[])]);
+  if(adaptive&&fields.costPolicy!=='within_caps')return invalid();
   const minParticipants=integer(fields.minParticipants,2,200);
   return {kind:'activity',totalCost:integer(fields.totalCost,0,1_000_000_000),minParticipants,
-   maxParticipants:integer(fields.maxParticipants,minParticipants,200)};
+   maxParticipants:integer(fields.maxParticipants,minParticipants,200),...(adaptive?{costPolicy:'within_caps' as const}:{})};
  }
  if(value.kind==='resource'){
   const fields=keys(value,['kind','name','amount']);
@@ -91,7 +97,7 @@ function goal(value: unknown): CooperationGoal {
  return invalid();
 }
 
-export async function handleCooperationAction(actor: string, body: ObjectValue, rpc: RPC): Promise<ProposalCard[] | Receipt> {
+export async function handleCooperationAction(actor: string, body: ObjectValue, rpc: RPC): Promise<ProposalCard[] | ProposalMember[] | Receipt> {
  const groupId = id(body.groupId);
  const call = (action: string, args: ObjectValue) =>
   rpc('ifwee_cooperation', {p_actor: actor, p_action: action, p_args: {groupId, ...args}});
@@ -99,8 +105,16 @@ export async function handleCooperationAction(actor: string, body: ObjectValue, 
   case 'cooperation_list':
    keys(body, ['action', 'groupId']);
    return await call('list', {}) as ProposalCard[];
-  case 'cooperation_propose':
-   keys(body, ['action', 'groupId', 'proposalId', 'title', 'summary', 'deadline', 'policy', 'goal']);
+  case 'cooperation_members':
+   keys(body,['action','groupId']);
+   return await call('members',{}) as ProposalMember[];
+  case 'cooperation_propose': {
+   const scoped=Object.hasOwn(body,'participantIds');
+   keys(body, ['action', 'groupId', 'proposalId', 'title', 'summary', 'deadline', 'policy', 'goal',...(scoped?['participantIds']:[])]);
+   const raw=body.participantIds;
+   if(scoped&&(!Array.isArray(raw)||raw.length<2||raw.length>200))return invalid();
+   const participantIds=Array.isArray(raw)?raw.map(id).sort():undefined;
+   if(participantIds&&new Set(participantIds).size!==participantIds.length)return invalid();
    return await call('propose', {
     proposalId: id(body.proposalId),
     title: text(body.title, 100),
@@ -108,7 +122,9 @@ export async function handleCooperationAction(actor: string, body: ObjectValue, 
     deadline: integer(body.deadline, 1, 8640000000000000),
     policy: policy(body.policy),
     goal: goal(body.goal),
+    ...(participantIds?{participantIds}:{}),
    }) as Receipt;
+  }
   case 'cooperation_respond':
   case 'cooperation_cancel': {
    const responding = body.action === 'cooperation_respond';

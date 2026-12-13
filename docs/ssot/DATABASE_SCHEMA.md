@@ -1,5 +1,12 @@
 # Alpha 1.3 Database Schema
 既有 DB/SQL/RLS、Auth、group/messages、graph/typed/runtime、approved registry、cooperation_round 保留。以下新增邏輯型別須由 Codex 對照現有 schema/migrations 映射並提交回滾方案，未實作/部署。禁止建立第二套權威狀態或修改正式資料。
+## Alpha 1.3 遷移映射
+
+- `20261213003312` 透過現有輪次交易保存履行異議、本人打賞意願及方案選定版本。未選方案前，以各自條件版本接收並行共享。打賞意願以輪次、本人及成功版本作唯一索引；原履行與重放收據續用原表。
+- `20261213003619` 增加私有 `cooperation_analysis_jobs`，以群組、本人、草稿 ID、版號作唯一索引，並驗證必要的作者、內容雜湊及期限。只有 Edge 的服務角色可呼叫 RPC。選取清冊和草稿只按本人回傳，資料表不另存訊息原文。
+- `20261213005102` 以既有 `eligible` 欄位固定選定成員，並保留舊有的政策欄位。原訊息、群組、Auth 與 Realtime 表結構續用。輪次在群組成員變更時重新驗證存取權。
+- 回滾時先停用 Alpha 1.3 前端及 Edge，再在隔離環境從上一版本 SQL 恢復兩個私有 Runtime 函式。新私有表與額外欄位可保留歷史。測試資料若需移除，另按經驗證的測試輪次處理。
+
 ## 新增資料契約
 - GoalDraft / AnalysisConsent / AnalysisJob：actor/group、selection IDs+revisions/hash、purpose/provider、author/subject consent scope/version、expiry、idempotency、budget reservation、status、private IR/evidence refs；RLS/可信 host 隔離，撤回阻止後續使用，原文最小化與有限保存，不進一般日誌。
 - RoundSnapshot：typed resource/predicate/conditional promise/preference/unknown domain、consent/actor、time、registry versions、goal/state/proposal revisions；已知/假設/拒答/延後/撤回分離。DecisionIntent 綁 recipient/predicate/domain/time window/cost/revision/visibility，私密答覆/延後不直接洩漏；只授權事實入群組求解。候選/見證/上下界/搜尋狀態/provenance。

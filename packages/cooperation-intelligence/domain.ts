@@ -1,6 +1,7 @@
 import { searchWorkLimit, solve } from './planner.ts';
 import type { Action, FactValue, Model, Plan } from './planner.ts';
 import { selectQuestion } from './questions.ts';
+import {minimalConflict,minimalRepairs} from './gap.ts';
 
 type Entry = Record<string, unknown>;
 type Quantity = { id: string; amount: number };
@@ -120,7 +121,7 @@ function readOffer(raw: unknown, accounts: Map<string, Account>, facts: Map<stri
   const offer: Offer = {
     id: id(row.id), cost: integer(row.repairCost),
     needs: requirements(row.needs, accounts),
-    requires: ids(row.requires, 12).map(fact => get(facts, fact).id),
+    requires: ids(row.requires, 64).map(fact => get(facts, fact).id),
     spend: [], produce: [], slots: [],
   };
   if (kind === 'transfer') {
@@ -171,7 +172,7 @@ export function compileCooperationModel(raw: unknown, reviewed: unknown, memberL
     check(account.type !== 'reservation' || (account.unit === 'flag' && account.amount === 0));
     return account;
   }));
-  const facts = index(list(input.facts, 12).map(item => {
+  const facts = index(list(input.facts, memberLimit===12?12:64).map(item => {
     const row = record(item, 'id owner value');
     const value = row.value;
     check(value === 'yes' || value === 'no' || value === 'unknown' || value === 'withheld');
@@ -247,7 +248,7 @@ export function compileCooperationModel(raw: unknown, reviewed: unknown, memberL
     participants.set(offer.id, [...people].sort());
     return { id: offer.id, needs, spend, produce, requires: offer.requires, repairCost: offer.cost };
   });
-  const model: Model = { initial, goal, facts: Object.fromEntries([...facts].map(([key, fact]) => [key, fact.value])), actions, depth };
+  const model: Model = { initial, goal, facts: Object.fromEntries([...facts].map(([key, fact]) => [key, fact.value])), actions, depth, singleUse:true };
   const shortfalls = [...locations]
     .filter(([, i]) => goal[i]! > initial[i]!)
     .map(([id, i]) => ({ id, deficit: goal[i]! - initial[i]! }));
@@ -279,12 +280,37 @@ export function discoverCompiledCooperation(input: ReturnType<typeof compileCoop
   const question = result.status === 'unknown'
     ? { status: 'unknown' as const }
     : selectQuestion(result.plans.map(plan => plan.required), model.facts);
+  const goals=model.goal.flatMap((amount,i)=>amount?[i]:[]);
+  const hasUnknown=Object.values(model.facts).some(value=>value==='unknown'||value==='withheld');
+  const classify=(investigated:ReturnType<typeof solve>)=>investigated.status==='bounded-infeasible'?'infeasible' as const:
+   investigated.status==='feasible'?'feasible' as const:'unknown' as const;
+  let budget=3000;
+  const evaluate=(candidate:Model)=>{
+   if(budget<=0)return 'unknown' as const;
+   const tested=solve(candidate,budget);
+   budget-=tested.work;
+   return classify(tested);
+  };
+  const gap=result.status==='bounded-infeasible'&&!hasUnknown&&goals.length<=8?
+   minimalConflict(goals,subset=>{
+    if(subset.length===goals.length)return 'infeasible';
+    const included=new Set(subset);
+    return evaluate({...model,goal:model.goal.map((amount,index)=>included.has(index)?amount:0)});
+   }):undefined;
+  const repairActions=model.actions.filter(action=>action.repairCost>0);
+  const repairs=baseline.status==='bounded-infeasible'&&result.status==='feasible'&&!hasUnknown&&repairActions.length<=8?
+   minimalRepairs(repairActions.map(action=>action.id),enabled=>{
+    const accepted=new Set(enabled);
+    return evaluate({...model,actions:model.actions.filter(action=>action.repairCost===0||accepted.has(action.id))});
+   },24):undefined;
   function describe(plan: Plan) {
     return { ...plan, participants: [...new Set(plan.steps.flatMap(step => get(participants, step)))].sort() };
   }
   return {
     ...result, plans: result.plans.map(describe),
     withoutRepair: baseline.status,
+    ...(gap?{gap}:{}),
+    ...(repairs?{repairs}:{}),
     question: question.status === 'ask' ? { ...question, owner: get(facts, question.fact).owner } : question,
   };
 }

@@ -15,6 +15,7 @@ const stageText:Record<RoundView['stage'],string>={
  confirming:'等待所有受影響的成員確認這一版方案。',
  committed:'所有受影響的成員已承諾，可以回報履行。',
  completed:'所有受影響的成員均已回報履行。',
+ disputed:'有人對履行提出異議，合作尚未達成。',
 };
 
 export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
@@ -26,6 +27,7 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  const [writeError,setWriteError]=useState('');
  const [pending,setPending]=useState<Operation>();
  const [busy,setBusy]=useState(false);
+ const [rewardSkipped,setRewardSkipped]=useState(false);
  const [editing,setEditing]=useState(false);
  const [suggestion,setSuggestion]=useState<{item:number;count:number}|{task:number}>();
  const [dismissedDiscovery,setDismissedDiscovery]=useState(false);
@@ -81,7 +83,7 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
  const disabled=busy||!online||Boolean(pending)||Boolean(readError);
  if(!view)return <p className="small" role="status">{readError||(!online?'連線後可查看合作。':'正在讀取合作…')}</p>;
  const finished=view.stage==='completed';
- const committed=view.stage==='committed';
+ const committed=view.stage==='committed'||view.stage==='disputed';
  const people=new Map(view.members.map(({id,name})=>[id,name==='IFWEE 使用者'?'成員 '+id.slice(0,6):name]));
  return <section aria-label="合作詳情">
   <p role="status">{stageText[view.stage]}</p>
@@ -117,11 +119,11 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
   {!finished&&view.mine?.shared&&<button type="button" className="text-button" disabled={disabled}
    onClick={()=>makeInput('withdraw')}>撤回我的分享</button>}
   {editing&&!committed&&!finished&&(view.goal.kind==='composition'
-   ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} disabled={disabled} send={makeInput}
+   ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} members={view.members} disabled={disabled} send={makeInput}
      initial={view.mine?.value.kind==='composition'?view.mine.value:undefined} suggestion={suggestion} knowledge={view.promiseKnowledge}/>
    :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput}
     suggestedAmount={suggestion&&'count' in suggestion?suggestion.count:undefined}/>)}
-  {view.myQuestion&&<Question disabled={disabled} onLater={()=>void send({action:'defer',body:{
+  {!editing&&view.myQuestion&&<Question partialAmount={view.myQuestion.partialAmount} disabled={disabled} onLater={()=>void send({action:'defer',body:{
    operationId:crypto.randomUUID(),expectedRevision:view.revision,privateRevision:view.mine?.privateRevision??0}})}
    onOther={()=>{setSuggestion(undefined);setEditing(true);}}
    onAnswer={answer=>void send({action:'answer',body:{answer,operationId:crypto.randomUUID(),
@@ -131,7 +133,7 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
    {view.plan.scheduled&&<p>{new Date(view.plan.scheduled.start*60000).toLocaleString('zh-TW')} ～ {new Date(view.plan.scheduled.end*60000).toLocaleTimeString('zh-TW')}</p>}
    {view.plan.steps&&<ul>{view.plan.steps.map((step,i)=><li key={i}>{step.kind==='delegate'
     ?`${people.get(step.actor)}處理「${step.task}」，${new Date(step.start*60000).toLocaleString('zh-TW')} 開始`
-    :`${people.get(step.from)}提供 ${step.amount} 份「${step.item}」給 ${people.get(step.to)}${step.kind==='substitute'?`，用來替代「${step.replacementFor}」`:''}`}</li>)}</ul>}
+    :`${people.get(step.from)}提供 ${step.amount} 份「${step.item}」給 ${people.get(step.to)}${step.afterTask?`（完成「${step.afterTask}」後）`:''}${step.kind==='substitute'?`，用來替代「${step.replacementFor}」`:''}`}</li>)}</ul>}
    {view.plan.assignments.length>0&&<ul>{view.plan.assignments.map(({actor,amount})=><li key={actor}>
     {people.get(actor)??'成員'} · {view.goal.kind==='resource'?`提供 ${amount} 份`:`分攤 ${amount}`}
    </li>)}</ul>}
@@ -141,16 +143,29 @@ export function CooperationRound({groupId,roundId,online,signal,onChanged}:{
     <button type="button" disabled={disabled} onClick={()=>planAction('confirm')}>本人確認此方案</button>
     <button type="button" className="text-button" disabled={disabled} onClick={()=>planAction('refuse')}>拒絕此方案</button>
    </>}
+   {view.success==='partial'&&<p className="small">部分成員已回報履行。</p>}
    {view.canFulfill&&<button type="button" disabled={disabled} onClick={()=>planAction('fulfill')}>回報我已履行</button>}
+   {view.canDispute&&<button type="button" className="text-button" disabled={disabled}
+    onClick={()=>planAction('dispute')}>提出履行異議</button>}
+   {view.reward==='available'&&!rewardSkipped&&<section aria-label="自願打賞">
+    <p>合作已達成。你可以留下打賞意願，這裡不會扣款。</p>
+    <button type="button" disabled={disabled} onClick={()=>planAction('reward')}>留下打賞意願</button>
+    <button type="button" className="text-button" onClick={()=>setRewardSkipped(true)}>略過</button>
+   </section>}
+   {view.reward==='recorded'&&<p role="status">已記錄你的打賞意願，沒有扣款。</p>}
   </div>}
  </section>;
 }
 
-function Question({disabled,onLater,onAnswer,onOther}:{disabled:boolean;onLater:()=>void;onAnswer:(yes:boolean)=>void;onOther:()=>void}){
+function Question({disabled,onLater,onAnswer,onOther,partialAmount}:{
+ disabled:boolean;onLater:()=>void;onAnswer:(answer:boolean|number)=>void;onOther:()=>void;partialAmount?:number;
+}){
  return <section aria-label="需要你確認">
   <h4>你現在願意提供這次分享的資源嗎？</h4>
   <p className="small">這個答案會影響群組是否能湊足需求。回答會更新你分享的意願，選定方案後仍需由你本人確認。</p>
   <button type="button" disabled={disabled} onClick={()=>onAnswer(true)}>願意提供</button>
+  {partialAmount!==undefined&&<button type="button" className="text-button" disabled={disabled}
+   onClick={()=>onAnswer(partialAmount)}>我可以提供 {partialAmount} 份</button>}
   <button type="button" className="text-button" disabled={disabled} onClick={()=>onAnswer(false)}>不提供</button>
   <button type="button" className="text-button" disabled={disabled} onClick={onOther}>其他條件</button>
   <button type="button" className="text-button" disabled={disabled} onClick={onLater}>暫不回答</button>
