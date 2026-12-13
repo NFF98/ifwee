@@ -1,7 +1,7 @@
-import {expect,test,type Browser,type TestInfo} from '@playwright/test';
+import {expect,test,type Browser,type TestInfo,type Page} from '@playwright/test';
 import {alphaApi,alphaUrl,loadAccounts} from './accounts';
 import {action,activity,composition,cost,edit,jst,mix,noPlan,openRound,plan,resource,seats,startRound,time,tomorrow} from './flows';
-import {Blocked,button,Live,refresh,round,sendChat,snapshot} from './session';
+import {Blocked,button,Live,list,refresh,round,sendChat,snapshot,type User} from './session';
 import {randomUUID} from 'node:crypto';
 
 const tiers=[2,3,5,8,12,20,30,50,100];
@@ -91,7 +91,7 @@ async function allChat(live:Live){
  const sorted=[...timings].sort((a,b)=>a-b);
  const p95=sorted[Math.ceil(n*.95)-1];
  live.measure('all member sends and all receiver ordered histories',{participants:n,sent:n,receivers:n,latencySamples:n,p95UiSendMs:p95});
- if(n>=30)expect(p95,'UI send-to-recipient P95; investigate environment vs product if missed').toBeLessThanOrEqual(2000);
+ return p95;
 }
 for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
  const family=t%6;
@@ -99,7 +99,7 @@ for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
  test('Q06-'+String(n).padStart(3,'0')+'-'+String(t+1).padStart(2,'0')+' '+label,async({browser},info)=>{
   test.setTimeout(45*60_000);
   await group(browser,info,n,async live=>{
-   await allChat(live);
+   const chatP95=await allChat(live);
    const title='群體驗收 '+n+' '+(t+1);
    const repeat=Math.floor(t/6);
    const caps=live.users.map((_,i)=>1+((i+1)*(t+3)+repeat)%7);
@@ -171,8 +171,52 @@ for(const n of tiers.filter(n=>!tier||tier===n))for(let t=0;t<trials;t++){
    }
    await verifyAll(live,title,n);
    await verifyCommit(live,title);
+   if(n>=30)expect(chatP95,'UI send-to-recipient P95; investigate environment vs product if missed').toBeLessThanOrEqual(2000);
   });
  });
+}
+
+async function localSession(user:User){
+ const state=await user.context.storageState();
+ const token=state.origins.flatMap(o=>o.localStorage).find(x=>/^sb-.+-auth-token$/.test(x.name));
+ if(!token)throw Error('Real browser session unavailable');
+ const auth=JSON.parse(token.value);
+ if(typeof auth.access_token!=='string')throw Error('Real session token unavailable');
+ return auth.access_token as string;
+}
+async function alphaKey(owner:User){
+ const [r]=await Promise.all([owner.page.waitForResponse(r=>r.url().startsWith(alphaApi+'/rest/v1/rpc/ifwee_list_messages')),refresh(owner)]);
+ const key=(await r.request().allHeaders()).apikey;
+ if(!key)throw Error('Public API key unavailable from actual APP request');
+ return key;
+}
+async function api(user:User,key:string,path:string,body?:Record<string,unknown>){
+ const u=new URL(path,alphaApi);
+ if(u.origin!==alphaApi)throw Error('Alpha-only request required');
+ const token=await localSession(user);
+ return fetch(u,{method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(15000),headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+}
+async function groupId(live:Live,key:string){
+ const path='/rest/v1/groups?select=id&name='+encodeURIComponent('eq.'+live.group);
+ const r=await api(live.a,key,path);expect(r.status).toBe(200);
+ const rows=await r.json();expect(rows.length).toBe(1);return rows[0].id as string;
+}
+async function otherDevice(browser:Browser,live:Live,run:(page:Page)=>Promise<void>){
+ const context=await browser.newContext({serviceWorkers:'block'});
+ try{
+  await context.route('**/*',r=>{const u=new URL(r.request().url());return u.href.startsWith(alphaUrl)||u.origin===alphaApi?r.continue():r.abort();});
+  await context.routeWebSocket(u=>u.origin!==alphaApi.replace('https:','wss:'),s=>s.close());
+  const page=await context.newPage();await page.goto(alphaUrl);
+  await page.locator('#email').waitFor();
+  await page.evaluate(({email,password})=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!;for(const [id,v] of [['email',email],['password',password]]){const input=document.getElementById(id) as HTMLInputElement;set.call(input,v);input.dispatchEvent(new Event('input',{bubbles:true}));}},{email:live.a.account.email,password:live.a.account.password});
+  const [response]=await Promise.all([page.waitForResponse(r=>r.url().startsWith(alphaApi+'/auth/v1/token?grant_type=password')),button(page,'登入').click()]);
+  expect(response.ok()).toBe(true);
+  expect((await response.json()).user.id===live.actor(live.a)).toBe(true);
+  await expect(page.getByRole('heading',{name:'我的群組'})).toBeVisible();
+  await page.locator('.groups .group-row').filter({hasText:live.group}).click();
+  await expect(page.getByRole('heading',{name:live.group,exact:true})).toBeVisible();
+  await run(page);
+ }finally{await context.close();}
 }
 
 if(!onlyCapacity){
@@ -193,10 +237,64 @@ if(!onlyCapacity){
  test('FP-M01 群組文字與 Unicode',async({browser},info)=>{await group(browser,info,2,async live=>{await sendChat(live.a,live.b,'中文／日本語／emoji 🧪');});});
  test('FP-M02 空白訊息不得提交',async({browser},info)=>{await group(browser,info,2,async live=>{await live.a.page.getByRole('textbox',{name:'訊息',exact:true}).fill('   ');await expect(button(live.a.page,'送出')).toBeDisabled();});});
  test('FP-M04 離線重連補回',async({browser},info)=>{await group(browser,info,2,async live=>{await live.b.context.setOffline(true);try{await live.a.page.getByRole('textbox',{name:'訊息',exact:true}).fill('離線期間');await button(live.a.page,'送出').click();await expect(live.a.page.getByRole('list',{name:'聊天訊息'}).getByText('離線期間')).toBeVisible();}finally{await live.b.context.setOffline(false);}await expect(live.b.page.getByRole('list',{name:'聊天訊息'}).getByText('離線期間')).toBeVisible({timeout:30000});});});
- test('FP-M05 群外帳號不得看到群組',async({browser},info)=>{await group(browser,info,3,async live=>{await expect(live.c.page.getByRole('heading',{name:'我的群組'})).toBeVisible();await expect(live.c.page.locator('.groups').getByText(live.group,{exact:true})).toHaveCount(0);},2);});
+ test('FP-M05 群外帳號不得看到群組',async({browser},info)=>{await group(browser,info,3,async live=>{await expect(live.c.page.getByRole('heading',{name:'我的群組'})).toBeVisible();await expect(live.c.page.locator('.groups').getByText(live.group,{exact:true})).toHaveCount(0);const key=await alphaKey(live.a),id=await groupId(live,key);const r=await api(live.c,key,'/rest/v1/groups?select=id&id=eq.'+id);expect(r.status).toBe(200);expect(await r.json()).toEqual([]);const denied=await api(live.c,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:id,p_after_seq:0,p_limit:10});expect(denied.ok()).toBe(false);},2);});
  test('FP-M06 邀請及撤銷基本流程',async({browser},info)=>{await group(browser,info,2,async live=>{await sendChat(live.a,live.b,'邀請成功');});});
+ test('FP-A04 多裝置獨立工作階段同一身份',async({browser},info)=>{await group(browser,info,2,async live=>{await otherDevice(browser,live,async page=>{await expect(page.getByRole('heading',{name:live.group,exact:true})).toBeVisible();});});});
+ test('FP-A14 真實身份注入不得覆寫他人私存',async({browser},info)=>{await group(browser,info,2,async live=>{
+  const title=await startRound(live,seats(2),'身份隔離驗收');
+  await resource(live.b,title,2,0,'private');
+  const old=await snapshot(live.b,title),view=await snapshot(live.a,title),key=await alphaKey(live.a),id=await groupId(live,key);
+  const proposal=(await list(live.a)).find(p=>p.title===title);
+  expect(Boolean(proposal?.roundId)).toBe(true);
+  const r=await api(live.a,key,'/functions/v1/ifwee-runtime',{action:'cooperation_round_input',groupId:id,roundId:proposal!.roundId,actor:live.actor(live.b),operationId:randomUUID(),expectedRevision:view.revision,privateRevision:0,mode:'share',value:{kind:'resource',intent:'accept',amount:2,reserve:0}});
+  expect(r.status).toBe(400);
+  expect((await snapshot(live.b,title)).mine).toEqual(old.mine);
+  expect((await snapshot(live.a,title)).mine).toBeNull();
+ });});
+ test('FP-M03 三人並行訊息順序及重試去重',async({browser},info)=>{await group(browser,info,3,async live=>{
+  const texts=['並行甲','並行乙','並行丙'];
+  await Promise.all(live.users.map((u,i)=>u.page.getByRole('textbox',{name:'訊息',exact:true}).fill(texts[i])));
+  await Promise.all(live.users.map(u=>button(u.page,'送出').click()));
+  const history=(u:User)=>u.page.getByRole('list',{name:'聊天訊息'}).locator('li > p');
+  for(const u of live.users)await expect(history(u)).toHaveCount(3);
+  const order=await history(live.a).allTextContents();expect([...order].sort()).toEqual([...texts].sort());
+  for(const u of live.users)await expect(history(u)).toHaveText(order);
+  const url=alphaApi+'/rest/v1/rpc/ifwee_send_message';
+  let firstId:string|undefined;let delivered=false;
+  await live.a.page.route(url,async r=>{
+   if(delivered)return r.continue();
+   firstId=r.request().postDataJSON()?.p_client_message_id;
+   const result=await r.fetch({maxRetries:0,maxRedirects:0,timeout:10000});
+   if(!result.ok())return r.fulfill({response:result});
+   delivered=true;await r.abort('connectionreset');
+  });
+  try{
+   await live.a.page.getByRole('textbox',{name:'訊息',exact:true}).fill('ACK遺失重試');
+   await button(live.a.page,'送出').click();
+   const retry=button(live.a.page,'以相同識別碼重試');
+   await expect(retry).toBeEnabled();expect(delivered).toBe(true);expect(Boolean(firstId)).toBe(true);
+   const [r]=await Promise.all([live.a.page.waitForResponse(r=>r.url()===url&&r.ok()),retry.click()]);
+   expect(r.request().postDataJSON()?.p_client_message_id===firstId).toBe(true);
+   for(const u of live.users)await expect(history(u)).toHaveText([...order,'ACK遺失重試']);
+  }finally{await live.a.page.unroute(url);}
+ });});
+ test('FP-M08 退出後群組及新訊息拒絕',async({browser},info)=>{await group(browser,info,2,async live=>{
+  const key=await alphaKey(live.a),id=await groupId(live,key);
+  await button(live.b.page,'設定').click();live.b.page.once('dialog',d=>d.accept());
+  await button(live.b.page,'離開群組').click();
+  await expect(live.b.page.getByRole('heading',{name:'我的群組'})).toBeVisible();
+  await expect(live.b.page.locator('.groups').getByText(live.group,{exact:true})).toHaveCount(0);
+  const r=await api(live.b,key,'/rest/v1/groups?select=id&id=eq.'+id);expect(r.status).toBe(200);expect(await r.json()).toEqual([]);
+  const denied=await api(live.b,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:id,p_after_seq:0,p_limit:10});expect(denied.ok()).toBe(false);
+ });});
+ test('FP-M18 同帳號多裝置同步',async({browser},info)=>{await group(browser,info,2,async live=>{await otherDevice(browser,live,async page=>{
+  await sendChat(live.a,live.b,'第一裝置訊息');
+  await expect(page.getByRole('list',{name:'聊天訊息'}).getByText('第一裝置訊息',{exact:true})).toBeVisible();
+  await page.getByRole('textbox',{name:'訊息',exact:true}).fill('第二裝置訊息');await button(page,'送出').click();
+  await expect(live.a.page.getByRole('list',{name:'聊天訊息'}).getByText('第二裝置訊息',{exact:true})).toBeVisible();
+  await expect(live.b.page.getByRole('list',{name:'聊天訊息'}).getByText('第二裝置訊息',{exact:true})).toBeVisible();
+ });});});
  const missing=[
- ['FP-A04','多裝置同身份','需要獨立同帳號工作階段測試'],
  ['FP-A05','註冊和實際收信','需合法可收信測試郵箱'],
  ['FP-A06','密碼重設寄達及完成','需合法可收信測試郵箱；既有寄送未確認'],
  ['FP-A07','過期重放連結','需合法郵件連結與時間窗口'],
@@ -206,10 +304,7 @@ if(!onlyCapacity){
  ['FP-A11','改信箱','基線未發現設定入口'],
  ['FP-A12','會話撤銷','基線未發現裝置管理入口'],
  ['FP-A13','刪除帳號','刪除及資料保留契約尚待批准'],
- ['FP-A14','跨身份拒絕','需伺服器身份綁定稽核及負向API證據'],
- ['FP-M03','多人排序及去重','由Q06多人訊息驗證；並行重送獨立待補'],
  ['FP-M07','邀請過期','需真實時間窗口'],
- ['FP-M08','退出','需離開後負向存取驗證'],
  ['FP-M09','群主移交','基線明示建立者不能直接離開；移交待確認'],
  ['FP-M10','成員管理','需成員清單、踢除與角色功能驗證'],
  ['FP-M11','好友','未發現完整好友入口'],
@@ -219,7 +314,6 @@ if(!onlyCapacity){
  ['FP-M15','附件','未發現附件入口'],
  ['FP-M16','已讀','基線明示ACK非已讀'],
  ['FP-M17','未讀推播靜音','待功能與真機通知'],
- ['FP-M18','多裝置同步','需獨立同帳號工作階段']
  ];
  for(const [id,name,reason] of missing)test.skip(id+' '+name,{annotation:{type:'BLOCKED',description:reason}},()=>{});
 }
