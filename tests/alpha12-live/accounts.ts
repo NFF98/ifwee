@@ -5,6 +5,8 @@ export const localAcceptance=process.env.IFWEE_ALPHA13_LOCAL==='1';
 export const alpha13Live=process.env.IFWEE_ALPHA13_LIVE==='1';
 if(alpha13Live&&localAcceptance)throw new Error('Cannot mix live and local acceptance.');
 export const alpha13Acceptance=localAcceptance||alpha13Live;
+export const releaseVersion=process.env.IFWEE_RELEASE_VERSION??'alpha-1.3';
+export const alpha14Live=alpha13Live&&releaseVersion==='alpha-1.4';
 export const releaseSource=process.env.IFWEE_ALPHA13_RELEASE_SHA??'5ac0cdd2138c3b2873aeab09a9e609fa334e3176';
 export const alphaUrl = localAcceptance?`http://127.0.0.1:${process.env.IFWEE_ALPHA13_LOCAL_PORT??4195}/`:'https://nff98.github.io/ifwee-alpha-preview/';
 export const alphaApi = localAcceptance?'https://alpha-browser.test':'https://qrvevcevnadlbytapakx.supabase.co';
