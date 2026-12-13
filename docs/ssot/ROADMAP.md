@@ -1,4 +1,7 @@
 # IFWEE Alpha 1.3 路線圖
+
+> **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。
+
 一次完整產品工程，不重建既有系統、不承諾固定工期。依 [唯一任務](../design/cooperation-mvp/07-codex-alpha-implementation.md)。
 | 階段 | 工程與交付閘門 |
 |---|---|
@@ -9,3 +12,6 @@
 | 5 驗收 | 原100案、A/AC/ODC/Q、六大技術各95%目標、完整產品盲測/容量/CI；獲授權才真AI測試。 |
 | 6 交付 | 隔離 Alpha 1.3 環境授權與核對後部署；兩帳號真實流程、Founder 真機生活情境。 |
 不動 main/V6/B.1/現行 Alpha 1.2；沒有真AI、實機、批准或部署證據列 BLOCKED/NOT RUN。MVP 後真實商業驗收及支付政策另議。
+
+
+本輪順序：原始碼稽核及可觀測性→Personal 30 tier→事件配送/單次共同計算/資源治理→adaptive core及五引擎→四報告確認缺陷與安全功能缺口→Codex local handoff→ChatGPT獨立驗收。Business 1000 是後續獨立發布，不在本輪冒稱完成。
