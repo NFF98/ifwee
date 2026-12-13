@@ -1,7 +1,7 @@
 import {expect,test,type Browser,type TestInfo} from '@playwright/test';
 import {alpha13Live,alphaApi,loadAccounts} from './accounts';
 import {action,plan,resource,seats,startRound} from './flows';
-import {button,Live,list,observe,refresh,round,sendChat,snapshot} from './session';
+import {button,card,Live,list,observe,refresh,round,sendChat,snapshot} from './session';
 
 async function pair(browser:Browser,info:TestInfo,run:(live:Live)=>Promise<void>){
  const access=loadAccounts();
@@ -30,7 +30,7 @@ test('A13-003 明示授權及撤回私人草稿',async({browser},info)=>{
   await button(page,'同意分析選取的訊息').click();
   await expect(button(page,'使用草稿中的 6 份「座位」')).toBeVisible();
   expect(await list(live.b)).toHaveLength(0);
-  await button(page,'撤回分析授權').click();
+  await observe(live.a,'cooperation_analysis_revoke',()=>button(page,'撤回分析授權').click());
   await expect(button(page,'使用草稿中的 6 份「座位」')).toBeHidden();
   await expect.poll(()=>calls.some(x=>x.includes('analysis')&&x.includes('revoke'))).toBe(true);
   expect(await list(live.b)).toHaveLength(0);
@@ -70,6 +70,8 @@ test('A13-005 成功後才能留下打賞意願',async({browser},info)=>{
   await expect(button(round(live.a,title),'留下打賞意願')).toBeHidden();
   await action(live.b,title,'fulfill');
   await refresh(live.a);
+  await button(live.a.page,/^合作紀錄/).click();
+  await button(card(live.a,title),'查看完成紀錄').click();
   const view=await snapshot(live.a,title);
   expect(view.stage).toBe('completed');
   expect(view.reward).toBe('available');
