@@ -3,7 +3,8 @@ import {createHash} from 'node:crypto';
 const baseline={version:'alpha-1.2',source:'880a55ac5b0adcb9cd3948eafa9cd7ef58f4d429',project:'qrvevcevnadlbytapakx',base:'/ifwee-alpha-preview/'};
 if(process.env.IFWEE_ALPHA13_LIVE==='1'){
  if(process.env.IFWEE_ALPHA13_LOCAL==='1')throw Error('Local and live modes cannot mix');
- baseline.version='alpha-1.3';
+ baseline.version=process.env.IFWEE_RELEASE_VERSION??'alpha-1.3';
+ if(!['alpha-1.3','alpha-1.4'].includes(baseline.version))throw Error('Unsupported release version');
  baseline.source=process.env.IFWEE_ALPHA13_RELEASE_SHA??'5ac0cdd2138c3b2873aeab09a9e609fa334e3176';
  if(!/^[0-9a-f]{40}$/.test(baseline.source))throw Error('Expected full release SHA');
 }
