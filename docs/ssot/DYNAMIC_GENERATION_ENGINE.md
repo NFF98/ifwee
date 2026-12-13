@@ -1,4 +1,7 @@
 # Alpha 1.3 共用生成引擎
+
+> **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。
+
 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 與 [Experience Compiler](EXPERIENCE_COMPILER.md) 為數學與個別互動權威。E01–E05、七LEGO及既有安全圖Runtime不變；禁止固定場景卡與普通聊天掃描。
 ## 1. 不變原則
 預設原語而非預設功能；預設 UI 元件而非預設整張卡。模型只產生有限規格，不執行程式、不直接決定權限、不計算權威結果。功能邏輯、互動語意、介面樣式分離，但通過同一可執行契約連結。聊天不受生成失敗影響；既有功能離線於 AI 服務仍可用（多人同步需網路）。正常聊天、已確認規格運行及確定性求解零AI；主動喬授權分析依 ON_DEMAND_COOPERATION §4。不得自動送出私聊。維持現有 PWA、Supabase、A2UI v0.9.1 及預算；不新增付費服務。
