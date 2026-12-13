@@ -261,9 +261,9 @@ export class Live {
     return this.newGroup(this.users,options.members??count);
   }
 
-  private async switchToRecorded(user: User, group: string) {
+  private async switchToRecorded(user: User, group: string, recording = true) {
     const storage = await this.step(user.account.alias, '從記憶體移交登入狀態', () => user.context.storageState());
-    const next = await this.open(user.account, user.width, user.timezone, storage, true);
+    const next = await this.open(user.account, user.width, user.timezone, storage, recording);
     await this.step(user.account.alias, '載入錄影環境的群組清單', () => next.page.goto(alphaUrl, { waitUntil: 'domcontentloaded' }));
     await this.enter(next, group);
     return next;
@@ -289,6 +289,7 @@ export class Live {
       for (const user of active) {
         const storage = await this.step(user.account.alias, '移交未錄影群組工作階段', () => user.context.storageState());
         setupUsers.push(await this.open(user.account, user.width, user.timezone, storage));
+        if(process.env.IFWEE_FULL_PRODUCT==='1' && setupUsers.length<=members) await this.close(user);
       }
       const [owner, ...others] = setupUsers.slice(0, members);
       await this.step(owner.account.alias, '載入建群頁面', () => owner.page.goto(alphaUrl, { waitUntil: 'domcontentloaded' }));
@@ -332,10 +333,11 @@ export class Live {
         }
       }
       const next:User[]=[];
-      const batch=localAcceptance&&members>8?4:members;
+      const full=process.env.IFWEE_FULL_PRODUCT==='1';
+      const batch=(localAcceptance||full)&&members>8?4:members;
       for(let offset=0;offset<members;offset+=batch){
         const originals=setupUsers.slice(offset,Math.min(offset+batch,members));
-        next.push(...await Promise.all(originals.map(user=>this.switchToRecorded(user,name))));
+        next.push(...await Promise.all(originals.map((user,i)=>this.switchToRecorded(user,name,!full||members<=5||[0,Math.floor(members/2),members-1].includes(offset+i)))));
         await Promise.all(originals.map(user=>this.close(user)));
       }
       this.users = [...next, ...active.slice(members)];
