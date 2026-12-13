@@ -348,7 +348,9 @@ export const closure: Record<string, Recipe> = {
       live.measure('12 端分享', { durationMs: Math.round(performance.now() - started), attempts, successful,
         failureRate: (attempts - successful) / attempts });
     }
-    const views = await Promise.all(live.users.map(user => snapshot(user, title)));
+    // Serial authoritative reads avoid test-induced bursts; all members remain online.
+    const views: Awaited<ReturnType<typeof snapshot>>[] = [];
+    for(const user of live.users)views.push(await snapshot(user,title));
     const primary = views[0];
     expect(quantities(primary.plan!)).toEqual(Array(12).fill(1));
     expect(primary.members).toHaveLength(12);

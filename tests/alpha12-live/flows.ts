@@ -90,14 +90,27 @@ export async function accept(user: User, title: string) {
 
 export async function openRound(user: User, title: string) {
   await refresh(user);
-  await button(card(user, title), '打開合作').click();
-  await expect(round(user, title)).toBeVisible();
+  // Never toggle an already-open card closed. A true UI read must still complete.
+  if(await round(user,title).isVisible())return;
+  const open=button(card(user,title),'打開合作');
+  const expanded=button(card(user,title),'收起合作');
+  await expect(open.or(expanded),`${user.account.alias}／${title}：合作入口`).toBeVisible({timeout:30_000});
+  if(await open.isVisible())await open.click();
+  await expect(round(user,title),`${user.account.alias}／${title}：合作詳情`).toBeVisible({timeout:30_000});
 }
 
 export async function startRound(live: Live, goal: Goal, title = '本案合作', policy = 'all') {
   await propose(live.a, title, goal, policy);
-  if (policy === 'all') for (const user of live.users.slice(1)) await accept(user, title);
-  for (const user of live.users) await openRound(user, title);
+  if(policy==='all'){
+    let accepted=1;
+    try{
+      for(const user of live.users.slice(1)){await accept(user,title);accepted++;}
+    }finally{live.measure('proposal votes completed',{expected:live.users.length,accepted});}
+  }
+  let opened=0;
+  try{
+    for(const user of live.users){await openRound(user,title);opened++;}
+  }finally{live.measure('round UI opened',{expected:live.users.length,opened});}
   return title;
 }
 

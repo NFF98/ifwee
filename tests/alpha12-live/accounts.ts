@@ -9,12 +9,13 @@ export const releaseSource=process.env.IFWEE_ALPHA13_RELEASE_SHA??'5ac0cdd2138c3
 export const alphaUrl = localAcceptance?`http://127.0.0.1:${process.env.IFWEE_ALPHA13_LOCAL_PORT??4195}/`:'https://nff98.github.io/ifwee-alpha-preview/';
 export const alphaApi = localAcceptance?'https://alpha-browser.test':'https://qrvevcevnadlbytapakx.supabase.co';
 export const proposalEntry=alpha13Acceptance?'喬一下':'＋ 提議合作';
+export const accountAliases = [...'ABCDEFGHIJKLMNOPQRST', ...Array.from({length:80},(_,i)=>`U${String(i+21).padStart(3,'0')}`)];
 export type Account = { alias: string; email: string; password: string };
 
 export function parseAccounts(text: string): Account[] {
   const values = parseEnv(text);
   const accounts: Account[] = [];
-  for (const [index, alias] of [...'ABCDEFGHIJKLMNOPQRST'].entries()) {
+  for (const [index, alias] of accountAliases.entries()) {
     const block = new RegExp(`^成員[ \\t]+(?:${alias}|${index + 1})[ \\t]*\\r?\\n電子郵件[ \\t]+([^\\r\\n]+)\\r?\\n密碼[ \\t]+([^\\r\\n]+)`, 'm').exec(text);
     const email = values[`ALPHA12_${alias}_EMAIL`] ?? block?.[1].trim();
     const password = values[`ALPHA12_${alias}_PASSWORD`] ?? block?.[2].trim();
@@ -24,7 +25,7 @@ export function parseAccounts(text: string): Account[] {
     }
     accounts.push({ alias, email, password });
   }
-  if (accounts.length < 2 || accounts.some(({ alias }, index) => alias !== 'ABCDEFGHIJKLMNOPQRST'[index]) ||
+  if (accounts.length < 2 || accounts.some(({ alias }, index) => alias !== accountAliases[index]) ||
       new Set(accounts.map(account => account.email.toLowerCase())).size !== accounts.length) {
     throw new Error('需要相異的 Alpha 成員 A、B 測試帳號。');
   }
