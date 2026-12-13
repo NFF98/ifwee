@@ -160,6 +160,7 @@ jobs:
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/migrations/20261213003619_alpha13_analysis_consent.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/migrations/20261213005102_alpha13_participant_scope.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/migrations/20261213015134_alpha13_operator_knowledge.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < supabase/migrations/20261213053208_alpha13_withdrawal_version.sql
           node --experimental-strip-types scripts/test-alpha-cooperation-rounds.mjs ${{ job.services.postgres.id }}
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U postgres -d ifwee_test < tests/integration/alpha-cooperation-capacity.sql
 

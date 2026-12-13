@@ -21,6 +21,7 @@ export function isolatedSqlFiles(verifyPolicies=false){
   'supabase/migrations/20261213003619_alpha13_analysis_consent.sql',
   'supabase/migrations/20261213005102_alpha13_participant_scope.sql',
   'supabase/migrations/20261213015134_alpha13_operator_knowledge.sql',
+  'supabase/migrations/20261213053208_alpha13_withdrawal_version.sql',
   ...(verifyPolicies?['tests/integration/alpha-cooperation-capacity.sql']:[]),
  ];
 }

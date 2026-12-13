@@ -362,6 +362,26 @@ try{
  assert.equal((await setup(pickupGoal).then(round=>round.get('a'))).promiseKnowledge,undefined);
  console.log('PASS Alpha approved knowledge: cross-group reuse, hard free pickup, same-version confirmation, revocation');
 
+ const withdrawalRound=await setup({kind:'resource',name:'戶外工具',amount:3});
+ const two={kind:'resource',intent:'accept',amount:2,reserve:0};
+ await withdrawalRound.input('a','share',{...two,amount:1},await withdrawalRound.get('a'));
+ await withdrawalRound.input('b','share',two,await withdrawalRound.get('b'));
+ const beforeSelect=await withdrawalRound.get('b');
+ assert.equal(beforeSelect.stage,'feasible');
+ await withdrawalRound.decision('a','select',await withdrawalRound.get('a'));
+ assert.equal((await withdrawalRound.get('b')).stage,'confirming');
+ const withdrawal={operationId:randomUUID(),mode:'withdraw',expectedRevision:beforeSelect.revision,
+  privateRevision:beforeSelect.mine.privateRevision};
+ assert.equal((await withdrawalRound.command('b','input',withdrawal)).replayed,false);
+ assert.equal((await withdrawalRound.command('b','input',withdrawal)).replayed,true);
+ assert.equal((await withdrawalRound.get('a')).plan,null);
+ const withdrawn=await withdrawalRound.get('b');
+ assert.equal(withdrawn.mine.shared,false);
+ await withdrawalRound.input('b','share',two,withdrawn);
+ await withdrawalRound.command('b','input',{...withdrawal,operationId:randomUUID()},409);
+ assert.equal((await withdrawalRound.get('b')).mine.shared,true);
+ console.log('PASS Alpha 1.3 stale group revision withdrawal, same-request replay and stale own revision rejection');
+
  const activity=await setup({kind:'activity',totalCost:101,minParticipants:2,maxParticipants:2});
  await activity.input('a','share',{kind:'activity',intent:'conditional',maxCost:51,minParticipants:2,requiredMemberId:b},await activity.get('a'));
  await activity.input('b','share',{kind:'activity',intent:'accept'},await activity.get('b'));
