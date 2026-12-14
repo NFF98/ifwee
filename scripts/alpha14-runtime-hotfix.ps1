@@ -21,8 +21,56 @@ $published=$false
 $edgeChanged=$false
 $edgeBackup='backup/alpha-1.4-before-runtime-edge-v3'
 $edgeHash='0541deb287f9eab33ae00d958ec97d33f2902486973dd4c4b7a0e627c7f3e6f2'
+# Reuse the CLI from the existing Windows toolchain, including npm's npx cache.
+# Do not install a package, request a token, or alter PATH globally.
+$script:supabaseCli=$null
+$script:edgeTargetArgs=@()
+function Resolve-SupabaseCli {
+    $candidates=@()
+    $command=Get-Command supabase -CommandType Application,ExternalScript -ErrorAction SilentlyContinue|Select-Object -First 1
+    if($command){$candidates+= $command.Source}
+    foreach($candidate in @(
+        (Join-Path $repo 'node_modules/.bin/supabase.cmd'),
+        (Join-Path $HOME 'scoop/shims/supabase.exe'),
+        (Join-Path $HOME '.local/bin/supabase.exe'),
+        (Join-Path $HOME 'ifwee-mci-ui/node_modules/.bin/supabase.cmd')
+    )){if(Test-Path -LiteralPath $candidate -PathType Leaf){$candidates+=$candidate}}
+    $npm=Get-Command npm.cmd -ErrorAction SilentlyContinue
+    if($npm){
+        $cache=(& $npm.Source config get cache|Select-Object -Last 1)
+        if($LASTEXITCODE -eq 0 -and $cache){
+            $npxCache=Join-Path $cache '_npx'
+            if(Test-Path -LiteralPath $npxCache){
+                $cached=@(Get-ChildItem -LiteralPath $npxCache -Directory|Sort-Object LastWriteTime -Descending|ForEach-Object {
+                    $p=Join-Path $_.FullName 'node_modules/.bin/supabase.cmd'
+                    if(Test-Path -LiteralPath $p -PathType Leaf){$p}
+                })
+                $candidates+=$cached
+            }
+        }
+    }
+    foreach($candidate in @($candidates|Select-Object -Unique)){
+        try{
+            $version=(& $candidate --version|Out-String).Trim()
+            if($LASTEXITCODE -ne 0 -or !$version){continue}
+            $deployHelp=(& $candidate functions deploy --help|Out-String)
+            if($LASTEXITCODE -ne 0 -or $deployHelp -notmatch '--use-api'){continue}
+            $listHelp=(& $candidate functions list --help|Out-String)
+            if($LASTEXITCODE -ne 0){continue}
+            if($deployHelp -match '--project-ref' -and $listHelp -match '--project-ref'){
+                $script:edgeTargetArgs=@('--project-ref',$project)
+            }elseif($deployHelp -match '--remote' -and $listHelp -match '--remote'){
+                $script:edgeTargetArgs=@("--remote=$project")
+            }else{continue}
+            $script:supabaseCli=$candidate
+            Write-Host "Existing Supabase CLI located: $version"
+            return
+        }catch{continue}
+    }
+    throw 'No usable existing Supabase CLI found in PATH, project tools, Scoop, or npm cache. No installation or deployment performed.'
+}
 function Edge-State {
-    $json=& supabase functions list --project-ref $project -o json
+    $json=& $script:supabaseCli functions list @edgeTargetArgs -o json
     if($LASTEXITCODE -ne 0){throw 'Cannot verify Alpha Edge metadata.'}
     $all=$json|Out-String|ConvertFrom-Json
     $items=@($all|Where-Object {$_.slug -eq 'ifwee-runtime'})
@@ -42,9 +90,7 @@ try {
     if($origin -notin @('https://github.com/NFF98/ifwee.git','https://github.com/NFF98/ifwee','git@github.com:NFF98/ifwee.git')){throw 'Unexpected source repository.'}
     G fetch origin 'refs/heads/implementation/alpha-1.4-personal-performance:refs/remotes/origin/implementation/alpha-1.4-personal-performance'
     if((G rev-parse 'refs/remotes/origin/implementation/alpha-1.4-personal-performance').Trim() -ne $source){throw 'Implementation head changed; pinned hotfix not deployed.'}
-    if(!(Get-Command supabase -ErrorAction SilentlyContinue)){throw 'Existing Supabase CLI unavailable.'}
-    $help=(& supabase functions deploy --help|Out-String)
-    if($LASTEXITCODE -ne 0 -or $help -notmatch '--project-ref' -or $help -notmatch '--use-api'){throw 'CLI does not support the pinned deploy flags; no writes.'}
+    Resolve-SupabaseCli
     $edge=Edge-State
     if($edge.version -ne 3 -or $edge.ezbr_sha256 -ne $edgeHash){throw 'Live Edge no longer matches verified V3 bundle; no writes.'}
     G clone --single-branch --branch gh-pages $pagesRemote $pages
@@ -93,7 +139,7 @@ try {
             $before=Edge-State
             if($before.version -ne 3 -or $before.ezbr_sha256 -ne $edgeHash){throw 'Edge changed during build; no deployment.'}
             $env:SUPABASE_YES='true'
-            & supabase functions deploy ifwee-runtime --project-ref $project --use-api
+            & $script:supabaseCli functions deploy ifwee-runtime @edgeTargetArgs --use-api
             if($LASTEXITCODE -ne 0){throw 'Edge deploy failed or uncertain; inspect Edge state before retry.'}
             $edgeChanged=$true
             $after=Edge-State
