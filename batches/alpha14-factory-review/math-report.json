@@ -1,0 +1,57 @@
+{
+  "scope": "offline independent mathematical evidence, not product acceptance",
+  "sourceGitBlob": "764cb97ef9817fda5bbbd5450631595d53c101cf",
+  "counts": {
+    "worldTables": 972,
+    "decisionCases": 4860,
+    "exact": 4860,
+    "ask": 1286,
+    "stop": 3574,
+    "fail": 0
+  },
+  "boundaries": [
+    {
+      "name": "zero remaining question budget",
+      "expected": "stop",
+      "actual": "stop",
+      "pass": true
+    },
+    {
+      "name": "one authorized answer determines feasibility",
+      "expected": "ask",
+      "actual": "ask",
+      "pass": true
+    },
+    {
+      "name": "deadline exact equality",
+      "expected": "stop",
+      "actual": "stop",
+      "pass": true
+    },
+    {
+      "name": "before consent window",
+      "expected": "wait",
+      "actual": "wait",
+      "pass": true
+    },
+    {
+      "name": "after consent window",
+      "expected": "stop",
+      "actual": "stop",
+      "pass": true
+    },
+    {
+      "name": "no remaining eligible supply",
+      "expected": "stop",
+      "actual": "stop",
+      "pass": true
+    },
+    {
+      "name": "even all offers cannot meet gap",
+      "expected": "stop",
+      "actual": "stop",
+      "pass": true
+    }
+  ],
+  "failures": []
+}
