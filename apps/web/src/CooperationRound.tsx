@@ -75,7 +75,10 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   void send({action:answer===undefined?'defer':'answer',body:{operationId:crypto.randomUUID(),expectedRevision:view.revision,
    privateRevision:view.mine?.privateRevision??0,...(answer!==undefined?{answer}:{})}});
  }
- const disabled=busy||!online||stale||Boolean(pending)||Boolean(readError);
+  // Opening a local draft performs no write or commitment. Keep it reachable
+ // during background reconciliation; all share/commit controls still require freshness.
+ const editDisabled=busy||!online||Boolean(pending)||Boolean(readError);
+ const disabled=editDisabled||stale;
  if(!view)return <p className="small" role="status">{readError||(!online?'連線後可查看合作。':'正在讀取合作…')}</p>;
  const finished=view.stage==='completed';
  const committed=view.stage==='committed'||view.stage==='disputed';
@@ -94,7 +97,7 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   {readError&&<p role="alert">{readError}</p>}
   {writeError&&<p role="alert">{writeError}</p>}
   {pending&&!busy&&<button type="button" disabled={!online} onClick={()=>void send(pending)}>重試合作操作</button>}
-  {!finished&&!committed&&<button type="button" className="text-button" disabled={disabled}
+  {!finished&&!committed&&<button type="button" className="text-button" disabled={editDisabled}
    onClick={()=>{setSuggestion(undefined);setEditing(next=>!next);}}>{editing?'收起我的條件':'填寫我的條件'}</button>}
   {!editing&&!dismissedDiscovery&&view.discovery&&<section aria-label="自願協助">
    <h4>你有條件能幫忙嗎？</h4>
