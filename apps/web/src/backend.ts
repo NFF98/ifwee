@@ -41,6 +41,12 @@ export const groupApi={
     if(error)throw error;
     return data as Group[];
   },
+  async get(id:string):Promise<Group|null>{
+    if(!backend)throw new Error('NOT_CONFIGURED');
+    const {data,error}=await backend.from('groups').select('id,name,owner_id,created_at,conversation_kind').eq('id',id).maybeSingle();
+    if(error)throw error;
+    return data as Group|null;
+  },
   create:(name:string)=>rpc<string>('ifwee_create_group',{p_name:name}),
   invite:(id:string)=>rpc<Invitation>('ifwee_create_invite',{p_group_id:id,p_expires_hours:24}),
   preview:(token:string)=>rpc<InvitePreview>('ifwee_preview_invite',{p_token:token}),
