@@ -1,13 +1,13 @@
 [CmdletBinding()]
 param()
 $ErrorActionPreference='Stop'
-$source='4fcbdbc73d66ee8e0dd4bdf07067a5daa179e942'
-$previous='979dde86fe1ac60ab6545c44a14a0294201c29df'
-$oldPages='0720d95c57bb131161d5fa3f4346e084104d18f2'
+$source='cf74c007a83f6fc57ac8daf5a028dc0153fb36f2'
+$previous='4fcbdbc73d66ee8e0dd4bdf07067a5daa179e942'
+$oldPages='d790c8786e7c60e75e943aa465ac83cd1af71e64'
 $project='qrvevcevnadlbytapakx'
 $url='https://nff98.github.io/ifwee-alpha-preview/'
 $pagesRemote='https://github.com/NFF98/ifwee-alpha-preview.git'
-$backup='backup/alpha-1.4-before-input-hotfix'
+$backup='backup/alpha-1.4-before-group-sync-hotfix'
 $repo=Split-Path $PSScriptRoot -Parent
 $pages=Join-Path $env:TEMP ('ifwee-alpha14-pages-'+[Guid]::NewGuid().ToString('N'))
 function G { & git -c 'credential.helper=' -c 'credential.helper=!gh auth git-credential' @args; if($LASTEXITCODE -ne 0){throw 'Git operation failed.'} }
@@ -135,7 +135,7 @@ try {
         G rm -r -- .
         Get-ChildItem -LiteralPath $dist -Force|Copy-Item -Destination $pages -Recurse -Force
         G add -A
-        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 independent input UI hotfix'
+        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 confirmed group synchronization hotfix'
         $releaseCommit=(G rev-parse HEAD).Trim()
         # Non-force push refuses any concurrent change to gh-pages.
         G push origin 'HEAD:refs/heads/gh-pages'
