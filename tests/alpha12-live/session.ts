@@ -218,8 +218,35 @@ export class Live {
     if (record || process.env.IFWEE_FULL_PRODUCT==='1' || alpha14Live) {
       page.on('websocket', socket => {
         if (new URL(socket.url()).origin !== alphaRealtime) return;
+        if(alpha14Live){
+          this.record(user,'realtime-socket-open');
+          socket.on('close',()=>this.record(user,'realtime-socket-close'));
+          socket.on('socketerror',()=>this.record(user,'realtime-socket-error'));
+        }
         socket.on('framereceived', ({ payload }) => {
           try {
+            if(alpha14Live&&typeof payload==='string'){
+              const packet=JSON.parse(payload);
+              const [topic,kind,body]=Array.isArray(packet)?[packet[2],packet[3],packet[4]]:[packet.topic,packet.event,packet.payload];
+              // Record fixed metadata only. No topics, IDs, tokens, payloads or server error text.
+              if(typeof topic==='string'&&(topic.startsWith('realtime:group:')||topic.startsWith('group:'))){
+                if(kind==='phx_reply'){
+                  const status=body?.status==='ok'?'ok':body?.status==='error'?'error':'other';
+                  this.record(user,'realtime-group-reply-'+status);
+                  const bindings=body?.response?.postgres_changes;
+                  if(Array.isArray(bindings))for(const binding of bindings){
+                    if(binding?.schema==='public'&&binding?.table==='messages')this.record(user,'realtime-binding-messages');
+                    if(binding?.schema==='public'&&binding?.table==='ifwee_cooperation_events')this.record(user,'realtime-binding-cooperation');
+                  }
+                }else if(kind==='system'){
+                  const status=body?.status==='ok'?'ok':body?.status==='error'?'error':'other';
+                  const extension=body?.extension==='postgres_changes'?'postgres-changes':'other';
+                  this.record(user,'realtime-system-'+extension+'-'+status);
+                }else if(kind==='phx_error'||kind==='phx_close')this.record(user,'realtime-group-'+kind);
+                else if(kind==='broadcast'&&(body?.event==='message'||body?.event==='cooperation'))this.record(user,'realtime-legacy-'+body.event);
+                else if(kind==='postgres_changes')this.record(user,'realtime-postgres-frame');
+              }
+            }
             const event = realtimeEvent(payload);
             if (event !== 'message' && event !== 'cooperation') return;
             const key = `${account.alias}:${event}`;
@@ -561,6 +588,6 @@ export async function sendChat(sender: User, receiver: User, text: string) {
   await sender.page.getByRole('textbox', { name: '訊息', exact: true }).fill(text);
   await button(sender.page, '送出').click();
   for (const user of [sender, receiver]) {
-    await expect(user.page.getByRole('list', { name: '聊天訊息' }).getByText(text, { exact: true })).toBeVisible();
+    await expect(user.page.getByRole('list', { name: '聊天訊息' }).getByText(text, { exact: true }), 'Chat visibility: '+user.account.alias+(user===sender?' sender':' receiver')).toBeVisible();
   }
 }
