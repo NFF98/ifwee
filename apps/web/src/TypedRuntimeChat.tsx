@@ -70,6 +70,7 @@ function OwnInput({port,disabled,save,withdraw}:{port:TypedInput;disabled:boolea
 
 export function TypedRuntimeChat({groupId,userId,online,signal,api=typedApi,navigation}:{groupId:string;userId:string;online:boolean;signal:number;api?:typeof typedApi;navigation?:FunctionNavigation}){
  const list=!navigation||navigation.view==='list'||navigation.view==='archive',detail=!navigation||navigation.view==='detail',createView=!navigation||navigation.view==='create';
+ const visible=navigation?.view!=='hidden';
  const [catalog,setCatalog]=useState<TypedCatalog|null>(null),[snapshot,setSnapshot]=useState<TypedSnapshot|null>(null);
  const [selected,setSelected]=useState(''),[templateHash,setTemplateHash]=useState('');
  const [owners,setOwners]=useState<Record<string,string>>({}),[deadline,setDeadline]=useState('');
@@ -78,7 +79,10 @@ export function TypedRuntimeChat({groupId,userId,online,signal,api=typedApi,navi
  const lock=useRef(false),alive=useRef(false),reload=useRef<()=>void>(()=>{});
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  useEffect(()=>{
-  if(!online){setFresh(false);return;}
+  // Hidden function panels retain local drafts but perform no background Runtime reads.
+  // Reopen always reconciles authority before enabling actions.
+  if(!online||!visible){setFresh(false);return;}
+  setFresh(false);
   let active=true,running=false,again=false;
   async function sync(){
    if(!active)return;
@@ -103,7 +107,7 @@ export function TypedRuntimeChat({groupId,userId,online,signal,api=typedApi,navi
   const focus=()=>reload.current();
   window.addEventListener('focus',focus);
   return()=>{active=false;reload.current=()=>{};window.clearInterval(timer);window.removeEventListener('focus',focus);};
- },[api,groupId,online,selected]);
+ },[api,groupId,online,selected,visible]);
  useEffect(()=>reload.current(),[signal]);
 
  async function send(operation:Operation){
