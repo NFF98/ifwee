@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { backend, groupApi, readableError, type Group, type Invitation, type InvitePreview } from './backend';
 
@@ -130,9 +130,12 @@ function Workspace({session,token,clearInvite,online,notify}:{session:Session;to
   const [invite,setInvite]=useState<Invitation|null>(null);
   const [preview,setPreview]=useState<InvitePreview|null>(null);
   const [previewError,setPreviewError]=useState('');
-  useEffect(()=>{let active=true;groupApi.list().then(rows=>{if(active){setGroups(rows);setLoaded(true);}},err=>{if(active){setError(readableError(err));setLoaded(true);}});return()=>{active=false;};},[session.user.id]);
+  // Only the newest list request may publish its result. An initial read can
+  // otherwise overwrite a newer post-create or post-invite membership list.
+  const groupReadEpoch=useRef(0);
+  useEffect(()=>{const epoch=++groupReadEpoch.current;groupApi.list().then(rows=>{if(epoch===groupReadEpoch.current){setGroups(rows);setLoaded(true);}},err=>{if(epoch===groupReadEpoch.current){setError(readableError(err));setLoaded(true);}});return()=>{groupReadEpoch.current++;};},[session.user.id]);
   useEffect(()=>{let active=true;setPreview(null);setPreviewError('');if(token)groupApi.preview(token).then(p=>{if(active)setPreview(p);},e=>{if(active)setPreviewError(readableError(e));});return()=>{active=false;};},[token,session.user.id]);
-  async function reload(){setGroups(await groupApi.list());setLoaded(true);}
+  async function reload(){const epoch=++groupReadEpoch.current;const rows=await groupApi.list();if(epoch===groupReadEpoch.current){setGroups(rows);setLoaded(true);}}
   async function run(fn:()=>Promise<void>){if(busy||!online)return;setBusy(true);setError('');notify('');try{await fn();}catch(e){setError(readableError(e));}finally{setBusy(false);}}
   const group=token?undefined:groups.find(g=>g.id===selected);
   const link=invite?appHome()+'#invite='+invite.token:'';
