@@ -96,7 +96,8 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   }
   syncRef.current=()=>void sync();
   receiveRef.current=receive;
-  const delta=client.channel('message-delta:'+groupId)
+  // Private-only Realtime: reuse the authorized group topic for all deltas.
+  const channel=client.channel('group:'+groupId,{config:{private:true}})
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'group_id=eq.'+groupId},
     event=>receive(event.new as Message))
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'ifwee_cooperation_events',filter:'group_id=eq.'+groupId},
@@ -106,22 +107,19 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
      // A snapshot catches up to the highest revision even if deltas arrived with a gap.
      setCooperationSignal(n=>n+1);
     })
-   .subscribe(status=>{
-    if(!alive)return;
-    setConnected(status==='SUBSCRIBED');
-    if(status==='SUBSCRIBED'){void sync();setCooperationSignal(n=>n+1);}
-   });
-  const channel=client.channel('group:'+groupId,{config:{private:true}})
    .on('broadcast',{event:'function'},()=>{if(alive)setFunctionSignal(n=>n+1);})
    .subscribe(status=>{
     if(!alive)return;
-    if(status==='SUBSCRIBED'){setFunctionSignal(n=>n+1);setCooperationSignal(n=>n+1);}
+    setConnected(status==='SUBSCRIBED');
+    if(status==='SUBSCRIBED'){
+     void sync();setFunctionSignal(n=>n+1);setCooperationSignal(n=>n+1);
+    }
    });
   const fallback=window.setTimeout(()=>void sync(),1000);
   const timer=window.setInterval(()=>void sync(),30000+Math.random()*15000);
   const focus=()=>void sync();
   window.addEventListener('focus',focus);
-  return()=>{alive=false;syncRef.current=()=>{};receiveRef.current=()=>{};window.clearTimeout(fallback);window.clearInterval(timer);window.removeEventListener('focus',focus);void client.removeChannel(delta);void client.removeChannel(channel);};
+  return()=>{alive=false;syncRef.current=()=>{};receiveRef.current=()=>{};window.clearTimeout(fallback);window.clearInterval(timer);window.removeEventListener('focus',focus);void client.removeChannel(channel);};
  },[groupId,userId,online]);
  async function transmit(p:PendingMessage){
   if(!online||sendLock.current)return;
