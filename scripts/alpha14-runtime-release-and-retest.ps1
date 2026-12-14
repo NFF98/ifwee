@@ -23,7 +23,12 @@ try {
     if(!(Test-Path 'node_modules/@playwright/test/cli.js')){throw 'Existing Playwright missing.'}
     $stage='deploy'
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $deployment
-    if($LASTEXITCODE -ne 0){throw 'Runtime deployment failed or unverified; no targeted test started.'}
+    $deployExit=$LASTEXITCODE
+    if($deployExit -eq 42){
+        Write-Host 'BUILD READY. Private receipt uploaded; ChatGPT can deploy the verified Edge source through the connected Supabase account. No live test started.'
+        exit 42
+    }
+    if($deployExit -ne 0){throw 'Runtime deployment failed or unverified; no targeted test started.'}
     $stage='targeted-retest'
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $retest
     $testExit=$LASTEXITCODE
