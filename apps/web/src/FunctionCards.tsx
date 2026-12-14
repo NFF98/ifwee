@@ -13,6 +13,7 @@ function localDeadline(){const d=new Date(Date.now()+86400000);const local=new D
 export function FunctionCards({groupId,userId,online,signal,source,onClose,navigation}:{groupId:string;userId:string;online:boolean;signal:number;source:{id:string;draft:ChatDraft|null}|null;onClose:()=>void;navigation?:FunctionNavigation}){
  const navigated=!!navigation;
  const list=!navigation||navigation.view==='list'||navigation.view==='archive',detail=!navigation||navigation.view==='detail',createView=!navigation||navigation.view==='create';
+ const visible=navigation?.view!=='hidden';
  const [catalog,setCatalog]=useState<Catalog>(blank);
  const [selected,setSelected]=useState('');
  const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
@@ -34,7 +35,10 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose,navig
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  // 同一 group channel 的 revision-only 通知只觸發權威 GET；離線/失權時停止操作。
  useEffect(()=>{
-  if(!online){setFresh(false);return;}
+  // Hidden function panels retain local drafts but perform no background Runtime reads.
+  // Reopen always reconciles authority before enabling actions.
+  if(!online||!visible){setFresh(false);return;}
+  setFresh(false);
   let active=true,running=false,again=false;
   async function sync(){
    if(!active)return;
@@ -71,7 +75,7 @@ export function FunctionCards({groupId,userId,online,signal,source,onClose,navig
   const timer=window.setInterval(()=>void sync(),15000);
   const focus=()=>void sync();window.addEventListener('focus',focus);
   return()=>{active=false;syncRef.current=()=>{};window.clearInterval(timer);window.removeEventListener('focus',focus);};
- },[groupId,selected,online,navigated]);
+ },[groupId,selected,online,navigated,visible]);
  useEffect(()=>{syncRef.current();},[signal]);
  function choose(id:string){setSelected(id);setSnapshot(null);setFresh(false);setCardError('');setAck('');setActionError('');}
  async function transmit(p:Pending){
