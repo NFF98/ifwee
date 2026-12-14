@@ -6,6 +6,7 @@ import type {AnalysisView} from '../../../packages/social-function-runtime/coope
 import {CooperationRound} from './CooperationRound';
 import {CompositionGoalFields,compositionFromDraft,emptyComposition} from './CooperationComposition';
 import {compileResourceIdea} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
+import {assessCompositionGoal} from '../../../packages/social-function-runtime/cooperation-composition.ts';
 
 const labels: Record<CreationPolicy['kind'], string> = {
  proposer_plus_one: '發起人與另一位成員同意',
@@ -61,6 +62,8 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
  const [end,setEnd] = useState('');
  const [duration,setDuration] = useState('60');
  const [composition,setComposition]=useState(emptyComposition);
+ const [compositionBudget,setCompositionBudget]=useState('');
+ const [budgetCurrency,setBudgetCurrency]=useState('');
  const [selectedRound,setSelectedRound] = useState<string>();
  const [selectedHistoryRound,setSelectedHistoryRound] = useState<string>();
  const [preview, setPreview] = useState<ProposalDraft>();
@@ -151,6 +154,10 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
  function prepare(event: FormEvent) {
   event.preventDefault();
   if (!title.trim() || !summary.trim()) return;
+  if(compositionBudget!==''&&goalKind!=='composition'){
+   setWriteError('草稿仍有組合費用上限。請返回組合目標檢查，或明確清除這項限制。');
+   return;
+  }
   const policy: CreationPolicy = kind === 'owner_plus' || kind === 'proportion'
    ? {kind, value: Number(value)}
    : {kind};
@@ -168,6 +175,17 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
     goal.tasks.some(task=>!Number.isFinite(task.start)||!Number.isFinite(task.end)||task.end-task.start<task.duration||
      task.end*60000>=deadline||task.start*60000<=Date.now()))){
    setWriteError('請至少加入一項資源或工作，並確認工作時段在合作截止前。');return;
+  }
+  if(goal.kind==='composition'&&compositionBudget!==''){
+   try{
+    const assessment=assessCompositionGoal({...goal,budget:{currency:budgetCurrency,maxMinorUnits:Number(compositionBudget)}});
+    if(assessment.status==='unsupported'){
+     const labels:Record<string,string>={'resource-quantity':'資源數量','delegated-task':'委派工作','time-window':'工作時段'};
+     const cap=assessment.unsupported[0]!;
+     setWriteError(`已辨識${assessment.represented.map(key=>labels[key]).join('、')}及費用上限 ${cap.currency} ${cap.maxMinorUnits}（最小貨幣單位）。組合目前無法驗證費用上限，無法送出提議。`);
+     return;
+    }
+   }catch{setWriteError('請確認資源數量、工作時段、幣別及費用上限。');return;}
   }
   setWriteError('');
   if(participantIds&&(participantIds.length<2||
@@ -286,6 +304,14 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
     <input id="cooperation-meeting-end" type="datetime-local" required min={start} value={end} onChange={e=>setEnd(e.target.value)}/>
     <label htmlFor="cooperation-meeting-duration">需要多久（分鐘）</label>
     <input id="cooperation-meeting-duration" type="number" required min={1} max={10080} value={duration} onChange={e=>setDuration(e.target.value)}/>
+   </>}
+   {(goalKind==='composition'||compositionBudget!=='')&&<>
+    <label htmlFor="composition-budget">組合費用上限（選填，以最小貨幣單位計）</label>
+    <input id="composition-budget" type="number" min={0} max={1000000000} value={compositionBudget} onChange={e=>setCompositionBudget(e.target.value)}/>
+    {compositionBudget!==''&&<>
+     <label htmlFor="composition-currency">三字母幣別代碼</label>
+     <input id="composition-currency" required pattern="[A-Z]{3}" maxLength={3} placeholder="JPY" value={budgetCurrency} onChange={e=>setBudgetCurrency(e.target.value.toUpperCase())}/>
+    </>}
    </>}
    {(goalKind==='activity'||goalKind==='resource')&&<>
     <label htmlFor="cooperation-target">{goalKind==='resource'?'需要的總量':'最少參與人數'}</label>

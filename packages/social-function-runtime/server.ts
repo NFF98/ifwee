@@ -6,6 +6,7 @@ import {handleTypedAction} from './typed-host.ts';
 import {handleCooperationAction} from './cooperation-host.ts';
 import {handleCooperationRound} from './cooperation-round-host.ts';
 import {handleCooperationAnalysis} from './cooperation-analysis.ts';
+import {handleFactoryFunction} from './factory-admin.ts';
 export interface RuntimeDependencies{
  identify(token:string):Promise<string|null>;
  rpc(name:string,args:Record<string,unknown>):Promise<unknown>;
@@ -17,7 +18,7 @@ type Obj=Record<string,unknown>;
 const rec=(x:unknown):x is Obj=>typeof x==='object'&&x!==null&&!Array.isArray(x);
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Expose-Headers':'Retry-After','Cache-Control':'no-store'};
-const codes:Record<string,number>={INVALID_INPUT:400,UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,REVISION_CONFLICT:409,OPERATION_CONFLICT:409,EXPIRED:410,TEMPLATE_REVOKED:410,UNSUPPORTED_EVENT:422,UNSUPPORTED_VERSION:422,LIMIT_EXCEEDED:422,RATE_LIMITED:429,INTERNAL_ERROR:500};
+const codes:Record<string,number>={INVALID_INPUT:400,UNAUTHENTICATED:401,FORBIDDEN:403,NOT_FOUND:404,REVISION_CONFLICT:409,OPERATION_CONFLICT:409,EXPIRED:410,TEMPLATE_REVOKED:410,UNSUPPORTED_EVENT:422,UNSUPPORTED_VERSION:422,UNSUPPORTED_GOAL:422,LIMIT_EXCEEDED:422,RATE_LIMITED:429,INTERNAL_ERROR:500};
 function response(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...cors,
  'Content-Type':'application/json; charset=utf-8',...(status===429?{'Retry-After':'1'}:{})}});}
 function err(code:string,operationId?:string){return response({ok:false,code,message:code,...(operationId?{operationId}:{})},codes[code]??500);}
@@ -69,14 +70,15 @@ async function routeRuntimeRequest(req:Request,deps:RuntimeDependencies,metrics:
   const auth=req.headers.get('Authorization')??'';
   const match=/^Bearer ([^\s]{1,16384})$/i.exec(auth);
   if(!match?.[1])return err('UNAUTHENTICATED');
-  const actor=await deps.identify(match[1]);
-  if(!uuid(actor))return err('UNAUTHENTICATED');
+  const identity=await deps.identify(match[1]);
+  if(!uuid(identity))return err('UNAUTHENTICATED');
+  const actor=identity.toLowerCase();
   const body=await json(req);if(!rec(body))return err('INVALID_INPUT');
   if(typeof body.action==='string'){
    // Use bounded categories so arbitrary client action strings never get logged.
    const lane=body.action.startsWith('cooperation_analysis_')?'analysis':
     body.action.startsWith('cooperation_round_')?'round':body.action.startsWith('cooperation_')?'proposal':
-    body.action.startsWith('graph_')?'factory':body.action.startsWith('typed_')?'typed':'runtime';
+    body.action.startsWith('graph_')||body.action.startsWith('factory_')?'factory':body.action.startsWith('typed_')?'typed':'runtime';
    metrics.action=lane;
    const op=body.operationId??(rec(body.command)?body.command.operationId:undefined);
    if(uuid(op))metrics.operationId=op;
@@ -84,6 +86,14 @@ async function routeRuntimeRequest(req:Request,deps:RuntimeDependencies,metrics:
    // Do not start a queued write after cancellation. Existing DB authorization
    // and operation-ID reconciliation remain authoritative after admission.
    if(req.signal.aborted)return err('RATE_LIMITED');
+  }
+  if(body.action==='factory_function')return response({ok:true,data:await handleFactoryFunction(actor,body,deps.rpc)});
+  if(body.action==='factory_discovery'){
+   exact(body,['action','operation','candidateId','payload']);
+   if(typeof body.operation!=='string'||!['stage','attest','approve','revoke','evidence'].includes(body.operation)||!rec(body.payload))return err('INVALID_INPUT');
+   return response({ok:true,data:await deps.rpc('ifwee_factory_discovery',{
+    p_actor:actor,p_action:body.operation,p_version:identifier(body.candidateId),p_payload:body.payload,
+   })});
   }
   if(typeof body.action==='string'&&body.action.startsWith('cooperation_analysis_'))
    return response({ok:true,data:await handleCooperationAnalysis(actor,body,deps.rpc)});

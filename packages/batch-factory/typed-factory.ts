@@ -78,11 +78,17 @@ function agrees(spec:Spec,fixture:ReturnType<typeof readOracle>[number],bindings
 }
 
 // Fixtures must be supplied by an independent trusted reviewer.
+export async function prepareTypedCandidate(raw:unknown){
+ const spec=specOf(raw);
+ return {status:'needs_review' as const,spec,hash:await hash(spec)};
+}
+
 export async function reviewTypedCandidate(raw:unknown,fixtures:unknown){
- const spec=specOf(raw),cases=readOracle(spec,fixtures);
+ const candidate=await prepareTypedCandidate(raw);
+ const {spec}=candidate,cases=readOracle(spec,fixtures);
  const bindings=Object.fromEntries(spec.inputs.map(p=>[p.id,{unit:p.unit,source:p.id}]));
  for(const [index,fixture] of cases.entries())if(!agrees(spec,fixture,bindings))return fail('ORACLE_MISMATCH:'+index);
- return {status:'needs_review' as const,spec,hash:await hash(spec),fixtureCount:cases.length};
+ return {...candidate,fixtureCount:cases.length};
 }
 
 // Search only finite, supplied DAGs. Verification uses the whole independent oracle.

@@ -48,10 +48,16 @@ function validateCandidate(raw:unknown):Candidate{
  check(spec.slots.every(s=>!['rule','deadline','conflict'].includes(s.id)&&!s.id.startsWith('unresolved_')),'RESERVED_SLOT_ID');
  return {metricKey:raw.metricKey,spec};
 }
+export async function prepareGraphCandidate(raw:unknown){
+ const candidate=validateCandidate(raw);
+ return {status:'needs_review' as const,candidate,hash:await digest(candidate)};
+}
+
 // Independently calculate expected sum, competition rank and threshold, from bounded known events.
 // Not a proof of the human's natural-language intent, not the full CEGIS system.
 export async function reviewCandidate(raw:unknown){
- const candidate=validateCandidate(raw),spec=candidate.spec;
+ const prepared=await prepareGraphCandidate(raw);
+ const {candidate}=prepared,spec=candidate.spec;
  const a=id(1),b=id(2),g=id(3),i=id(4),outsider=id(5);
  const ctx=(actor=a,now=1)=>({actor,groupId:g,members:[a,b],now});
  let s=createGraphInstance(spec,Object.fromEntries(spec.slots.map(x=>[x.id,x.min])),{id:i,groupId:g,deadline:100});
@@ -106,7 +112,7 @@ export async function reviewCandidate(raw:unknown){
    }
   }
  }
- return {status:'needs_review' as const,candidate,hash:await digest(candidate),thresholdCases,checks:['schema/typed graph','independent totals/rank/threshold oracle','self-join','bounded input','replay and CAS','actor isolation and expiry']};
+ return {...prepared,thresholdCases,checks:['schema/typed graph','independent totals/rank/threshold oracle','self-join','bounded input','replay and CAS','actor isolation and expiry']};
 }
 // A trusted host must supply records from authorized persistence, not from an AI response.
 export async function loadApprovedRegistry(records:RegistryRecord[],policy:{reviewers:string[];now:number}){

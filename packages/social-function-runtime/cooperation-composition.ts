@@ -46,6 +46,7 @@ function interval(o:Record<string,unknown>){
  return {start,end:integer(o.end,start+1,Math.min(start+10080,100_000_000))};
 }
 export function parseCompositionGoal(raw:unknown):CompositionGoal {
+ if(!raw||typeof raw!=='object'||!('kind' in raw)||raw.kind!=='composition')return invalid();
  const hasTradeoffs=Boolean(raw&&typeof raw==='object'&&Object.hasOwn(raw,'tradeoffs'));
  const fields=keys(raw,['kind','items','tasks',...(hasTradeoffs?['tradeoffs']:[])]);
  if(hasTradeoffs&&fields.tradeoffs!==true)return invalid();
@@ -67,6 +68,21 @@ export function parseCompositionGoal(raw:unknown):CompositionGoal {
  if(items.some((item,i)=>item.equivalentTo!==null&&
    (item.equivalentTo===i||!items[item.equivalentTo]||items[item.equivalentTo]!.equivalentTo!==null||items[item.equivalentTo]!.service)))return invalid();
  return {kind:'composition',items,tasks,...(hasTradeoffs?{tradeoffs:true as const}:{})};
+}
+
+export function assessCompositionGoal(raw:unknown){
+ if(!raw||typeof raw!=='object'||!Object.hasOwn(raw,'budget')){
+  return {status:'expressible' as const,goal:parseCompositionGoal(raw)};
+ }
+ const {budget,...rest}=raw as Record<string,unknown>;
+ const goal=parseCompositionGoal(rest);
+ const constraint=keys(budget,['currency','maxMinorUnits']);
+ if(typeof constraint.currency!=='string'||!/^[A-Z]{3}$/.test(constraint.currency))return invalid();
+ const maxMinorUnits=integer(constraint.maxMinorUnits,0,1_000_000_000);
+ return {status:'unsupported' as const,
+  represented:[...(goal.items.length?['resource-quantity']:[]),...(goal.tasks.length?['delegated-task','time-window']:[])],
+  unsupported:[{constraint:'combined-cost-cap',reason:'missing-money-port',currency:constraint.currency,maxMinorUnits}],
+ };
 }
 export function parseCompositionInput(raw:unknown):CompositionInput{
  const hasCondition=Boolean(raw&&typeof raw==='object'&&Object.hasOwn(raw,'condition'));

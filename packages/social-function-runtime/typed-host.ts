@@ -38,14 +38,14 @@ function optionsFor(labels:Labels,unit:string){
   return {id,label:ownLabel(options,id)};
  });
 }
-function reviewedInputs(s:Loaded,ports:State['ports']){
+function reviewedInputs(s:Pick<Loaded,'labels'>,ports:State['ports']){
  return ports.map(port=>({
   ...port,label:ownLabel(s.labels.inputs,port.id),
   options:port.kind==='set'?optionsFor(s.labels,port.unit!):[],
   unitLabel:port.kind==='integer'?ownLabel(s.labels.units,port.unit!):null,
  }));
 }
-function verifyReview(s:Loaded){
+function verifyReview(s:Pick<Loaded,'labels'|'reviewedOutputs'|'spec'>){
  if(!safeLabel(s.labels?.title)||!Array.isArray(s.reviewedOutputs)||!s.reviewedOutputs.length||
  new Set(s.reviewedOutputs).size!==s.reviewedOutputs.length||!s.reviewedOutputs.every(id=>s.spec.outputs.some(port=>port.id===id)))fail('TEMPLATE_REVOKED');
  for(const port of s.spec.outputs.filter(port=>s.reviewedOutputs.includes(port.id))){
@@ -53,6 +53,22 @@ function verifyReview(s:Loaded){
   if(port.kind==='set')optionsFor(s.labels,port.unit!);
   if(port.kind==='integer')ownLabel(s.labels.units,port.unit!);
  }
+}
+export function validateTypedPublication(spec:Loaded['spec'],labels:unknown,reviewedOutputs:unknown){
+ if(!obj(labels)||!Array.isArray(reviewedOutputs))return fail('INVALID_INPUT');
+ exact(labels,['title','inputs','outputs','units','options']);
+ const ports=[...spec.inputs,...spec.outputs.filter(port=>reviewedOutputs.includes(port.id))];
+ const required={inputs:spec.inputs.map(port=>port.id),outputs:reviewedOutputs,
+  units:[...new Set(ports.filter(port=>port.kind==='integer').map(port=>port.unit!))],
+  options:[...new Set(ports.filter(port=>port.kind==='set').map(port=>port.unit!))]};
+ for(const [field,ids] of Object.entries(required)){
+  const entries=labels[field];
+  if(!obj(entries))return fail('INVALID_INPUT');
+  exact(entries,ids);
+ }
+ const reviewed={spec,labels:labels as Labels,reviewedOutputs};
+ verifyReview(reviewed);
+ reviewedInputs(reviewed,spec.inputs);
 }
 async function fingerprint(command:unknown[]){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(command)));

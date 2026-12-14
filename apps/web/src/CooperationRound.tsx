@@ -1,4 +1,4 @@
-import {useRef,useState,type FormEvent} from 'react';
+import {useEffect,useId,useRef,useState,type FormEvent} from 'react';
 import type {RoundView} from '../../../packages/social-function-runtime/cooperation-round-host.ts';
 import {cooperationApi,runtimeError,RuntimeError} from './runtime-api';
 import {CompositionInputFields} from './CooperationComposition';
@@ -33,6 +33,11 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  const [editing,setEditing]=useState(false);
  const [suggestion,setSuggestion]=useState<{item:number;count:number}|{task:number}>();
  const [dismissedDiscovery,setDismissedDiscovery]=useState(false);
+ const [inputStatus,setInputStatus]=useState('');
+ const editorId=useId();
+ const editorToggle=useRef<HTMLButtonElement>(null);
+ const editorRegion=useRef<HTMLDivElement>(null);
+ const returnFocus=useRef(false);
  const writing=useRef(false);
  const stale=useCooperationRead(userId+':'+groupId+':'+roundId,online,signal,refresh,
   async ()=>{
@@ -48,13 +53,39 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
    setReadError(error instanceof RuntimeError&&error.code==='PREVIEW_PENDING'?'':runtimeError(error));
   });
 
+ useEffect(()=>{
+  if(!online||!view?.inquiryRefresh)return;
+  const boundary=view.inquiryRefresh;
+  const delay=boundary.at-boundary.serverNow;
+  if(delay>2147483647)return; // The existing fallback poll will revisit distant windows.
+  const timer=window.setTimeout(()=>{
+   setView(current=>current===view?{...view,inquiryRefresh:undefined,myQuestion:null,compositionQuestion:undefined}:current);
+   setRefresh(count=>count+1);
+  },Math.max(0,delay));
+  return ()=>window.clearTimeout(timer);
+ },[online,view]);
+
+ useEffect(()=>{
+  if(editing)editorRegion.current?.focus();
+ },[editing]);
+ useEffect(()=>{
+  if(!editing&&returnFocus.current&&!busy){
+   returnFocus.current=false;
+   if(document.activeElement===document.body)editorToggle.current?.focus();
+  }
+ },[busy,editing]);
+
  async function send(operation:Operation){
   if(!online||writing.current)return;
+  const mode=operation.action==='input'?operation.body.mode:undefined;
+  if(mode){returnFocus.current=true;setInputStatus('');}
   writing.current=true;setBusy(true);setPending(operation);setWriteError('');
   try{
    await cooperationApi.roundCommand(groupId,roundId,operation.action,operation.body);
    setPending(undefined);setEditing(false);onChanged();
+   if(mode)setInputStatus(mode==='private'?'已僅保存給自己。':mode==='withdraw'?'已撤回分享。':'已分享你的條件。');
   }catch(error){
+   returnFocus.current=false;
    if(error instanceof RuntimeError&&error.definite&&error.code!=='RATE_LIMITED')setPending(undefined);
    setWriteError(runtimeError(error));
   }finally{
@@ -105,8 +136,10 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
    `${view.goal.minParticipants}～${view.goal.maxParticipants} 位參與者，總費用 ${view.goal.totalCost}`}</p>
   {readError&&<p role="alert">{readError}</p>}
   {writeError&&<p role="alert">{writeError}</p>}
+  <div role="status">{inputStatus}</div>
   {pending&&!busy&&<button type="button" disabled={!online} onClick={()=>void send(pending)}>重試合作操作</button>}
-  {!finished&&!committed&&<button type="button" className="text-button" disabled={editDisabled}
+  {!finished&&!committed&&<button ref={editorToggle} type="button" className="text-button" disabled={editDisabled}
+   aria-expanded={editing} aria-controls={editing?editorId:undefined}
    onClick={()=>{setSuggestion(undefined);setEditing(next=>!next);}}>{editing?'收起我的條件':'填寫我的條件'}</button>}
   {!editing&&!dismissedDiscovery&&view.discovery&&<section aria-label="自願協助">
    <h4>你有條件能幫忙嗎？</h4>
@@ -130,11 +163,11 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   </section>}
   {!finished&&view.mine?.shared&&<button type="button" className="text-button" disabled={disabled}
    onClick={()=>makeInput('withdraw')}>撤回我的分享</button>}
-  {editing&&!committed&&!finished&&(view.goal.kind==='composition'
+  {editing&&!committed&&!finished&&<div id={editorId} ref={editorRegion} tabIndex={-1} role="group" aria-label="我的條件">{view.goal.kind==='composition'
    ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} members={view.members} disabled={inputDisabled} send={makeInput}
      initial={view.mine?.value.kind==='composition'?view.mine.value:undefined} suggestion={suggestion} knowledge={view.promiseKnowledge}/>
    :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={inputDisabled} send={makeInput}
-    suggestedAmount={suggestion&&'count' in suggestion?suggestion.count:undefined}/>)}
+    suggestedAmount={suggestion&&'count' in suggestion?suggestion.count:undefined}/>}</div>}
   {!editing&&view.myQuestion&&<Question partialAmount={view.myQuestion.partialAmount} disabled={disabled} onLater={()=>void send({action:'defer',body:{
    operationId:crypto.randomUUID(),expectedRevision:view.revision,privateRevision:view.mine?.privateRevision??0}})}
    onOther={()=>{setSuggestion(undefined);setEditing(true);}}

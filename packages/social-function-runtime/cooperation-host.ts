@@ -1,5 +1,5 @@
 import {id,integer,invalid,keys} from './cooperation-command.ts';
-import {parseCompositionGoal,type CompositionGoal} from './cooperation-composition.ts';
+import {assessCompositionGoal,type CompositionGoal} from './cooperation-composition.ts';
 
 type ObjectValue = Record<string, unknown>;
 
@@ -93,11 +93,15 @@ function goal(value: unknown): CooperationGoal {
   const end=integer(fields.end,start+1,Math.min(100_000_000,start+10080));
   return {kind:'meeting',start,end,duration:integer(fields.duration,1,end-start)};
  }
- if(value.kind==='composition')return parseCompositionGoal(value);
+ if(value.kind==='composition'){
+  const result=assessCompositionGoal(value);
+  if(result.status==='unsupported')throw new Error('UNSUPPORTED_GOAL');
+  return result.goal;
+ }
  return invalid();
 }
 
-export async function handleCooperationAction(actor: string, body: ObjectValue, rpc: RPC): Promise<ProposalCard[] | ProposalMember[] | Receipt> {
+export async function handleCooperationAction(actor: string, body: ObjectValue, rpc: RPC): Promise<ProposalCard[] | ProposalMember[] | Receipt | ReturnType<typeof assessCompositionGoal>> {
  const groupId = id(body.groupId);
  const call = (action: string, args: ObjectValue) =>
   rpc('ifwee_cooperation', {p_actor: actor, p_action: action, p_args: {groupId, ...args}});
@@ -108,6 +112,10 @@ export async function handleCooperationAction(actor: string, body: ObjectValue, 
   case 'cooperation_members':
    keys(body,['action','groupId']);
    return await call('members',{}) as ProposalMember[];
+  case 'cooperation_check_goal':
+   keys(body,['action','groupId','goal']);
+   await call('members',{});
+   return assessCompositionGoal(body.goal);
   case 'cooperation_propose': {
    const scoped=Object.hasOwn(body,'participantIds');
    keys(body, ['action', 'groupId', 'proposalId', 'title', 'summary', 'deadline', 'policy', 'goal',...(scoped?['participantIds']:[])]);
