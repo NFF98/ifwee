@@ -103,7 +103,14 @@ try{
    bundle.stopReason='Private Realtime gate PASS; full product acceptance not run.';
   }else{
   const original=await stage('original-100-plus-5',true,{},[],60*60_000);
-  if(severe(original))throw Error('Original infrastructure gate or receipt failed; stop before adding load.');
+  if(severe(original)){
+    const report=original.report;
+    if(!report||original.status.startsWith('BLOCKED'))throw Error('Original acceptance report missing or blocked; stop before adding load.');
+    if(report.gate?.status!=='PASS')throw Error('Original infrastructure gate failed; stop before adding load.');
+    if(report.deploymentError)throw Error('Original deployment receipt failed; stop before adding load.');
+    const serviceErrors=(report.rows??[]).filter(r=>/HTTP (429|5\d\d)|NETWORK_IO_SUSPENDED/.test(r.actual??'')).length;
+    throw Error('Original service error threshold reached ('+serviceErrors+' affected cases); infrastructure gate PASS; stop before adding load.');
+   }
   const modules=await stage('account-messenger',false,{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_ALPHA14_MODULES_ONLY:'1'},['--grep','FP-[AM]'],45*60_000);
   if(severe(modules))throw Error('Account/Messenger service or infrastructure failure; stop.');
   let smokeOK=true;
