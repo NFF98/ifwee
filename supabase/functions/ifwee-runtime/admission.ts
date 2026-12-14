@@ -34,8 +34,14 @@ export function createAdmission(raw:string){
   const lane=action==='round'?'solver':action==='factory'||action==='analysis'?'factory':'runtime';
   const key=lane+':'+group;
   const count=groups.get(key)??0;
-  if(active[lane]>=limits[lane].active||(group!=='unscoped'&&count>=limits[lane].perGroup))
+  const deny=(reason:'lane_capacity'|'group_capacity'|'token_bucket'):never=>{
+   // Bounded operational metadata only: never log the group key or actor.
+   console.info(JSON.stringify({metric:'runtime_rate_limit',reason,lane,active:active[lane],
+    activeLimit:limits[lane].active,groupActive:count,groupLimit:limits[lane].perGroup}));
    throw new Error('RATE_LIMITED');
+  };
+  if(active[lane]>=limits[lane].active)deny('lane_capacity');
+  if(group!=='unscoped'&&count>=limits[lane].perGroup)deny('group_capacity');
   const envelope=limits[lane].envelope;
   if(envelope){
    const now=performance.now();
@@ -43,7 +49,7 @@ export function createAdmission(raw:string){
    bucket.tokens=Math.min(envelope.burst,bucket.tokens+(now-bucket.last)*envelope.rate/1000);
    bucket.last=now;
    buckets.set(lane,bucket);
-   if(bucket.tokens<1)throw new Error('RATE_LIMITED');
+   if(bucket.tokens<1)deny('token_bucket');
    bucket.tokens--;
   }
   active[lane]++;
