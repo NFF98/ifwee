@@ -39,9 +39,10 @@ export function useCooperationRead<T>(key:string,online:boolean,signal:number,re
    queued=false;
    try{
     const value=await readOnce(key,callbacks.current.read);
-    if(!alive||queued)return;
+    if(!alive)return;
+    // A newer notification queues another read, not a discarded snapshot.
     callbacks.current.accept(value);
-    failures=0;retryAt=0;setStale(false);
+    failures=0;retryAt=0;setStale(queued);
    }catch(error){
     if(!alive)return;
     callbacks.current.reject(error);

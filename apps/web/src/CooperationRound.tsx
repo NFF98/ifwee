@@ -29,6 +29,10 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  const [writeError,setWriteError]=useState('');
  const [pending,setPending]=useState<Operation>();
  const [busy,setBusy]=useState(false);
+ const [awaitingSnapshot,setAwaitingSnapshot]=useState(false);
+ // Private writes need not advance the public revision. Fence both versions.
+ const requiredSnapshot=useRef<{revision:number;privateRevision:number}|null>(null);
+ const lastSnapshot=useRef<{revision:number;privateRevision:number}|null>(null);
  const [rewardSkipped,setRewardSkipped]=useState(false);
  const [editing,setEditing]=useState(false);
  const [suggestion,setSuggestion]=useState<{item:number;count:number}|{task:number}>();
@@ -40,14 +44,20 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  const returnFocus=useRef(false);
  const writing=useRef(false);
  const stale=useCooperationRead(userId+':'+groupId+':'+roundId,online,signal,refresh,
-  async ()=>{
-   const snapshot=await cooperationApi.round(groupId,roundId);
-   if(snapshot.stage==='pending'){
-    throw new RuntimeError('PREVIEW_PENDING',true,750);
-   }
-   return snapshot;
+  ()=>cooperationApi.round(groupId,roundId),
+  snapshot=>{
+   const version={revision:snapshot.revision,privateRevision:snapshot.mine?.privateRevision??0};
+   const covers=(floor:{revision:number;privateRevision:number}|null)=>
+    !floor||(version.revision>=floor.revision&&version.privateRevision>=floor.privateRevision);
+   // Never apply an in-flight pre-write response over an acknowledged write.
+   if(!covers(lastSnapshot.current)||!covers(requiredSnapshot.current))
+    throw new RuntimeError('PREVIEW_PENDING',true,400);
+   lastSnapshot.current=version;
+   if(requiredSnapshot.current){requiredSnapshot.current=null;setAwaitingSnapshot(false);}
+   setView(snapshot);setReadError('');
+   // Keep real private/input state visible while the shared preview computes.
+   if(snapshot.stage==='pending')throw new RuntimeError('PREVIEW_PENDING',true,750);
   },
-  snapshot=>{setView(snapshot);setReadError('');},
   error=>{
    if(error instanceof RuntimeError&&['FORBIDDEN','EXPIRED','UNAUTHENTICATED'].includes(error.code))setView(undefined);
    setReadError(error instanceof RuntimeError&&error.code==='PREVIEW_PENDING'?'':runtimeError(error));
@@ -76,12 +86,20 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  },[busy,editing]);
 
  async function send(operation:Operation){
-  if(!online||writing.current)return;
+  if(!online||writing.current||requiredSnapshot.current)return;
   const mode=operation.action==='input'?operation.body.mode:undefined;
   if(mode){returnFocus.current=true;setInputStatus('');}
   writing.current=true;setBusy(true);setPending(operation);setWriteError('');
   try{
-   await cooperationApi.roundCommand(groupId,roundId,operation.action,operation.body);
+   const receipt=await cooperationApi.roundCommand(groupId,roundId,operation.action,operation.body);
+   const changesMine=operation.action==='input'||operation.action==='answer'||operation.action==='defer';
+   const previous=lastSnapshot.current;
+   const ownFloor=changesMine&&typeof operation.body.privateRevision==='number'
+    ?operation.body.privateRevision+1:previous?.privateRevision??0;
+   const floor={revision:receipt.revision,privateRevision:ownFloor};
+   if(!previous||previous.revision<floor.revision||previous.privateRevision<floor.privateRevision){
+    requiredSnapshot.current=floor;setAwaitingSnapshot(true);
+   }
    setPending(undefined);setEditing(false);onChanged();
    if(mode)setInputStatus(mode==='private'?'已僅保存給自己。':mode==='withdraw'?'已撤回分享。':'已分享你的條件。');
   }catch(error){
@@ -93,12 +111,9 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   }
  }
  function makeInput(mode:InputMode,value?:Record<string,unknown>){
-  if(!view||!online||busy||pending||readError)return;
-  // Only an explicit personal draft submission may use the last observed
-  // revision while a background read is pending. The DB checks membership,
-  // deadline, privateRevision and the current plan before accepting it.
-  // Never rebase an already selected plan or an inquiry/commitment here.
-  if(stale&&mode!=='private'&&(!independentInput||mode!=='share'))return;
+  if(!view||!online||busy||pending||readError||requiredSnapshot.current)return;
+  // Send the explicitly submitted value with its displayed revisions.
+  // The existing SQL guards decide whether the exact operation is still valid.
   void send({action:'input',body:{expectedRevision:view.revision,operationId:crypto.randomUUID(),
    privateRevision:view.mine?.privateRevision??0,mode,...(value?{value}:{})}});
  }
@@ -112,13 +127,16 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
    privateRevision:view.mine?.privateRevision??0,...(answer!==undefined?{answer}:{})}});
  }
   // Opening a local draft performs no write or commitment. Keep it reachable
- // during background reconciliation; all share/commit controls still require freshness.
- const editDisabled=busy||!online||Boolean(pending)||Boolean(readError);
+ // during background reconciliation; post-write acknowledgement requires a fresh snapshot.
+ const editDisabled=busy||awaitingSnapshot||!online||Boolean(pending)||Boolean(readError);
  const disabled=editDisabled||stale;
  // A computed feasible preview is not a selected plan. A personal input is
  // independent until selection; the server rejects incompatible transitions.
- const independentInput=!!view&&['collecting','conditional','unknown','bounded-infeasible','feasible'].includes(view.stage);
+ const independentInput=!!view&&['pending','collecting','conditional','unknown','bounded-infeasible','feasible'].includes(view.stage);
  const inputDisabled=editDisabled||(stale&&!independentInput);
+ // Confirm/refuse/fulfill/dispute still require the exact selected plan digest,
+ // displayed revision, and actor. The SQL rejects a replaced plan.
+ const selectedPlanDisabled=editDisabled;
  if(!view)return <p className="small" role="status">{readError||(!online?'連線後可查看合作。':'正在讀取合作…')}</p>;
  const finished=view.stage==='completed';
  const committed=view.stage==='committed'||view.stage==='disputed';
@@ -129,7 +147,7 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  const offerLabel=goal.kind==='composition'&&offer?
   (offer.kind==='resource'?goal.items[offer.item]?.label:goal.tasks[offer.task]?.label):undefined;
  return <section aria-label="合作詳情">
-  <p role="status">{stale?'正在同步最新合作版本…':stageText[view.stage]}</p>
+  <p role="status">{awaitingSnapshot?'已收到操作結果，正在同步最新版本…':stale?'正在同步最新合作版本…':stageText[view.stage]}</p>
   <p>{view.goal.kind==='resource'?`共同需要 ${view.goal.amount} 份「${view.goal.name}」`:
    view.goal.kind==='meeting'?`找出全員都能出席的 ${view.goal.duration} 分鐘`:
    view.goal.kind==='composition'?`協調 ${view.goal.items.length} 項資源及 ${view.goal.tasks.length} 件工作`:
@@ -161,7 +179,7 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
    })}
    <button type="button" className="text-button" onClick={()=>setDismissedDiscovery(true)}>暫不協助</button>
   </section>}
-  {!finished&&view.mine?.shared&&<button type="button" className="text-button" disabled={disabled}
+  {!finished&&view.mine?.shared&&<button type="button" className="text-button" disabled={editDisabled}
    onClick={()=>makeInput('withdraw')}>撤回我的分享</button>}
   {editing&&!committed&&!finished&&<div id={editorId} ref={editorRegion} tabIndex={-1} role="group" aria-label="我的條件">{view.goal.kind==='composition'
    ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} members={view.members} disabled={inputDisabled} send={makeInput}
@@ -200,12 +218,12 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
    </section>}
    {view.frontierComplete===false&&<p className="small">目前列出已找到的可行分配，可能還有其他選項。</p>}
    {view.canConfirm&&<>
-    <button type="button" disabled={disabled} onClick={()=>planAction('confirm')}>本人確認此方案</button>
-    <button type="button" className="text-button" disabled={disabled} onClick={()=>planAction('refuse')}>拒絕此方案</button>
+    <button type="button" disabled={selectedPlanDisabled} onClick={()=>planAction('confirm')}>本人確認此方案</button>
+    <button type="button" className="text-button" disabled={selectedPlanDisabled} onClick={()=>planAction('refuse')}>拒絕此方案</button>
    </>}
    {view.success==='partial'&&<p className="small">部分成員已回報履行。</p>}
-   {view.canFulfill&&<button type="button" disabled={disabled} onClick={()=>planAction('fulfill')}>回報我已履行</button>}
-   {view.canDispute&&<button type="button" className="text-button" disabled={disabled}
+   {view.canFulfill&&<button type="button" disabled={selectedPlanDisabled} onClick={()=>planAction('fulfill')}>回報我已履行</button>}
+   {view.canDispute&&<button type="button" className="text-button" disabled={selectedPlanDisabled}
     onClick={()=>planAction('dispute')}>提出履行異議</button>}
    {view.reward==='available'&&!rewardSkipped&&<section aria-label="自願打賞">
     <p>合作已達成。你可以留下打賞意願，這裡不會扣款。</p>
