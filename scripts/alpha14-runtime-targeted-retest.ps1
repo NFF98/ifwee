@@ -7,6 +7,7 @@ $ids=@('TC013','TC016','TC017','TC019','TC020','TC023','TC039','TC060','TC065','
 $grep='(?:'+($ids -join '|')+')\b'
 $repo=Split-Path $PSScriptRoot -Parent
 $runId='a14-targeted-'+[DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')+'-'+$PID
+$awake=$false
 Push-Location $repo
 try {
     $visibility=gh repo view $reportRepo --json visibility --jq .visibility
@@ -29,6 +30,14 @@ try {
         $cache=Join-Path $env:TEMP 'ifwee-alpha12-browsers'
         if(!(Test-Path $chromium) -and (Test-Path $cache)){$env:PLAYWRIGHT_BROWSERS_PATH=$cache}
     }
+    if(-not ('IFWEE.TestWake14' -as [type])){
+        Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+namespace IFWEE { public static class TestWake14 { [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags); } }
+'@
+    }
+    $awake=([IFWEE.TestWake14]::SetThreadExecutionState([uint32]2147483649) -ne 0)
+    if(!$awake){Write-Warning 'Sleep inhibition unavailable; keep PC awake.'}
     # The fixed manifest and exact deployed source must match before any live case.
     & node scripts/alpha12-acceptance-preflight.mjs
     if($LASTEXITCODE -ne 0){throw 'New Runtime hotfix is not deployed or receipt is mismatched; no test started.'}
@@ -58,6 +67,7 @@ try {
     Write-Host "Private targeted report uploaded. Formal acceptance remains false. $root"
     exit $testExit
 } finally {
+    if($awake){[void][IFWEE.TestWake14]::SetThreadExecutionState([uint32]2147483648)}
     Remove-Item Env:IFWEE_ALPHA13_ACCOUNTS_FILE,Env:IFWEE_ALPHA13_LIVE,Env:IFWEE_RELEASE_VERSION,Env:IFWEE_ALPHA13_RELEASE_SHA,Env:IFWEE_ALPHA12_RUN_ID -ErrorAction SilentlyContinue
     Pop-Location
 }
