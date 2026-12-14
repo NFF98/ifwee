@@ -2,7 +2,7 @@ import {spawn,spawnSync} from 'node:child_process';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve,join,relative} from 'node:path';
 
-const release='969a7dcfd0585e213fe020460aeb4bcb0f6e1254';
+const release='cde624ac701040e75fb59372a3c466fb821294e4';
 const tiers=[2,3,5,8,12,20,30];
 const flags=new Set(process.argv.slice(2));
 if([...flags].some(x=>!['--smoke-only','--list-only','--no-open','--gate-only'].includes(x)))throw Error('Unknown option');
