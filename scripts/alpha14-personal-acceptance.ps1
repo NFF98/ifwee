@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$SmokeOnly,[switch]$ListOnly,[switch]$NoOpen)
+param([switch]$SmokeOnly,[switch]$ListOnly,[switch]$NoOpen,[switch]$GateOnly)
 $ErrorActionPreference='Stop'
 $awake=$false
 Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -40,6 +40,7 @@ namespace IFWEE {
     }
     $argsRun=@()
     if($SmokeOnly){$argsRun+='--smoke-only'}
+    if($GateOnly){$argsRun+='--gate-only'}
     if($ListOnly){$argsRun+='--list-only'}
     if($NoOpen){$argsRun+='--no-open'}
     & node scripts/alpha14-personal-run.mjs @argsRun
