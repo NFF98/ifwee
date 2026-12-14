@@ -40,7 +40,15 @@ async function keyboard(page: Page, control: Locator, key = 'Enter') {
     }
     await page.keyboard.press('Tab');
   }
-  throw new Error('使用 Tab 無法移至指定控制項。');
+  // Retain the original keyboard assertion; report only static control metadata.
+  const details=await control.evaluate(element=>({
+    tag:element.tagName,
+    disabled:element.matches(':disabled')||element.getAttribute('aria-disabled')==='true',
+    tabIndex:(element as HTMLElement).tabIndex,
+    hidden:!!element.closest('[hidden],[inert]'),
+    focused:element===document.activeElement,
+  }));
+  throw new Error('使用 Tab 無法移至指定控制項。 '+String(control)+' '+JSON.stringify(details));
 }
 
 async function unsupported(live: Live, phrase: string, hint: RegExp, goal: Goal = pickup) {
