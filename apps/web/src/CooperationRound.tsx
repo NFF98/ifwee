@@ -38,14 +38,14 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   async ()=>{
    const snapshot=await cooperationApi.round(groupId,roundId);
    if(snapshot.stage==='pending'){
-    throw new RuntimeError('RATE_LIMITED',true,750);
+    throw new RuntimeError('PREVIEW_PENDING',true,750);
    }
    return snapshot;
   },
   snapshot=>{setView(snapshot);setReadError('');},
   error=>{
    if(error instanceof RuntimeError&&['FORBIDDEN','EXPIRED','UNAUTHENTICATED'].includes(error.code))setView(undefined);
-   setReadError(error instanceof RuntimeError&&error.code==='RATE_LIMITED'?'':runtimeError(error));
+   setReadError(error instanceof RuntimeError&&error.code==='PREVIEW_PENDING'?'':runtimeError(error));
   });
 
  async function send(operation:Operation){
