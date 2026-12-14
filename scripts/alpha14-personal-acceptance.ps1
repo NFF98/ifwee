@@ -6,7 +6,7 @@ Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $env:IFWEE_ALPHA13_LIVE='1'
     $env:IFWEE_RELEASE_VERSION='alpha-1.4'
-    $env:IFWEE_ALPHA13_RELEASE_SHA='969a7dcfd0585e213fe020460aeb4bcb0f6e1254'
+    $env:IFWEE_ALPHA13_RELEASE_SHA='cde624ac701040e75fb59372a3c466fb821294e4'
     $env:IFWEE_FULL_PRODUCT='1'
     $env:DEBUG='';$env:PWDEBUG='';$env:PLAYWRIGHT_HTML_OPEN='never'
     Remove-Item Env:IFWEE_ALPHA13_LOCAL,Env:IFWEE_ALPHA13_CONTROL,Env:IFWEE_TEST_ADMIN_KEY -ErrorAction SilentlyContinue
