@@ -17,33 +17,60 @@ $oldHostAddr=$env:PGHOSTADDR
 $step='preflight'
 [void](New-Item -ItemType Directory -Force -Path $run)
 $log=Join-Path $run 'verification.log'
+# Use Python's native process handling, not PowerShell Start-Process ExitCode
+# or a pipe inherited by postgres.exe. All arguments are passed as JSON.
+$runner=Join-Path $run 'native-runner.py'
+$runnerCode=@'
+import json, subprocess, sys, pathlib
+p = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+with open(p["stdout"], "wb") as out, open(p["stderr"], "wb") as err:
+    try:
+        result = subprocess.run([p["exe"], *p["args"]], stdin=subprocess.DEVNULL,
+            stdout=out, stderr=err, timeout=p["timeout"],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        code = result.returncode
+    except subprocess.TimeoutExpired:
+        err.write(b"\nNATIVE_TIMEOUT\n")
+        code = 124
+    except OSError as e:
+        err.write(("\nNATIVE_LAUNCH_FAILED: " + str(e)).encode("utf-8", errors="replace"))
+        code = 125
+sys.exit(code)
+'@
+[IO.File]::WriteAllText($runner,$runnerCode,(New-Object Text.UTF8Encoding($false)))
+$nativeSeq=0
 function Run-Native {
- param([string]$Exe,[string[]]$Arguments)
+ param([string]$Exe,[string[]]$Arguments,[int]$Timeout=180)
+ $script:nativeSeq++
+ $tag='native-'+$script:nativeSeq
+ $out=Join-Path $run ($tag+'.stdout.log')
+ $err=Join-Path $run ($tag+'.stderr.log')
+ $spec=Join-Path $run ($tag+'.json')
+ $config=[ordered]@{exe=$Exe;args=@($Arguments);stdout=$out;stderr=$err;timeout=$Timeout}
+ [IO.File]::WriteAllText($spec,($config|ConvertTo-Json -Depth 5 -Compress),(New-Object Text.UTF8Encoding($false)))
  $old=$ErrorActionPreference
- try {
+ try{
   $ErrorActionPreference='Continue'
-  & $Exe @Arguments 2>&1 | ForEach-Object { $_.ToString() } | Tee-Object -FilePath $log -Append | Out-Host
+  & python.exe $runner $spec
   $code=$LASTEXITCODE
  }finally{$ErrorActionPreference=$old}
- if($code -ne 0){throw "Native process failed at $step (exit $code)."}
-}
-# pg_ctl starts a persistent child. Do not put its native stdout in a
-# PowerShell pipeline: on Windows an inherited pipe can keep the reader open.
-function Run-PgCtl {
- param([string]$Ctl,[string]$ArgumentLine,[string]$Tag,[int]$Timeout=45)
- $out=Join-Path $run ($Tag+'.stdout.log')
- $err=Join-Path $run ($Tag+'.stderr.log')
- Write-Host "PostgreSQL: $Tag (maximum $Timeout seconds)"
- $p=Start-Process -FilePath $Ctl -ArgumentList $ArgumentLine -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
- if(!$p.WaitForExit($Timeout*1000)){
-  if(!$p.HasExited){Stop-Process -Id $p.Id -ErrorAction SilentlyContinue}
-  throw "pg_ctl timed out: $Tag"
+ foreach($file in @($out,$err)){
+  if(Test-Path -LiteralPath $file){
+   Get-Content -LiteralPath $file -Encoding Default | Tee-Object -FilePath $log -Append | Out-Host
+  }
  }
- $p.Refresh()
- $code=$p.ExitCode
- if(Test-Path -LiteralPath $out){Get-Content -LiteralPath $out|Tee-Object -FilePath $log -Append|Out-Host}
- if(Test-Path -LiteralPath $err){Get-Content -LiteralPath $err|Tee-Object -FilePath $log -Append|Out-Host}
- if($code -ne 0){throw "pg_ctl failed: $Tag (exit $code)"}
+ if($code -ne 0){
+  $meta.nativeExit=$code
+  if(Test-Path -LiteralPath $err){
+   $meta.diagnostics=@(Get-Content -LiteralPath $err -Encoding Default -Tail 10|Where-Object {$_ -notmatch 'password|secret|token|credential|eyJ[A-Za-z0-9_-]{20,}'}|ForEach-Object {$_.Substring(0,[Math]::Min($_.Length,500))})
+  }
+  throw "Native process failed at $step (exit $code)."
+ }
+}
+function Run-PgCtl {
+ param([string]$Ctl,[string[]]$Arguments,[string]$Tag,[int]$Timeout=45)
+ Write-Host "PostgreSQL: $Tag (maximum $Timeout seconds)"
+ Run-Native $Ctl $Arguments $Timeout
 }
 function SqlFile {
  param([string]$Db,[string]$File)
@@ -84,6 +111,7 @@ try{
  if($vendor -is [byte[]]){$vendor=[Text.Encoding]::UTF8.GetString($vendor)}
  if(([string]$vendor).ToLowerInvariant() -notmatch [regex]::Escape($expected)){throw 'Official checksum sidecar did not agree with pinned digest.'}
  $meta.download='PASS'
+ Write-Host 'PostgreSQL archive checksum verified.'
  $step='cleanup-stalled-local'
  foreach($prior in (Get-ChildItem -LiteralPath $root -Directory -Filter 'run-*' -ErrorAction SilentlyContinue)){
   if($prior.FullName -eq $run){continue}
@@ -99,7 +127,7 @@ try{
   if(!$proc.CommandLine -or $proc.CommandLine.Replace('/','\').IndexOf($priorData,[StringComparison]::OrdinalIgnoreCase) -lt 0){continue}
   # Only an older IFWEE isolated loopback cluster can reach this line.
   Write-Host "Stopping interrupted IFWEE local cluster $($prior.Name)"
-  Run-PgCtl $priorCtl ('-D "{0}" -m fast -w -t 30 stop' -f $priorData) ('cleanup-'+$prior.Name) 45
+  Run-PgCtl $priorCtl @('-D',$priorData,'-m','fast','-w','-t','30','stop') ('cleanup-'+$prior.Name) 45
  }
  $step='extract'
  Write-Host 'Extracting verified PostgreSQL archive (cached download).'
@@ -126,9 +154,12 @@ try{
  $serverLog=Join-Path $run 'postgres.log'
  # Mark the isolated instance for cleanup even if pg_ctl times out.
  $started=$true
- $startArgs='-D "{0}" -l "{1}" -o "-h 127.0.0.1 -p {2} -c wal_level=logical" -w -t 30 start' -f $data,$serverLog,$port
+ $startArgs=@('-D',$data,'-l',$serverLog,'-o',"-h 127.0.0.1 -p $port -c wal_level=logical",'-w','-t','30','start')
  Run-PgCtl $pgctl $startArgs 'start-local' 45
- Write-Host 'PostgreSQL startup verified; applying baseline SQL.'
+ # Authenticate using the unique password generated for this local instance.
+ $step='authenticated-local-probe'
+ SqlText 'postgres' 'select 1 as ready;'
+ Write-Host 'PostgreSQL authenticated startup verified; applying baseline SQL.'
  $step='baseline'
  SqlText 'postgres' 'create database ifwee_synthetic;'
  $files=@(
@@ -221,14 +252,15 @@ end $$;
 }catch{
  $meta.failedStep=$step
  Write-Warning $_.Exception.Message
- if(Test-Path -LiteralPath $log){
-  $meta.diagnostics=@(Get-Content -LiteralPath $log -Tail 30 | Where-Object {$_ -match '(ERROR|FATAL|PANIC|error:|failed|エラー|致命的)' -and $_ -notmatch 'password|secret|token|credential|eyJ[A-Za-z0-9_-]{20,}'} | ForEach-Object {$_.Substring(0,[Math]::Min($_.Length,500))})
+ if(!$meta.diagnostics.Count -and (Test-Path -LiteralPath $log)){
+  $meta.diagnostics=@(Get-Content -LiteralPath $log -Tail 12 | Where-Object {$_ -match '(ERROR|FATAL|PANIC|error:|failed)' -and $_ -notmatch 'password|secret|token|credential|eyJ[A-Za-z0-9_-]{20,}'} | ForEach-Object {$_.Substring(0,[Math]::Min($_.Length,500))})
  }
 }finally{
  if($started){
   try{
    if(Test-Path -LiteralPath (Join-Path $data 'postmaster.pid')){
-    Run-PgCtl $pgctl ('-D "{0}" -m fast -w -t 30 stop' -f $data) 'stop-local' 45
+    Run-PgCtl $pgctl @('-D',$data,'-m','fast','-w','-t','30','stop') 'stop-local' 45
+    if(Test-Path -LiteralPath (Join-Path $data 'postmaster.pid')){throw 'Local stop not confirmed.'}
    }
   }catch{Write-Warning 'Local database stop failed; local instance retained for manual recovery.'; $meta.localStop='BLOCKED'}
  }
