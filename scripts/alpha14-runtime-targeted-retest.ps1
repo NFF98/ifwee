@@ -42,11 +42,20 @@ namespace IFWEE { public static class TestWake14 { [DllImport("kernel32.dll")] p
     & node scripts/alpha12-acceptance-preflight.mjs
     if($LASTEXITCODE -ne 0){throw 'New Runtime hotfix is not deployed or receipt is mismatched; no test started.'}
     $cli='node_modules/@playwright/test/cli.js'
-    $listed=@(& node $cli test --config=playwright.alpha13-live.config.ts --project=alpha12-acceptance --grep $grep --list --reporter=list)
-    if($LASTEXITCODE -ne 0){throw 'Targeted enumeration failed.'}
-    $actualIds=@([regex]::Matches(($listed -join [Environment]::NewLine),'\u203a (TC[0-9]{3}) ')|ForEach-Object {$_.Groups[1].Value})
-    if($actualIds.Count -ne $ids.Count -or @(Compare-Object ($ids|Sort-Object) ($actualIds|Sort-Object)).Count -ne 0){throw 'Targeted case inventory mismatch.'}
-    if(($listed -join ' ') -notmatch 'alpha12-infrastructure'){throw 'Real two-account dependency gate not enumerated.'}
+    $inventoryFile=Join-Path $env:TEMP ('ifwee-target-inventory-'+[Guid]::NewGuid().ToString('N')+'.json')
+    $env:IFWEE_TARGET_INVENTORY_FILE=$inventoryFile
+    try{
+        & node $cli test --config=playwright.alpha13-live.config.ts --project=alpha12-acceptance --grep $grep --list --reporter=./tests/alpha12-live/targeted-inventory-reporter.ts
+        if($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $inventoryFile)){throw 'Structured targeted enumeration failed.'}
+        $inventory=Get-Content -LiteralPath $inventoryFile -Raw -Encoding UTF8|ConvertFrom-Json
+        $actualIds=@($inventory.ids)
+        Write-Host ("Inventory: "+($actualIds -join ',')+"; dependency gate count: "+$inventory.gateCount)
+        if($actualIds.Count -ne $ids.Count -or @(Compare-Object ($ids|Sort-Object) ($actualIds|Sort-Object)).Count -ne 0){throw 'Targeted case inventory mismatch; see printed IDs.'}
+        if($inventory.gateCount -ne 1 -or $inventory.total -ne ($ids.Count+1)){throw 'Real two-account dependency gate or total inventory mismatch.'}
+    }finally{
+        Remove-Item Env:IFWEE_TARGET_INVENTORY_FILE -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $inventoryFile -ErrorAction SilentlyContinue
+    }
     # Same original assertions, timeouts and gate; only select affected cases.
     & node $cli test --config=playwright.alpha13-live.config.ts --project=alpha12-acceptance --grep $grep
     $testExit=$LASTEXITCODE
