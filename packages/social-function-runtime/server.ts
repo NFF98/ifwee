@@ -9,8 +9,8 @@ import {handleCooperationAnalysis} from './cooperation-analysis.ts';
 export interface RuntimeDependencies{
  identify(token:string):Promise<string|null>;
  rpc(name:string,args:Record<string,unknown>):Promise<unknown>;
- admit?(action:string,group:string):()=>void;
- trace?(sample:{action:string;requestId:string;operationId?:string;authMs:number;dbMs:number;dbCalls:number;
+ admit?(action:string,group:string,actor:string,signal?:AbortSignal):(()=>void)|Promise<()=>void>;
+ trace?(sample:{action:string;requestId:string;operationId?:string;authMs:number;admissionMs:number;dbMs:number;dbCalls:number;
   totalMs:number;outcome:string}):void;
 }
 type Obj=Record<string,unknown>;
@@ -36,7 +36,7 @@ type Loaded={state:Instance;members:AuthContext['members'];now:number;prior:null
 export async function handleRuntimeRequest(req:Request,dependencies:RuntimeDependencies):Promise<Response>{
  const started=performance.now();
  const requestId=dependencies.trace?crypto.randomUUID():'';
- const metrics={action:'unknown',authMs:0,dbMs:0,dbCalls:0,operationId:undefined as string|undefined};
+ const metrics={action:'unknown',authMs:0,admissionMs:0,dbMs:0,dbCalls:0,operationId:undefined as string|undefined};
  const deps:RuntimeDependencies={
   async identify(token){
    const time=performance.now();
@@ -49,8 +49,10 @@ export async function handleRuntimeRequest(req:Request,dependencies:RuntimeDepen
    try{return await dependencies.rpc(name,args);}
    finally{metrics.dbMs+=performance.now()-time;}
   },
-  admit(action,group){
-   return dependencies.admit?.(action,group)??(()=>{});
+  async admit(action,group,actor,signal){
+   const time=performance.now();
+   try{return await (dependencies.admit?.(action,group,actor,signal)??(()=>{}));}
+   finally{metrics.admissionMs+=performance.now()-time;}
   },
  };
  const result=await routeRuntimeRequest(req,deps,metrics);
@@ -78,7 +80,10 @@ async function routeRuntimeRequest(req:Request,deps:RuntimeDependencies,metrics:
    metrics.action=lane;
    const op=body.operationId??(rec(body.command)?body.command.operationId:undefined);
    if(uuid(op))metrics.operationId=op;
-   release=deps.admit?.(lane,uuid(body.groupId)?body.groupId:'unscoped');
+   release=await deps.admit?.(lane,uuid(body.groupId)?body.groupId.toLowerCase():'unscoped',actor.toLowerCase(),req.signal);
+   // Do not start a queued write after cancellation. Existing DB authorization
+   // and operation-ID reconciliation remain authoritative after admission.
+   if(req.signal.aborted)return err('RATE_LIMITED');
   }
   if(typeof body.action==='string'&&body.action.startsWith('cooperation_analysis_'))
    return response({ok:true,data:await handleCooperationAnalysis(actor,body,deps.rpc)});
