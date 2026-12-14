@@ -1,13 +1,13 @@
 [CmdletBinding()]
 param()
 $ErrorActionPreference='Stop'
-$source='1bd8ff2b01b0315c1c25c96d6644d210f1ff7ce7'
-$previous='cde624ac701040e75fb59372a3c466fb821294e4'
-$oldPages='663f99dd6bc280019540e3b187037889b1e303e4'
+$source='979dde86fe1ac60ab6545c44a14a0294201c29df'
+$previous='1bd8ff2b01b0315c1c25c96d6644d210f1ff7ce7'
+$oldPages='3a779d211e44eb6a8ea5905710caa509c879cb2a'
 $project='qrvevcevnadlbytapakx'
 $url='https://nff98.github.io/ifwee-alpha-preview/'
 $pagesRemote='https://github.com/NFF98/ifwee-alpha-preview.git'
-$backup='backup/alpha-1.4-before-runtime-hotfix'
+$backup='backup/alpha-1.4-before-queue-hotfix'
 $repo=Split-Path $PSScriptRoot -Parent
 $pages=Join-Path $env:TEMP ('ifwee-alpha14-pages-'+[Guid]::NewGuid().ToString('N'))
 function G { & git -c 'credential.helper=' -c 'credential.helper=!gh auth git-credential' @args; if($LASTEXITCODE -ne 0){throw 'Git operation failed.'} }
@@ -19,8 +19,8 @@ $original=$null
 $originalBranch=$null
 $published=$false
 $edgeChanged=$false
-$edgeBackup='backup/alpha-1.4-before-runtime-edge-v3'
-$edgeHash='0541deb287f9eab33ae00d958ec97d33f2902486973dd4c4b7a0e627c7f3e6f2'
+$edgeBackup='backup/alpha-1.4-before-queue-edge-v4'
+$edgeHash='9f9404dcc39a81820a2020bcd1e29ec99da6d6cd4c5415665c80acf793c1d758'
 # Reuse the CLI from the existing Windows toolchain, including npm's npx cache.
 # Do not install a package, request a token, or alter PATH globally.
 $script:supabaseCli=$null
@@ -97,7 +97,7 @@ try {
     }
     if($cliAvailable){
         $edge=Edge-State
-        if($edge.version -ne 3 -or $edge.ezbr_sha256 -ne $edgeHash){throw 'Live Edge no longer matches verified V3 bundle; no writes.'}
+        if($edge.version -ne 4 -or $edge.ezbr_sha256 -ne $edgeHash){throw 'Live Edge no longer matches verified V4 bundle; no writes.'}
     }
     G clone --single-branch --branch gh-pages $pagesRemote $pages
     Push-Location $pages
@@ -159,13 +159,13 @@ try {
             $verifiedEdge=@(G ls-remote origin "refs/heads/$edgeBackup")
             if($verifiedEdge.Count -ne 1 -or ($verifiedEdge[0] -split '\s+')[0] -ne $previous){throw 'Edge rollback ref verification failed.'}
             $before=Edge-State
-            if($before.version -ne 3 -or $before.ezbr_sha256 -ne $edgeHash){throw 'Edge changed during build; no deployment.'}
+            if($before.version -ne 4 -or $before.ezbr_sha256 -ne $edgeHash){throw 'Edge changed during build; no deployment.'}
             $env:SUPABASE_YES='true'
             & $script:supabaseCli functions deploy ifwee-runtime @edgeTargetArgs --use-api
             if($LASTEXITCODE -ne 0){throw 'Edge deploy failed or uncertain; inspect Edge state before retry.'}
             $edgeChanged=$true
             $after=Edge-State
-            if($after.version -le 3 -or $after.ezbr_sha256 -eq $edgeHash){throw 'New Edge version not independently verified.'}
+            if($after.version -le 4 -or $after.ezbr_sha256 -eq $edgeHash){throw 'New Edge version not independently verified.'}
             Assert-AnonymousDenied
             Write-Host "Edge V$($after.version) ACTIVE; JWT enabled."
         } finally { Push-Location $pages }
@@ -173,7 +173,7 @@ try {
         G rm -r -- .
         Get-ChildItem -LiteralPath $dist -Force|Copy-Item -Destination $pages -Recurse -Force
         G add -A
-        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 Runtime hotfix'
+        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 bounded queue and background read hotfix'
         $releaseCommit=(G rev-parse HEAD).Trim()
         # Non-force push refuses any concurrent change to gh-pages.
         G push origin 'HEAD:refs/heads/gh-pages'
@@ -199,7 +199,7 @@ try {
     Write-Host "Source: $source"
     Write-Host 'Formal acceptance: false. Database unchanged; Edge and Pages updated.'
 }catch{
-    if($edgeChanged){Write-Warning 'Edge changed. Do not rerun blindly. Prior source is preserved at backup/alpha-1.4-before-runtime-edge-v3; Pages backup is also preserved. No database rollback required.'}
+    if($edgeChanged){Write-Warning 'Edge changed. Do not rerun blindly. Prior source is preserved at backup/alpha-1.4-before-queue-edge-v4; Pages backup is also preserved. No database rollback required.'}
     throw
 }finally{
     Remove-Item Env:SUPABASE_YES -ErrorAction SilentlyContinue
