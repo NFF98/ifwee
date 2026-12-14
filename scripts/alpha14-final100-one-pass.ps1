@@ -71,7 +71,9 @@ try{
  [IO.File]::WriteAllText($goal,'{"kind":"composition","items":[{"label":"seats","count":2,"equivalentTo":null}],"tasks":[{"label":"pickup","start":100,"end":130,"duration":15}],"budget":{"currency":"JPY","maxMinorUnits":5000}}',(New-Object Text.UTF8Encoding($false)))
  Push-Location $src
  try{$m.composition=Invoke-Check 'composition' 'node.exe' @('--experimental-strip-types','scripts/validate-batch.mjs',$goal,'--composition-goal')}finally{Pop-Location}
- if($m.composition.status -eq 'PASS' -and $m.composition.result.status -ne 'unsupported'){$m.composition.status='FAIL'}
+ # CLI deliberately returns exit 2 for an unsupported goal. Count this only as
+ # a successful rejection contract when the expected constraint is preserved.
+ if($m.composition.exitCode -eq 2 -and $m.composition.result.status -eq 'unsupported' -and @($m.composition.result.unsupported|Where-Object {$_.constraint -eq 'combined-cost-cap' -and $_.currency -eq 'JPY' -and $_.maxMinorUnits -eq 5000}).Count -eq 1){$m.composition.status='PASS'}elseif($m.composition.status -ne 'BLOCKED'){$m.composition.status='FAIL'}
  $m.preDeploymentPrerequisites=[ordered]@{build='verified earlier';offlineSchema=$m.schema.status;offlineMath=$m.math.status;localSql=$m.localSql.status;compositionContract=$m.composition.status;actualLiveRestore='BLOCKED';actualFactoryCandidateHumanReview='REQUIRED';actualFullProduct='NOT RUN'}
 }catch{$m.blocker='One-pass preparation stopped; inspect local console.';Write-Warning $_.Exception.Message}
 finally{
