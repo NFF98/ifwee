@@ -44,7 +44,8 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  useEffect(()=>{
   if(!backend||!online){setConnected(false);return;}
   const client=backend;
-  let alive=true, running=false, again=false;
+  let alive=true, running=false, again=false, deltaReady=false;
+  setConnected(false);
   const buffered=new Map<number,Message>();
   function receive(message:Message,authoritativePage=false){
    if(!alive||message.group_id!==groupId||!Number.isSafeInteger(message.seq)||message.seq<=cursor.current)return;
@@ -108,11 +109,25 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
      setCooperationSignal(n=>n+1);
     })
    .on('broadcast',{event:'function'},()=>{if(alive)setFunctionSignal(n=>n+1);})
+   .on('system',{},event=>{
+    if(!alive||event.extension!=='postgres_changes')return;
+    // Channel join is not CDC readiness. Reconcile the cursor after replication
+    // starts, including writes made between the initial read and CDC readiness.
+    if(event.status==='ok'){
+     if(!deltaReady){
+      deltaReady=true;setConnected(true);
+      void sync();setCooperationSignal(n=>n+1);
+     }
+    }else{
+     deltaReady=false;setConnected(false);
+    }
+   })
    .subscribe(status=>{
     if(!alive)return;
-    setConnected(status==='SUBSCRIBED');
     if(status==='SUBSCRIBED'){
      void sync();setFunctionSignal(n=>n+1);setCooperationSignal(n=>n+1);
+    }else{
+     deltaReady=false;setConnected(false);
     }
    });
   const fallback=window.setTimeout(()=>void sync(),1000);
