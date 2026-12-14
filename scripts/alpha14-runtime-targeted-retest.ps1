@@ -35,7 +35,7 @@ try {
     $cli='node_modules/@playwright/test/cli.js'
     $listed=@(& node $cli test --config=playwright.alpha13-live.config.ts --project=alpha12-acceptance --grep $grep --list --reporter=list)
     if($LASTEXITCODE -ne 0){throw 'Targeted enumeration failed.'}
-    $actualIds=@([regex]::Matches(($listed -join "n"),'› (TCd{3}) ')|ForEach-Object {$_.Groups[1].Value})
+    $actualIds=@([regex]::Matches(($listed -join [Environment]::NewLine),'› (TC[0-9]{3}) ')|ForEach-Object {$_.Groups[1].Value})
     if($actualIds.Count -ne $ids.Count -or @(Compare-Object ($ids|Sort-Object) ($actualIds|Sort-Object)).Count -ne 0){throw 'Targeted case inventory mismatch.'}
     if(($listed -join ' ') -notmatch '共用流程閘門'){throw 'Real two-account dependency gate not enumerated.'}
     # Same original assertions, timeouts and gate; only select affected cases.
