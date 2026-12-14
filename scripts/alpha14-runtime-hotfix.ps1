@@ -1,13 +1,13 @@
 [CmdletBinding()]
 param()
 $ErrorActionPreference='Stop'
-$source='979dde86fe1ac60ab6545c44a14a0294201c29df'
-$previous='1bd8ff2b01b0315c1c25c96d6644d210f1ff7ce7'
-$oldPages='3a779d211e44eb6a8ea5905710caa509c879cb2a'
+$source='4fcbdbc73d66ee8e0dd4bdf07067a5daa179e942'
+$previous='979dde86fe1ac60ab6545c44a14a0294201c29df'
+$oldPages='0720d95c57bb131161d5fa3f4346e084104d18f2'
 $project='qrvevcevnadlbytapakx'
 $url='https://nff98.github.io/ifwee-alpha-preview/'
 $pagesRemote='https://github.com/NFF98/ifwee-alpha-preview.git'
-$backup='backup/alpha-1.4-before-queue-hotfix'
+$backup='backup/alpha-1.4-before-input-hotfix'
 $repo=Split-Path $PSScriptRoot -Parent
 $pages=Join-Path $env:TEMP ('ifwee-alpha14-pages-'+[Guid]::NewGuid().ToString('N'))
 function G { & git -c 'credential.helper=' -c 'credential.helper=!gh auth git-credential' @args; if($LASTEXITCODE -ne 0){throw 'Git operation failed.'} }
@@ -18,9 +18,7 @@ Push-Location $repo
 $original=$null
 $originalBranch=$null
 $published=$false
-$edgeChanged=$false
-$edgeBackup='backup/alpha-1.4-before-queue-edge-v4'
-$edgeHash='9f9404dcc39a81820a2020bcd1e29ec99da6d6cd4c5415665c80acf793c1d758'
+$edgeHash='c2126e891fc4468a8bf1c0caa6f6eb7b0b5e9f9230351e40e3aaff3f50763992'
 # Reuse the CLI from the existing Windows toolchain, including npm's npx cache.
 # Do not install a package, request a token, or alter PATH globally.
 $script:supabaseCli=$null
@@ -90,15 +88,9 @@ try {
     if($origin -notin @('https://github.com/NFF98/ifwee.git','https://github.com/NFF98/ifwee','git@github.com:NFF98/ifwee.git')){throw 'Unexpected source repository.'}
     G fetch origin 'refs/heads/implementation/alpha-1.4-personal-performance:refs/remotes/origin/implementation/alpha-1.4-personal-performance'
     if((G rev-parse 'refs/remotes/origin/implementation/alpha-1.4-personal-performance').Trim() -ne $source){throw 'Implementation head changed; pinned hotfix not deployed.'}
-    $cliAvailable=$true
-    try{Resolve-SupabaseCli}catch{
-        $cliAvailable=$false
-        Write-Warning 'Existing CLI unavailable; preparing the frontend build for connector deployment instead.'
-    }
-    if($cliAvailable){
-        $edge=Edge-State
-        if($edge.version -ne 4 -or $edge.ezbr_sha256 -ne $edgeHash){throw 'Live Edge no longer matches verified V4 bundle; no writes.'}
-    }
+    Resolve-SupabaseCli
+    $edge=Edge-State
+    if($edge.version -ne 5 -or $edge.ezbr_sha256 -ne $edgeHash){throw 'Live Edge no longer matches verified V5 bundle; no writes.'}
     G clone --single-branch --branch gh-pages $pagesRemote $pages
     Push-Location $pages
     try{
@@ -125,22 +117,6 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Build failed. Existing Pages unchanged.'}
     $dist=Join-Path $repo 'apps\web\dist-alpha'
     Assert-Receipt (Get-Content (Join-Path $dist 'deployment.json') -Raw -Encoding UTF8|ConvertFrom-Json) $source
-    if(!$cliAvailable){
-        # The existing connector can deploy Edge after this build receipt is reported.
-        # No production writes have been made; do not publish Pages until Edge is verified.
-        $reportRepo='NFF98/ifwee-test-reports'
-        $visibility=gh repo view $reportRepo --json visibility --jq .visibility
-        if($LASTEXITCODE -ne 0 -or $visibility -ne 'PRIVATE'){throw 'Private report repository unavailable.'}
-        $receipt=[ordered]@{kind='runtime-build-ready';source=$source;project=$project;typecheck='PASS';build='PASS';formalAcceptance=$false;edge='connector-required';time=[DateTime]::UtcNow.ToString('o')}
-        $tmp=Join-Path $env:TEMP ('ifwee-build-ready-'+[Guid]::NewGuid().ToString('N')+'.json')
-        [IO.File]::WriteAllText($tmp,($receipt|ConvertTo-Json -Compress),(New-Object Text.UTF8Encoding($false)))
-        try{
-            gh issue comment 1 --repo $reportRepo --body-file $tmp
-            if($LASTEXITCODE -ne 0){throw 'Build receipt upload failed.'}
-        }finally{Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue}
-        Write-Host 'BUILD READY: connector deployment required. Pages unchanged; no tests started.'
-        exit 42
-    }
     Push-Location $pages
     try{
         # Preserve the exact old release remotely before publishing a new commit.
@@ -149,31 +125,17 @@ try {
         elseif(($existing[0] -split '\s+')[0] -ne $oldPages){throw 'Existing backup ref mismatch.'}
         $verified=@(G ls-remote origin "refs/heads/$backup")
         if($verified.Count -ne 1 -or ($verified[0] -split '\s+')[0] -ne $oldPages){throw 'Backup verification failed.'}
-        # Pages rollback verified before changing Edge. Its 36 deployed files were
-        # matched against the pinned prior source by Git blob SHA (LF normalization).
-        Pop-Location
-        try {
-            $existingEdge=@(G ls-remote origin "refs/heads/$edgeBackup")
-            if($existingEdge.Count -eq 0){G push origin "$($previous):refs/heads/$edgeBackup"}
-            elseif(($existingEdge[0] -split '\s+')[0] -ne $previous){throw 'Edge rollback ref mismatch.'}
-            $verifiedEdge=@(G ls-remote origin "refs/heads/$edgeBackup")
-            if($verifiedEdge.Count -ne 1 -or ($verifiedEdge[0] -split '\s+')[0] -ne $previous){throw 'Edge rollback ref verification failed.'}
-            $before=Edge-State
-            if($before.version -ne 4 -or $before.ezbr_sha256 -ne $edgeHash){throw 'Edge changed during build; no deployment.'}
-            $env:SUPABASE_YES='true'
-            & $script:supabaseCli functions deploy ifwee-runtime @edgeTargetArgs --use-api
-            if($LASTEXITCODE -ne 0){throw 'Edge deploy failed or uncertain; inspect Edge state before retry.'}
-            $edgeChanged=$true
-            $after=Edge-State
-            if($after.version -le 4 -or $after.ezbr_sha256 -eq $edgeHash){throw 'New Edge version not independently verified.'}
-            Assert-AnonymousDenied
-            Write-Host "Edge V$($after.version) ACTIVE; JWT enabled."
-        } finally { Push-Location $pages }
+        # This release changes only frontend code. Verify the exact live Edge V5,
+        # but do not redeploy it or touch the database.
+        $before=Edge-State
+        if($before.version -ne 5 -or $before.ezbr_sha256 -ne $edgeHash){throw 'Edge changed during build; no Pages deployment.'}
+        Assert-AnonymousDenied
+        Write-Host 'Edge V5 ACTIVE; JWT enabled; unchanged.'
         # This is a new temporary checkout, not a development directory.
         G rm -r -- .
         Get-ChildItem -LiteralPath $dist -Force|Copy-Item -Destination $pages -Recurse -Force
         G add -A
-        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 bounded queue and background read hotfix'
+        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 independent input UI hotfix'
         $releaseCommit=(G rev-parse HEAD).Trim()
         # Non-force push refuses any concurrent change to gh-pages.
         G push origin 'HEAD:refs/heads/gh-pages'
@@ -197,10 +159,7 @@ try {
     if(!$ready){throw 'Pages push completed, but public receipt/assets are not yet independently verified. Do not rerun blindly.'}
     Write-Host "Verified Alpha 1.4 Runtime hotfix: $url"
     Write-Host "Source: $source"
-    Write-Host 'Formal acceptance: false. Database unchanged; Edge and Pages updated.'
-}catch{
-    if($edgeChanged){Write-Warning 'Edge changed. Do not rerun blindly. Prior source is preserved at backup/alpha-1.4-before-queue-edge-v4; Pages backup is also preserved. No database rollback required.'}
-    throw
+    Write-Host 'Formal acceptance: false. Database and Edge unchanged; Pages updated.'
 }finally{
     Remove-Item Env:SUPABASE_YES -ErrorAction SilentlyContinue
     Remove-Item Env:ALPHA_SUPABASE_URL,Env:ALPHA_SUPABASE_PROJECT_REF,Env:ALPHA_SUPABASE_PUBLISHABLE_KEY,Env:ALPHA_PUBLIC_BASE -ErrorAction SilentlyContinue
