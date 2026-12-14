@@ -1,0 +1,11 @@
+{
+  "goalKind": "resource",
+  "version": 2,
+  "spec": {
+    "semanticVersion": "ifwee-promise-zh-Hant-1",
+    "maxQuestions": 4,
+    "questionCost": 8,
+    "openOptions": 1,
+    "minRemainingMinutes": 30
+  }
+}
