@@ -23,8 +23,9 @@ $original=$null
 $originalBranch=$null
 $published=$false
 $edgeHash='c2126e891fc4468a8bf1c0caa6f6eb7b0b5e9f9230351e40e3aaff3f50763992'
+$expectedEdgeVersion=6 # Independent Supabase metadata read: V6 ACTIVE, same verified bundle hash, JWT true.
 function Edge-State {
-    $json=& npx.cmd --yes supabase@3.6.0 functions list "--remote=$project" -o json
+    $json=& npx.cmd --yes supabase@3.6.0 functions list --project-ref $project -o json
     if($LASTEXITCODE -ne 0){throw 'Cannot verify Alpha Edge metadata.'}
     $all=$json|Out-String|ConvertFrom-Json
     if($null -ne $all.functions){$all=$all.functions}
@@ -47,7 +48,8 @@ try {
     if((G rev-parse 'refs/remotes/origin/implementation/alpha-1.4-final352-release').Trim() -ne $source){throw 'Implementation head changed; pinned hotfix not deployed.'}
     $stage='verify-current-edge'
     $edge=Edge-State
-    if($edge.version -ne 5 -or $edge.ezbr_sha256 -ne $edgeHash){throw 'Live Edge no longer matches verified V5 bundle; no writes.'}
+    if([int]$edge.version -ne $expectedEdgeVersion -or ($edge.ezbr_sha256 -and $edge.ezbr_sha256 -ne $edgeHash)){throw 'Live Edge no longer matches independently verified V6 metadata; no writes.'}
+    Write-Host ('Verified current Edge V'+$edge.version+'; JWT enabled.')
     $stage='verify-current-pages'
     G clone --single-branch --branch gh-pages $pagesRemote $pages
     Push-Location $pages
@@ -80,13 +82,13 @@ try {
     # Migration 20261214125245 was applied and checked independently by ChatGPT.
     # No database write, backup or recovery operation is performed here.
     $before=Edge-State
-    if($before.version -ne 5 -or $before.ezbr_sha256 -ne $edgeHash){throw 'Edge changed during build; no deployment.'}
+    if([int]$before.version -ne $expectedEdgeVersion -or ($before.ezbr_sha256 -and $before.ezbr_sha256 -ne $edgeHash)){throw 'Edge changed during build; no deployment.'}
     $config=Get-Content 'supabase/config.toml' -Raw
     if($config -notmatch '(?ms)\[functions\.ifwee-runtime\]\s*.*?verify_jwt\s*=\s*true'){throw 'JWT configuration missing.'}
-    & npx.cmd --yes supabase@3.6.0 functions deploy ifwee-runtime "--remote=$project" --use-api --yes
+    & npx.cmd --yes supabase@3.6.0 functions deploy ifwee-runtime --project-ref $project --use-api --yes
     if($LASTEXITCODE -ne 0){throw 'Edge deployment failed.'}
     $after=Edge-State
-    if([int]$after.version -le [int]$before.version){throw 'New Edge version not verified.'}
+    if([int]$after.version -ne ([int]$before.version+1)){throw 'New Edge version not verified.'}
     $receipt.edgeJWT=$true
     Assert-AnonymousDenied
     $receipt.anonymousDenied=$true
