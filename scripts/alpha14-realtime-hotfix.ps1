@@ -76,9 +76,9 @@ try {
         try{
             $receipt=Invoke-RestMethod -Uri ($url+'deployment.json?hotfix='+[Guid]::NewGuid().ToString('N')) -TimeoutSec 15
             Assert-Receipt $receipt $source
-            $home=Invoke-WebRequest -UseBasicParsing -Uri ($url+'?hotfix='+[Guid]::NewGuid().ToString('N')) -TimeoutSec 15
-            if($home.StatusCode -ne 200){throw 'APP HTTP failure'}
-            $assets=@([regex]::Matches($home.Content,'(?:src|href)="(/ifwee-alpha-preview/assets/[^"]+\.(?:js|css))"')|ForEach-Object {$_.Groups[1].Value})
+            $pageResponse=Invoke-WebRequest -UseBasicParsing -Uri ($url+'?hotfix='+[Guid]::NewGuid().ToString('N')) -TimeoutSec 15
+            if($pageResponse.StatusCode -ne 200){throw 'APP HTTP failure'}
+            $assets=@([regex]::Matches($pageResponse.Content,'(?:src|href)="(/ifwee-alpha-preview/assets/[^"]+\.(?:js|css))"')|ForEach-Object {$_.Groups[1].Value})
             if(!($assets -match '\.js$') -or !($assets -match '\.css$')){throw 'APP assets missing'}
             foreach($asset in $assets){$r=Invoke-WebRequest -UseBasicParsing -Uri ('https://nff98.github.io'+$asset) -TimeoutSec 15;if($r.StatusCode -ne 200){throw 'Asset HTTP failure'}}
             $ready=$true;break
