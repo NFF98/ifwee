@@ -444,7 +444,10 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   if(round.revision!==expectedRevision||round.mine?.privateRevision!==privateRevision)return call('replayinquiry',request);
   if(own?.kind==='composition'&&published?.kind==='composition'&&published.inquiry&&!round.plan&&sameSharedComposition(round,actor)){
    const {stage,questionOwner,compositionQuestion}=await sharedPreview(round,scope,actor,rpc);
-   if(stage==='pending')throw new Error('RATE_LIMITED');
+   if(stage==='pending'){
+     console.info(JSON.stringify({metric:'runtime_rate_limit',reason:'preview_pending',lane:'solver',operation:'inquiry'}));
+     throw new Error('RATE_LIMITED');
+    }
    if(questionOwner!==actor||!compositionQuestion)throw new Error('FORBIDDEN');
    if(!answered)return call('input',{...request,mode:'private',value:own});
    if((typeof answer!=='number'&&typeof answer!=='boolean')||!compositionQuestion.answers.includes(answer))return invalid();
@@ -453,7 +456,10 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   if(own?.kind!=='resource'||published?.kind!=='resource'||published.intent!=='conditional'||!published.allowQuestion||round.plan)
    throw new Error('FORBIDDEN');
   const {stage,questionOwner,partialAmount}=await sharedPreview(round,scope,actor,rpc);
-  if(stage==='pending')throw new Error('RATE_LIMITED');
+  if(stage==='pending'){
+     console.info(JSON.stringify({metric:'runtime_rate_limit',reason:'preview_pending',lane:'solver',operation:'inquiry'}));
+     throw new Error('RATE_LIMITED');
+    }
   if(questionOwner!==actor||own.deferredRevision===round.revision)throw new Error('FORBIDDEN');
   if(answered){
    if(typeof answer==='number'&&answer!==partialAmount)return invalid();
@@ -484,7 +490,10 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
    const round=await call('load') as StoredRound;
    if(round.revision!==expectedRevision)return call('select',command);
    const current=await sharedPreview(round,scope,actor,rpc);
-   if(current.stage==='pending')throw new Error('RATE_LIMITED');
+   if(current.stage==='pending'){
+     console.info(JSON.stringify({metric:'runtime_rate_limit',reason:'preview_pending',lane:'solver',operation:'select'}));
+     throw new Error('RATE_LIMITED');
+    }
    const plan=[current.plan,...current.alternatives??[]].find(plan=>plan?.digest===body.digest);
    if(!plan)throw new Error('REVISION_CONFLICT');
    return call('select',{...command,plan});
