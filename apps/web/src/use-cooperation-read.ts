@@ -25,12 +25,16 @@ export function useCooperationRead<T>(key:string,online:boolean,signal:number,re
   let retryAt=0;
   const schedule=(delay:number)=>{
    if(!alive||working||timer!==undefined)return;
+   // A queued reconciliation supersedes the idle fallback poll. Leaving both
+   // armed can invalidate and discard the very snapshot that is catching up.
+   window.clearTimeout(poll);poll=undefined;
    timer=window.setTimeout(()=>{timer=undefined;void sync();},Math.max(delay,retryAt-Date.now()));
   };
   const invalidate=()=>{
    queued=true;setStale(true);schedule(100+Math.random()*150);
   };
   async function sync(){
+   window.clearTimeout(poll);poll=undefined;
    working=true;
    queued=false;
    try{
@@ -42,7 +46,7 @@ export function useCooperationRead<T>(key:string,online:boolean,signal:number,re
     if(!alive)return;
     callbacks.current.reject(error);
     setStale(true);
-    const retryable=!(error instanceof RuntimeError)||!error.definite||error.code==='RATE_LIMITED';
+    const retryable=!(error instanceof RuntimeError)||!error.definite||['RATE_LIMITED','PREVIEW_PENDING'].includes(error.code);
     if(retryable&&failures<3){
      retryAt=Date.now()+Math.max(error instanceof RuntimeError?error.retryAfterMs:0,400*2**failures+Math.random()*350);
      failures++;queued=true;
@@ -51,8 +55,7 @@ export function useCooperationRead<T>(key:string,online:boolean,signal:number,re
     working=false;
     if(alive){
      if(queued)schedule(100);
-     window.clearTimeout(poll);
-     poll=window.setTimeout(invalidate,35000+Math.random()*15000);
+     else poll=window.setTimeout(invalidate,35000+Math.random()*15000);
     }
    }
   }
