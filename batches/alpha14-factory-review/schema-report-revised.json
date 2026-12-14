@@ -1,0 +1,108 @@
+{
+  "status": "needs_review",
+  "schemaSha256": "7af98e39ab954830851b7f7de9d65981c7fb1db2078fbb77767a3ca1654d9a9e",
+  "candidates": [
+    {
+      "file": "v1.raw.json",
+      "sourceSha256": "b43b667b92ac656dc1ee6d73bc9177b096472f7275888002de0ed1a1dde0de08",
+      "version": 1,
+      "schema": "PASS",
+      "negativeRejected": 10,
+      "negativeCases": [
+        {
+          "field": "maxQuestions",
+          "value": -1
+        },
+        {
+          "field": "maxQuestions",
+          "value": "4"
+        },
+        {
+          "field": "maxQuestions",
+          "value": true
+        },
+        {
+          "field": "maxQuestions",
+          "value": 13
+        },
+        {
+          "field": "questionCost",
+          "value": 0
+        },
+        {
+          "field": "openOptions",
+          "value": 4
+        },
+        {
+          "field": "minRemainingMinutes",
+          "value": -1
+        },
+        {
+          "field": "semanticVersion",
+          "value": "unreviewed"
+        },
+        {
+          "field": "publish",
+          "value": true
+        },
+        {
+          "field": "bundle",
+          "value": {}
+        }
+      ]
+    },
+    {
+      "file": "v2-revised.raw.json",
+      "sourceSha256": "3d0d060ddf115b5f22bde754b3f281ba87caf2832cd6aa9214bc374c3463f54b",
+      "version": 2,
+      "schema": "PASS",
+      "negativeRejected": 10,
+      "negativeCases": [
+        {
+          "field": "maxQuestions",
+          "value": -1
+        },
+        {
+          "field": "maxQuestions",
+          "value": "4"
+        },
+        {
+          "field": "maxQuestions",
+          "value": true
+        },
+        {
+          "field": "maxQuestions",
+          "value": 13
+        },
+        {
+          "field": "questionCost",
+          "value": 0
+        },
+        {
+          "field": "openOptions",
+          "value": 4
+        },
+        {
+          "field": "minRemainingMinutes",
+          "value": -1
+        },
+        {
+          "field": "semanticVersion",
+          "value": "unreviewed"
+        },
+        {
+          "field": "publish",
+          "value": true
+        },
+        {
+          "field": "bundle",
+          "value": {}
+        }
+      ]
+    }
+  ],
+  "mathematicalBehavior": "PARTIAL_OFFLINE_EVIDENCE_SEE_MATH_REPORT",
+  "humanApproval": false,
+  "publication": false,
+  "formalAcceptance": false
+}
