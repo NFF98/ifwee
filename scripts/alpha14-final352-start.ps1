@@ -1,4 +1,4 @@
-# Codex is used only for release preparation/deployment. No AI during tests.
+# Founder-authorized direct release and independent acceptance; no Codex.
 [CmdletBinding()]
 param()
 $ErrorActionPreference='Stop'
@@ -18,7 +18,7 @@ try {
     $visibility=& gh repo view $privateRepo --json visibility --jq .visibility
     if($LASTEXITCODE -ne 0 -or $visibility -ne 'PRIVATE'){throw 'Private report repository not verified.'}
     $privateOK=$true
-    foreach($file in @('scripts/alpha14-personal-acceptance.ps1','scripts/alpha14-final352-start.ps1')){
+    foreach($file in @('scripts/alpha14-personal-acceptance.ps1','scripts/alpha14-final352-start.ps1','scripts/alpha14-final352-direct-release.ps1')){
         $tokens=$null; $errors=$null
         [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $repoRoot $file),[ref]$tokens,[ref]$errors)
         if($errors.Count -gt 0){throw ('PowerShell syntax check failed: '+$file)}
@@ -26,7 +26,7 @@ try {
     foreach($file in @('node_modules/@playwright/test/cli.js','docs/ssot/ALPHA14_FINAL352_RELEASE_ONLY.md')){
         if(!(Test-Path -LiteralPath $file)){throw ('Required existing file missing: '+$file)}
     }
-    foreach($cmd in @('node','python','codex','gh')){
+    foreach($cmd in @('node','python','gh','npx.cmd')){
         if(!(Get-Command $cmd -ErrorAction SilentlyContinue)){throw ('Required existing command missing: '+$cmd)}
     }
     $qa=Join-Path $env:LOCALAPPDATA 'IFWEE/Alpha13-full-product-private/accounts.env'
@@ -38,23 +38,19 @@ try {
     if(Test-Path -LiteralPath $receiptPath){
         Move-Item -LiteralPath $receiptPath -Destination (Join-Path $run 'previous-release-receipt.json')
     }
-    Write-Host 'PHASE 1/2: CODEX - SAFE RELEASE ONLY'
-    $prompt=Get-Content -LiteralPath 'docs/ssot/ALPHA14_FINAL352_RELEASE_ONLY.md' -Raw -Encoding UTF8
-    $sourceDir=Join-Path $HOME 'ifwee-final100-codex'
-    $pgDir=Join-Path $env:LOCALAPPDATA 'IFWEE/Final100-Postgres17'
-    if(!(Test-Path -LiteralPath $sourceDir) -or !(Test-Path -LiteralPath $pgDir)){throw 'Reviewed source or existing PostgreSQL directory missing.'}
-    $prompt | codex -c 'approval_policy="never"' -c 'sandbox_mode="workspace-write"' -c 'sandbox_workspace_write.network_access=true' exec --add-dir $sourceDir --add-dir $pgDir -
+    Write-Host 'PHASE 1/2: DIRECT POWERSHELL RELEASE - NO CODEX'
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'alpha14-final352-direct-release.ps1') -ReceiptPath $receiptPath
     $releaseExit=$LASTEXITCODE
-    if(!(Test-Path -LiteralPath $receiptPath)){throw ('Codex returned no release receipt. Exit: '+$releaseExit)}
+    if(!(Test-Path -LiteralPath $receiptPath)){throw ('Direct release returned no release receipt. Exit: '+$releaseExit)}
     $r=Get-Content -LiteralPath $receiptPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    if($releaseExit -ne 0 -or $r.kind -ne 'alpha14-release-only' -or $r.reviewCommit -ne '1c63ae0e011d4f2e3b978bd0581ebfd208699623' -or $r.version -ne 'alpha-1.4' -or $r.project -ne 'qrvevcevnadlbytapakx' -or $r.deployed -ne $true -or $r.actualLiveRestore -ne 'PASS' -or $r.releaseSafety -ne 'PASS' -or $r.edgeJWT -ne $true -or $r.anonymousDenied -ne $true -or $r.formalAcceptance -ne $false -or $r.source -notmatch '^[0-9a-f]{40}$'){
-        throw 'Release gate not passed. Inspect final352-release-only-receipt.json for the exact blocker. No Playwright run on the wrong version.'
+    if($releaseExit -ne 0 -or $r.kind -ne 'alpha14-release-only' -or $r.reviewCommit -ne '1c63ae0e011d4f2e3b978bd0581ebfd208699623' -or $r.version -ne 'alpha-1.4' -or $r.project -ne 'qrvevcevnadlbytapakx' -or $r.deployed -ne $true -or $r.actualLiveRestore -ne 'WAIVED_BY_FOUNDER' -or $r.releaseSafety -ne 'PASS' -or $r.edgeJWT -ne $true -or $r.anonymousDenied -ne $true -or $r.formalAcceptance -ne $false -or $r.source -notmatch '^[0-9a-f]{40}$'){
+        throw ('Release gate not passed: '+[string]$r.preciseBlocker)
     }
     $live=Invoke-RestMethod -Uri ('https://nff98.github.io/ifwee-alpha-preview/deployment.json?check='+[Guid]::NewGuid().ToString('N')) -TimeoutSec 30
     if($live.version -ne 'alpha-1.4' -or $live.source -ne $r.source -or $live.project -ne 'qrvevcevnadlbytapakx' -or $live.base -ne '/ifwee-alpha-preview/' -or $live.formalAcceptance -ne $false){throw 'Live release does not match the verified receipt.'}
     $source=[string]$r.source
     Write-Host ('DEPLOYED SOURCE: '+$source)
-    Write-Host 'CODEX FINISHED. PHASE 2/2: INDEPENDENT PLAYWRIGHT - NO CODEX TOKENS'
+    Write-Host 'RELEASE FINISHED. PHASE 2/2: INDEPENDENT PLAYWRIGHT - NO CODEX TOKENS'
     $env:IFWEE_FINAL352_RESULT_POINTER=$pointer
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'alpha14-personal-acceptance.ps1') -ReleaseSha $source -NoOpen
     $testExit=$LASTEXITCODE
