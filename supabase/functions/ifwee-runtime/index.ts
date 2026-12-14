@@ -17,8 +17,8 @@ Deno.serve(async req=>{
   trace(sample){
    // Always retain the bounded timings of failures; exclude request and operation IDs.
    if(sample.outcome==='429'||Number(sample.outcome)>=500||sample.totalMs>=12000){
-    const {action,authMs,dbMs,dbCalls,totalMs,outcome}=sample;
-    console.info(JSON.stringify({metric:'runtime_failure_timing',action,authMs,dbMs,dbCalls,totalMs,outcome}));
+    const {action,authMs,admissionMs,dbMs,dbCalls,totalMs,outcome}=sample;
+    console.info(JSON.stringify({metric:'runtime_failure_timing',action,authMs,admissionMs,dbMs,dbCalls,totalMs,outcome}));
    }
    if(env('IFWEE_RUNTIME_TIMING')==='1')console.info(JSON.stringify({metric:'runtime_request',...sample}));
   },
