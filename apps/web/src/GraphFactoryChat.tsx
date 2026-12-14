@@ -14,6 +14,7 @@ const statuses:Record<string,string>={queued:'等待人工 AI 批次',running:'�
 export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,navigation}:{groupId:string;userId:string;online:boolean;signal:number;source:Source|null;onClose:()=>void;navigation?:FunctionNavigation}){
  const navigated=!!navigation;
  const list=!navigation||navigation.view==='list'||navigation.view==='archive',detail=!navigation||navigation.view==='detail',createView=!navigation||navigation.view==='create';
+ const visible=navigation?.view!=='hidden';
  const [catalog,setCatalog]=useState<GraphCatalog>(blank),[available,setAvailable]=useState(false),[jobs,setJobs]=useState<GraphJob[]>([]),[memories,setMemories]=useState<GraphMemory[]>([]),[memoryAvailable,setMemoryAvailable]=useState(false);
  const [selected,setSelected]=useState(''),[snapshot,setSnapshot]=useState<GraphSnapshot|null>(null),[fresh,setFresh]=useState(false);
  const [session,setSession]=useState<GraphSession|null>(null),[pending,setPending]=useState<Pending|null>(null),[busy,setBusy]=useState(false);
@@ -27,7 +28,10 @@ export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,na
   measure();const ro=new ResizeObserver(measure);ro.observe(element);return()=>ro.disconnect();
  },[available,detail]);
  useEffect(()=>{
-  if(!online){setFresh(false);return;}
+  // Hidden function panels retain local drafts but perform no background Runtime reads.
+  // Reopen always reconciles authority before enabling actions.
+  if(!online||!visible){setFresh(false);return;}
+  setFresh(false);
   let active=true,running=false,again=false;
   async function sync(){
    if(!active)return;if(running){again=true;return;}running=true;
@@ -37,11 +41,14 @@ export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,na
      const c=await graphApi.catalog(groupId);if(!active)return;
      if(!Array.isArray(c.instances)||!Array.isArray(c.capabilities))throw Error('VERSION_MISMATCH');
      setCatalog(c);setAvailable(true);
+     if(!active)return;
      try{const rows=await graphApi.memories(groupId);if(active){setMemories(rows);setMemoryAvailable(true);}}catch{if(active){setMemories([]);setMemoryAvailable(false);}}
+     if(!active)return;
      const newItem=c.instances.find(x=>x.status!=='revoked'&&!seen.current.has(x.id));
      for(const i of c.instances)seen.current.add(i.id);
      if(!navigated&&newItem&&!selected&&!lock.current)setSelected(newItem.id);
      if(batchOpen||source||createView){try{const rows=await graphApi.jobs(groupId);if(active)setJobs(rows);}catch(e){if(active){setJobs([]);setError(runtimeError(e));}}}
+     if(!active)return;
      if(selected){
       const s=await graphApi.get(selected);if(!active)return;
       if(s.id!==selected||s.groupId!==groupId)throw new RuntimeError('FORBIDDEN',true);
@@ -52,7 +59,7 @@ export function GraphFactoryChat({groupId,userId,online,signal,source,onClose,na
   }
   syncRef.current=()=>void sync();void sync();const timer=window.setInterval(()=>void sync(),15000),focus=()=>void sync();window.addEventListener('focus',focus);
   return()=>{active=false;syncRef.current=()=>{};window.clearInterval(timer);window.removeEventListener('focus',focus);};
- },[groupId,online,selected,batchOpen,source,createView,navigated]);
+ },[groupId,online,selected,batchOpen,source,createView,navigated,visible]);
  useEffect(()=>{syncRef.current();},[signal]);
  function choose(id:string){setSelected(id);setSnapshot(null);setFresh(false);setMode('inline');}
  async function send(p:Pending){
