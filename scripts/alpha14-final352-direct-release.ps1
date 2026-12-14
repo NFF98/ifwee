@@ -1,9 +1,9 @@
 [CmdletBinding()]
 param([Parameter(Mandatory=$true)][string]$ReceiptPath)
 $ErrorActionPreference='Stop'
-$source='2f68e7934784d080084d660eaeca4fd602969441'
-$previous='4fcbdbc73d66ee8e0dd4bdf07067a5daa179e942'
-$oldPages='d790c8786e7c60e75e943aa465ac83cd1af71e64'
+$source='76984fe9fc435b92c4e761d1cec10185f704ac97'
+$previous='2f68e7934784d080084d660eaeca4fd602969441'
+$oldPages='20a3dd89ddb4947d7b2dfd19d9a1b9a871b623d2'
 $project='qrvevcevnadlbytapakx'
 $url='https://nff98.github.io/ifwee-alpha-preview/'
 $pagesRemote='https://github.com/NFF98/ifwee-alpha-preview.git'
@@ -22,8 +22,8 @@ Push-Location $repo
 $original=$null
 $originalBranch=$null
 $published=$false
-$edgeHash='c2126e891fc4468a8bf1c0caa6f6eb7b0b5e9f9230351e40e3aaff3f50763992'
-$expectedEdgeVersion=6 # Independent Supabase metadata read: V6 ACTIVE, same verified bundle hash, JWT true.
+$edgeHash='8243a9713ca95fbef4542b10fdae0a0b0475b92bac288f5da9f5c667cdeb22e0'
+$expectedEdgeVersion=7 # Independently verified ACTIVE V7; frontend-only release.
 function Edge-State {
     $json=& npx.cmd --yes supabase@3.6.0 functions list --project-ref $project -o json
     if($LASTEXITCODE -ne 0){throw 'Cannot verify Alpha Edge metadata.'}
@@ -48,7 +48,7 @@ try {
     if((G rev-parse 'refs/remotes/origin/implementation/alpha-1.4-final352-release').Trim() -ne $source){throw 'Implementation head changed; pinned hotfix not deployed.'}
     $stage='verify-current-edge'
     $edge=Edge-State
-    if([int]$edge.version -ne $expectedEdgeVersion -or ($edge.ezbr_sha256 -and $edge.ezbr_sha256 -ne $edgeHash)){throw 'Live Edge no longer matches independently verified V6 metadata; no writes.'}
+    if([int]$edge.version -ne $expectedEdgeVersion -or ($edge.ezbr_sha256 -and $edge.ezbr_sha256 -ne $edgeHash)){throw 'Live Edge no longer matches independently verified V7 metadata; no writes.'}
     Write-Host ('Verified current Edge V'+$edge.version+'; JWT enabled.')
     $stage='verify-current-pages'
     G clone --single-branch --branch gh-pages $pagesRemote $pages
@@ -78,17 +78,11 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Build failed. Existing Pages unchanged.'}
     $dist=Join-Path $repo 'apps\web\dist-alpha'
     Assert-Receipt (Get-Content (Join-Path $dist 'deployment.json') -Raw -Encoding UTF8|ConvertFrom-Json) $source
-    $stage='deploy-reviewed-edge'
-    # Migration 20261214125245 was applied and checked independently by ChatGPT.
-    # No database write, backup or recovery operation is performed here.
-    $before=Edge-State
-    if([int]$before.version -ne $expectedEdgeVersion -or ($before.ezbr_sha256 -and $before.ezbr_sha256 -ne $edgeHash)){throw 'Edge changed during build; no deployment.'}
-    $config=Get-Content 'supabase/config.toml' -Raw
-    if($config -notmatch '(?ms)\[functions\.ifwee-runtime\]\s*.*?verify_jwt\s*=\s*true'){throw 'JWT configuration missing.'}
-    & npx.cmd --yes supabase@3.6.0 functions deploy ifwee-runtime --project-ref $project --use-api --yes
-    if($LASTEXITCODE -ne 0){throw 'Edge deployment failed.'}
+    $stage='verify-unchanged-edge'
+    # This correction changes only frontend synchronization. Keep the exact
+    # previously verified Edge V7 and applied SQL migration unchanged.
     $after=Edge-State
-    if([int]$after.version -ne ([int]$before.version+1)){throw 'New Edge version not verified.'}
+    if([int]$after.version -ne $expectedEdgeVersion -or ($after.ezbr_sha256 -and $after.ezbr_sha256 -ne $edgeHash)){throw 'Edge changed during build; no Pages deployment.'}
     $receipt.edgeJWT=$true
     Assert-AnonymousDenied
     $receipt.anonymousDenied=$true
@@ -101,7 +95,7 @@ try {
         G rm -r -- .
         Get-ChildItem -LiteralPath $dist -Force|Copy-Item -Destination $pages -Recurse -Force
         G add -A
-        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 reviewed final352 release'
+        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 synchronization correction'
         $releaseCommit=(G rev-parse HEAD).Trim()
         # Non-force push refuses any concurrent change to gh-pages.
         G push origin 'HEAD:refs/heads/gh-pages'
