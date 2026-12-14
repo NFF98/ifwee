@@ -1,9 +1,9 @@
 [CmdletBinding()]
 param()
 $ErrorActionPreference='Stop'
-$source='4fcbdbc73d66ee8e0dd4bdf07067a5daa179e942'
+$source='cf74c007a83f6fc57ac8daf5a028dc0153fb36f2'
 $reportRepo='NFF98/ifwee-test-reports'
-$ids=@('TC013','TC016','TC017','TC019','TC020','TC023','TC039','TC060','TC065','TC067','TC070','TC078','TC080','TC087','TC089','TC093','TC099','TC100')
+$ids=@('TC016')
 $grep='(?:'+($ids -join '|')+')\b'
 $repo=Split-Path $PSScriptRoot -Parent
 $runId='a14-targeted-'+[DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')+'-'+$PID
