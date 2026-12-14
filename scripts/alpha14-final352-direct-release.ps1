@@ -111,8 +111,8 @@ try {
     $ready=$false
     for($i=0;$i -lt 12;$i++){
         try{
-            $receipt=Invoke-RestMethod -Uri ($url+'deployment.json?hotfix='+[Guid]::NewGuid().ToString('N')) -TimeoutSec 15
-            Assert-Receipt $receipt $source
+            $liveReceipt=Invoke-RestMethod -Uri ($url+'deployment.json?hotfix='+[Guid]::NewGuid().ToString('N')) -TimeoutSec 15
+            Assert-Receipt $liveReceipt $source
             $pageResponse=Invoke-WebRequest -UseBasicParsing -Uri ($url+'?hotfix='+[Guid]::NewGuid().ToString('N')) -TimeoutSec 15
             if($pageResponse.StatusCode -ne 200){throw 'APP HTTP failure'}
             $assets=@([regex]::Matches($pageResponse.Content,'(?:src|href)="(/ifwee-alpha-preview/assets/[^"]+\.(?:js|css))"')|ForEach-Object {$_.Groups[1].Value})
