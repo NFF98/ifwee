@@ -17,7 +17,7 @@ $encoded=gh api "repos/$privateRepo/contents/final100-review/manifest.json?ref=$
 if($LASTEXITCODE -ne 0){throw 'Cannot read verified private manifest.'}
 $m=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(($encoded -join ''))) | ConvertFrom-Json
 if($m.base -ne $base -or @($m.files).Count -ne 16){throw 'Unexpected review manifest.'}
-$meta=[ordered]@{kind='final100-independent-preflight';reviewCommit=$receiptCommit;sourceBase=$base;filesVerified=0;typecheck='NOT RUN';build='NOT RUN';sqlRestore='NOT RUN';tools=@{};originalInventory=@();inventorySearchCount=0;diagnostics=@();formalAcceptance=$false}
+$meta=[ordered]@{kind='final100-independent-preflight';reviewCommit=$receiptCommit;sourceBase=$base;filesVerified=0;typecheck='NOT RUN';build='NOT RUN';sqlRestore='NOT RUN';reviewFix=$null;restoreEnvironment=$null;tools=@{};originalInventory=@();inventorySearchCount=0;diagnostics=@();formalAcceptance=$false}
 try{
   foreach($f in $m.files){
     if($f.status -ne 'present' -or $f.path -notmatch '^(apps/web/src/|packages/|scripts/|supabase/functions/ifwee-runtime/|supabase/sql/|docs/evidence/alpha-v1[.]4/)[A-Za-z0-9_./-]+\.(ts|tsx|js|mjs|py|json|sql|md|css|html)$' -or $f.path -match '(^|/)\.\.?(/|$)'){throw 'Unexpected review file.'}
@@ -57,6 +57,31 @@ try{
     [void](New-Item -ItemType Directory -Force -Path (Split-Path $target -Parent))
     Copy-Item -LiteralPath (Join-Path $source $f.path) -Destination $target -Force
     if((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant() -ne $f.sha256){throw 'Verification copy differs.'}
+  }
+  # Independent review fix: one missing required argument. The original 16-file
+  # snapshot remains unchanged. Apply only to the separate verification tree.
+  $fix=Join-Path $work 'packages/social-function-runtime/cooperation-host.ts'
+  $raw=[IO.File]::ReadAllText($fix)
+  $old="await call('members');"
+  if(([regex]::Matches($raw,[regex]::Escape($old))).Count -ne 1){throw 'Expected review fix source mismatch.'}
+  $new=$raw.Replace($old,"await call('members',{});")
+  [IO.File]::WriteAllText($fix,$new,(New-Object Text.UTF8Encoding($false)))
+  $meta.reviewFix=[ordered]@{path='packages/social-function-runtime/cooperation-host.ts';change="pass empty args object to authenticated members RPC";sha256=(Get-FileHash -LiteralPath $fix -Algorithm SHA256).Hash.ToLowerInvariant()}
+  # Probe the local Docker engine and local images only; no pull, installation,
+  # database connection, container creation or SQL execution.
+  $meta.restoreEnvironment=[ordered]@{dockerReady=$false;postgresImages=@();cliCache=$false}
+  if($meta.tools['docker.exe']){
+    $ErrorActionPreference='Continue'
+    & docker.exe info --format '{{.ServerVersion}}' 2>$null | Out-Null
+    $meta.restoreEnvironment.dockerReady=($LASTEXITCODE -eq 0)
+    if($meta.restoreEnvironment.dockerReady){
+      $meta.restoreEnvironment.postgresImages=@(& docker.exe image ls --format '{{.Repository}}:{{.Tag}}' 2>$null|Where-Object {$_ -match '(^postgres:|supabase/postgres:)'})
+    }
+    $ErrorActionPreference='Stop'
+  }
+  $cache=Join-Path $env:LOCALAPPDATA 'npm-cache\_npx'
+  if(Test-Path -LiteralPath $cache){
+    $meta.restoreEnvironment.cliCache=[bool](Get-ChildItem -LiteralPath $cache -Directory|Where-Object {Test-Path (Join-Path $_.FullName 'node_modules/.bin/supabase.cmd')}|Select-Object -First 1)
   }
   [void](New-Item -ItemType Junction -Path (Join-Path $work 'node_modules') -Target (Join-Path $repo 'node_modules'))
   Push-Location $work
