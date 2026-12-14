@@ -90,9 +90,15 @@ try {
     if($origin -notin @('https://github.com/NFF98/ifwee.git','https://github.com/NFF98/ifwee','git@github.com:NFF98/ifwee.git')){throw 'Unexpected source repository.'}
     G fetch origin 'refs/heads/implementation/alpha-1.4-personal-performance:refs/remotes/origin/implementation/alpha-1.4-personal-performance'
     if((G rev-parse 'refs/remotes/origin/implementation/alpha-1.4-personal-performance').Trim() -ne $source){throw 'Implementation head changed; pinned hotfix not deployed.'}
-    Resolve-SupabaseCli
-    $edge=Edge-State
-    if($edge.version -ne 3 -or $edge.ezbr_sha256 -ne $edgeHash){throw 'Live Edge no longer matches verified V3 bundle; no writes.'}
+    $cliAvailable=$true
+    try{Resolve-SupabaseCli}catch{
+        $cliAvailable=$false
+        Write-Warning 'Existing CLI unavailable; preparing the frontend build for connector deployment instead.'
+    }
+    if($cliAvailable){
+        $edge=Edge-State
+        if($edge.version -ne 3 -or $edge.ezbr_sha256 -ne $edgeHash){throw 'Live Edge no longer matches verified V3 bundle; no writes.'}
+    }
     G clone --single-branch --branch gh-pages $pagesRemote $pages
     Push-Location $pages
     try{
@@ -119,6 +125,22 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Build failed. Existing Pages unchanged.'}
     $dist=Join-Path $repo 'apps\web\dist-alpha'
     Assert-Receipt (Get-Content (Join-Path $dist 'deployment.json') -Raw -Encoding UTF8|ConvertFrom-Json) $source
+    if(!$cliAvailable){
+        # The existing connector can deploy Edge after this build receipt is reported.
+        # No production writes have been made; do not publish Pages until Edge is verified.
+        $reportRepo='NFF98/ifwee-test-reports'
+        $visibility=gh repo view $reportRepo --json visibility --jq .visibility
+        if($LASTEXITCODE -ne 0 -or $visibility -ne 'PRIVATE'){throw 'Private report repository unavailable.'}
+        $receipt=[ordered]@{kind='runtime-build-ready';source=$source;project=$project;typecheck='PASS';build='PASS';formalAcceptance=$false;edge='connector-required';time=[DateTime]::UtcNow.ToString('o')}
+        $tmp=Join-Path $env:TEMP ('ifwee-build-ready-'+[Guid]::NewGuid().ToString('N')+'.json')
+        [IO.File]::WriteAllText($tmp,($receipt|ConvertTo-Json -Compress),(New-Object Text.UTF8Encoding($false)))
+        try{
+            gh issue comment 1 --repo $reportRepo --body-file $tmp
+            if($LASTEXITCODE -ne 0){throw 'Build receipt upload failed.'}
+        }finally{Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue}
+        Write-Host 'BUILD READY: connector deployment required. Pages unchanged; no tests started.'
+        exit 42
+    }
     Push-Location $pages
     try{
         # Preserve the exact old release remotely before publishing a new commit.
