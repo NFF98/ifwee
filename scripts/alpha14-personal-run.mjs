@@ -2,7 +2,8 @@ import {spawn,spawnSync} from 'node:child_process';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve,join,relative} from 'node:path';
 
-const release='cde624ac701040e75fb59372a3c466fb821294e4';
+const release=process.env.IFWEE_ALPHA13_RELEASE_SHA??'cde624ac701040e75fb59372a3c466fb821294e4';
+if(!/^[0-9a-f]{40}$/.test(release))throw Error('Expected exact release source SHA');
 const tiers=[2,3,5,8,12,20,30];
 const flags=new Set(process.argv.slice(2));
 if([...flags].some(x=>!['--smoke-only','--list-only','--no-open','--gate-only'].includes(x)))throw Error('Unknown option');
@@ -39,6 +40,7 @@ function persist(){
  const python=spawnSync('python',['scripts/alpha12-write-matrix.py',join(folder,'acceptance.xlsx')],{input:JSON.stringify({summary:[['項目','結果'],['版本',bundle.version],['來源',release],['正式驗收','false'],['階段觀察（非唯一案例）',JSON.stringify(counts)],['停止原因',bundle.stopReason??''],['Business','保留未驗收'],['待獨立證據',bundle.unverified.join('；')]],matrix,contract:[['驗收契約','範圍','判準','狀態'],['原100','固定100','95且全P0/SAFE','見原報告'],['Personal','2/3/5/8/12/20/30','每級30案≥29；安全0','見各階段'],['Q01–Q08','獨立品質及真人','不得以PW替代','尚須獨立證據']]}),encoding:'utf8',timeout:30000});
  bundle.excelGenerated=python.status===0;
  writeFileSync(join(folder,'bundle.json'),JSON.stringify(bundle,null,2)+'\n');
+ if(process.env.IFWEE_FINAL352_RESULT_POINTER)writeFileSync(process.env.IFWEE_FINAL352_RESULT_POINTER,join(folder,'bundle.json'),'utf8');
  if(existsSync(resolve(download,'..')))writeFileSync(download,'\uFEFF'+JSON.stringify(bundle,null,2)+'\n');
 }
 async function stage(name,original,env={},extra=[],limitMs=45*60_000){
