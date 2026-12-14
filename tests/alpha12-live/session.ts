@@ -23,8 +23,19 @@ function realtimeEvent(frame: string | Buffer) {
   if (typeof frame === 'string') {
     const message = JSON.parse(frame);
     const [type, body] = Array.isArray(message) ? [message[3], message[4]] : [message.event, message.payload];
+    if(alpha14Live){
+      // Alpha 1.4 uses actual Postgres INSERT deltas, not legacy broadcast invalidations.
+      // Count only allowlisted event metadata; never record row bodies or tokens.
+      const data=body?.data;
+      if(type==='postgres_changes'&&data?.schema==='public'&&data?.type==='INSERT'){
+        if(data.table==='messages')return 'message';
+        if(data.table==='ifwee_cooperation_events')return 'cooperation';
+      }
+      return undefined;
+    }
     return type === 'broadcast' ? body?.event : undefined;
   }
+  if(alpha14Live)return undefined;
   // Realtime's binary broadcast header contains the topic and event lengths, followed by metadata and body.
   if (frame.length < 5 || frame[0] !== 4) return undefined;
   const start = 5 + frame[1];
