@@ -5,7 +5,7 @@ import {resolve,join,relative} from 'node:path';
 const release='969a7dcfd0585e213fe020460aeb4bcb0f6e1254';
 const tiers=[2,3,5,8,12,20,30];
 const flags=new Set(process.argv.slice(2));
-if([...flags].some(x=>!['--smoke-only','--list-only','--no-open'].includes(x)))throw Error('Unknown option');
+if([...flags].some(x=>!['--smoke-only','--list-only','--no-open','--gate-only'].includes(x)))throw Error('Unknown option');
 const cli='node_modules/@playwright/test/cli.js';
 const base={...process.env,IFWEE_ALPHA13_LIVE:'1',IFWEE_RELEASE_VERSION:'alpha-1.4',IFWEE_ALPHA13_RELEASE_SHA:release,DEBUG:'',PWDEBUG:'',PLAYWRIGHT_HTML_OPEN:'never'};
 for(const x of ['IFWEE_ALPHA13_LOCAL','IFWEE_ALPHA13_CONTROL','IFWEE_FULL_PRODUCT','IFWEE_FULL_CAPACITY_ONLY','IFWEE_FULL_TIER','IFWEE_FULL_TRIALS','IFWEE_ALPHA14_MODULES_ONLY','IFWEE_TEST_ADMIN_KEY'])delete base[x];
@@ -97,6 +97,11 @@ try{
  }else{
   const pre=spawnSync(process.execPath,['scripts/alpha12-acceptance-preflight.mjs'],{env:base,stdio:'inherit',timeout:20000});
   if(pre.status!==0)throw Error('Public Alpha 1.4 receipt mismatch/unreachable. No tests started.');
+  if(flags.has('--gate-only')){
+   const gate=await stage('realtime-gate',true,{},['--project=alpha12-infrastructure'],5*60_000);
+   if(severe(gate))throw Error('Private Realtime gate did not pass; inspect sanitized trace. No full suite started.');
+   bundle.stopReason='Private Realtime gate PASS; full product acceptance not run.';
+  }else{
   const original=await stage('original-100-plus-5',true,{},[],60*60_000);
   if(severe(original))throw Error('Original infrastructure gate or receipt failed; stop before adding load.');
   const modules=await stage('account-messenger',false,{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_ALPHA14_MODULES_ONLY:'1'},['--grep','FP-[AM]'],45*60_000);
@@ -126,10 +131,12 @@ try{
     if(!bundle.stopReason)bundle.stopReason='Automated staged execution finished; independent Q/human/backend evidence still required.';
    }
   }
+  }
  }
 }catch(e){bundle.stopReason=String(e.message??e);process.exitCode=1;}
 finally{
- if(bundle.phases.some(p=>p.status!=='COMPLETE'||p.report?.rows?.some(r=>r.status!=='PASS')||p.report?.supplemental?.some(r=>r.status!=='PASS')))process.exitCode=1;
+ if(flags.has('--gate-only')){if(bundle.phases.length!==1||severe(bundle.phases[0]))process.exitCode=1;}
+ else if(bundle.phases.some(p=>p.status!=='COMPLETE'||p.report?.rows?.some(r=>r.status!=='PASS')||p.report?.supplemental?.some(r=>r.status!=='PASS')))process.exitCode=1;
  persist();console.log('Report: '+join(folder,'index.html'));console.log('Upload: '+download);
  if(process.platform==='win32'&&!flags.has('--no-open')&&!flags.has('--list-only'))spawnSync('explorer.exe',[join(folder,'index.html')],{stdio:'ignore',timeout:10000});
 }
