@@ -62,7 +62,12 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   }
  }
  function makeInput(mode:InputMode,value?:Record<string,unknown>){
-  if(!view)return;
+  if(!view||!online||busy||pending||readError)return;
+  // Only an explicit personal draft submission may use the last observed
+  // revision while a background read is pending. The DB checks membership,
+  // deadline, privateRevision and the current plan before accepting it.
+  // Never rebase an already selected plan or an inquiry/commitment here.
+  if(stale&&mode!=='private'&&(!independentInput||mode!=='share'))return;
   void send({action:'input',body:{expectedRevision:view.revision,operationId:crypto.randomUUID(),
    privateRevision:view.mine?.privateRevision??0,mode,...(value?{value}:{})}});
  }
@@ -79,6 +84,10 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  // during background reconciliation; all share/commit controls still require freshness.
  const editDisabled=busy||!online||Boolean(pending)||Boolean(readError);
  const disabled=editDisabled||stale;
+ // A computed feasible preview is not a selected plan. A personal input is
+ // independent until selection; the server rejects incompatible transitions.
+ const independentInput=!!view&&['collecting','conditional','unknown','bounded-infeasible','feasible'].includes(view.stage);
+ const inputDisabled=editDisabled||(stale&&!independentInput);
  if(!view)return <p className="small" role="status">{readError||(!online?'連線後可查看合作。':'正在讀取合作…')}</p>;
  const finished=view.stage==='completed';
  const committed=view.stage==='committed'||view.stage==='disputed';
@@ -122,9 +131,9 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   {!finished&&view.mine?.shared&&<button type="button" className="text-button" disabled={disabled}
    onClick={()=>makeInput('withdraw')}>撤回我的分享</button>}
   {editing&&!committed&&!finished&&(view.goal.kind==='composition'
-   ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} members={view.members} disabled={disabled} send={makeInput}
+   ?<CompositionInputFields key={view.mine?.privateRevision??0} goal={view.goal} members={view.members} disabled={inputDisabled} send={makeInput}
      initial={view.mine?.value.kind==='composition'?view.mine.value:undefined} suggestion={suggestion} knowledge={view.promiseKnowledge}/>
-   :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={disabled} send={makeInput}
+   :<InputForm key={view.mine?.privateRevision??0} view={view} disabled={inputDisabled} send={makeInput}
     suggestedAmount={suggestion&&'count' in suggestion?suggestion.count:undefined}/>)}
   {!editing&&view.myQuestion&&<Question partialAmount={view.myQuestion.partialAmount} disabled={disabled} onLater={()=>void send({action:'defer',body:{
    operationId:crypto.randomUUID(),expectedRevision:view.revision,privateRevision:view.mine?.privateRevision??0}})}
