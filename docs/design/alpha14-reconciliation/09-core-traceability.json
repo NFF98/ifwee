@@ -1,0 +1,166 @@
+{
+  "source": "82db11f2829b41a5695c77fdfc541b0e2ca0d687",
+  "scope": "static trace only",
+  "rows": [
+    [
+      "E01",
+      "找對功能",
+      "apps/web/src/intent.ts",
+      3,
+      "local activity/challenge detector; graph and typed registry paths separate",
+      "not general semantic understanding; Q01 human gold/unknown inputs and Q02 registry coverage"
+    ],
+    [
+      "E02",
+      "客製與供需",
+      "packages/social-function-runtime/cooperation-composition.ts",
+      301,
+      "typed candidate assembly, bounded solveRound at L344",
+      "generalized domain and 30-person proof incomplete"
+    ],
+    [
+      "E03",
+      "最少確認",
+      "packages/social-function-runtime/composition-inquiry.ts",
+      19,
+      "consented worlds, adaptive decision; round host invokes optimizer at L284",
+      "Q04 decision accuracy and median question reduction not measured"
+    ],
+    [
+      "E04",
+      "精美介面",
+      "packages/a2ui-adapter/adapter.ts",
+      10,
+      "validated surface and trusted metadata command at L116",
+      "not proof of personalized layout optimum or human usability Q07"
+    ],
+    [
+      "E05",
+      "工廠基礎設施",
+      "packages/batch-factory/card-factory.ts",
+      51,
+      "offline candidate preparation, review and approved registry L118; actual factory RPCs",
+      "real batch AI, independent human review, scope and coverage Q05 unverified"
+    ],
+    [
+      "SHARE",
+      "共享",
+      "packages/cooperation-intelligence/capabilities.ts",
+      15,
+      "compatible resource transfer; tag on emitted candidate L202",
+      "registered and candidate-generated does not prove every operator standalone/cross-operator domain or Q02 >=95%; independent witness and product case needed"
+    ],
+    [
+      "SWAP",
+      "交換",
+      "packages/cooperation-intelligence/capabilities.ts",
+      16,
+      "reciprocal demand tag L203; joint plan must prove both transfers",
+      "registered and candidate-generated does not prove every operator standalone/cross-operator domain or Q02 >=95%; independent witness and product case needed"
+    ],
+    [
+      "SPLIT",
+      "拆分",
+      "packages/cooperation-intelligence/capabilities.ts",
+      17,
+      "divisible supply tag L204; amount and reserve bounds",
+      "registered and candidate-generated does not prove every operator standalone/cross-operator domain or Q02 >=95%; independent witness and product case needed"
+    ],
+    [
+      "MERGE",
+      "合併",
+      "packages/cooperation-intelligence/capabilities.ts",
+      18,
+      "multiple sources tag L205; joint conservation witness",
+      "registered and candidate-generated does not prove every operator standalone/cross-operator domain or Q02 >=95%; independent witness and product case needed"
+    ],
+    [
+      "SUBSTITUTE",
+      "替代",
+      "packages/cooperation-intelligence/capabilities.ts",
+      19,
+      "reviewed recipe conversion candidates L238",
+      "registered and candidate-generated does not prove every operator standalone/cross-operator domain or Q02 >=95%; independent witness and product case needed"
+    ],
+    [
+      "RESCHEDULE",
+      "改期",
+      "packages/cooperation-intelligence/capabilities.ts",
+      20,
+      "common availability reservation candidates L250–281",
+      "registered and candidate-generated does not prove every operator standalone/cross-operator domain or Q02 >=95%; independent witness and product case needed"
+    ],
+    [
+      "DELEGATE",
+      "委派",
+      "packages/cooperation-intelligence/capabilities.ts",
+      21,
+      "skill and window reservation candidates L250–281",
+      "registered and candidate-generated does not prove every operator standalone/cross-operator domain or Q02 >=95%; independent witness and product case needed"
+    ],
+    [
+      "M1",
+      "Dynamic constraint hypergraph",
+      "packages/cooperation-intelligence/domain.ts",
+      156,
+      "validated typed accounts/facts/offers/resources, compile member limit 12 or 200",
+      "general hypergraph semantics and full actor scope proof incomplete"
+    ],
+    [
+      "M2",
+      "Gap diagnosis",
+      "packages/cooperation-intelligence/domain.ts",
+      275,
+      "minimalConflict/minimalRepairs called L296/303, unknown retained",
+      "MUS minimality requires appropriate oracle; every live caller and multi-conflict/MCS completeness unproved"
+    ],
+    [
+      "M3",
+      "Symbolic planning",
+      "packages/social-function-runtime/cooperation-composition.ts",
+      301,
+      "generate 7 tagged capability candidates then multi-step solve L344",
+      "not general unbounded planning; candidate/work/depth caps"
+    ],
+    [
+      "M4",
+      "Multi-objective optimization",
+      "packages/cooperation-intelligence/planner.ts",
+      98,
+      "bounded search, feasible/conditional/unknown/bounded-infeasible L186; round-core witness L307",
+      "Pareto completeness/bounds only within domain; no universal optimality"
+    ],
+    [
+      "M5",
+      "Counterfactual cooperation",
+      "packages/social-function-runtime/composition-inquiry.ts",
+      19,
+      "consented worlds and feasible result checks L52–72",
+      "global counterfactual completeness and independent blind quality not established"
+    ],
+    [
+      "M6",
+      "Adaptive decision",
+      "packages/cooperation-intelligence/adaptive-policy.ts",
+      44,
+      "bounded minimax decision DP; work limit default 16000",
+      "no general expected value without calibrated probabilities; Q04 evidence required"
+    ],
+    [
+      "M7",
+      "Experience compiler",
+      "packages/a2ui-adapter/adapter.ts",
+      116,
+      "trusted instance/revision/action metadata; actor surface adapter L10",
+      "no proof layout objectives or Apple-level human experience"
+    ],
+    [
+      "M8",
+      "Verified learning Factory",
+      "packages/batch-factory/operator-cegis.ts",
+      22,
+      "bounded reservation oracle and counterexample synthesis; card-factory reviews numeric graph",
+      "not general CEGIS, no verified actual AI candidate lifecycle; Q05"
+    ]
+  ]
+}
