@@ -20,13 +20,14 @@ export default class FullProductReporter implements Reporter{
   row.actual=this.safe(r.status==='passed'?'所有本案自動斷言通過；不代表真人履行。':annotation?.description??r.error?.message??'無完整結果');
   row.durationMs=r.duration;
   row.evidence=r.attachments.flatMap(a=>a.path?[relative(runDirectory,a.path).replaceAll('\\','/')]:[]);
-  const trace=r.attachments.find(a=>a.name==='已淨化操作追蹤'&&a.path);
-  if(trace?.path)try{
-   const payload=JSON.parse(readFileSync(trace.path,'utf8'));
-   row.measurements=payload.measurements??[];
-   row.rateLimited=(payload.events??[]).filter((e:{status?:number})=>e.status===429).length;
-   row.serviceErrorCount=(payload.events??[]).filter((e:{status?:number;event?:string})=>e.status===429||(typeof e.status==='number'&&e.status>=500)||/NETWORK_IO_SUSPENDED/.test(e.event??'')).length;
-   row.diagnostics=(payload.events??[]).filter((e:{event:string;status?:number;state?:string})=>e.state==='中斷'||e.event.includes('requestfailed:')||(typeof e.status==='number'&&e.status>=400)).slice(-30).map((e:{user:string;event:string;status?:number;ms:number})=>({user:this.safe(e.user),event:this.safe(e.event),status:e.status,ms:e.ms}));
+  const traces=r.attachments.filter(a=>a.name==='已淨化操作追蹤'&&a.path);
+  if(traces.length)try{
+   const payloads=traces.map(t=>JSON.parse(readFileSync(t.path!,'utf8')));
+   const events=payloads.flatMap(p=>p.events??[]);
+   row.measurements=payloads.flatMap(p=>p.measurements??[]);
+   row.rateLimited=events.filter((e:{status?:number})=>e.status===429).length;
+   row.serviceErrorCount=events.filter((e:{status?:number;event?:string})=>e.status===429||(typeof e.status==='number'&&e.status>=500)||/NETWORK_IO_SUSPENDED/.test(e.event??'')).length;
+   row.diagnostics=events.filter((e:{event:string;status?:number;state?:string})=>e.state==='中斷'||e.event.includes('requestfailed:')||(typeof e.status==='number'&&e.status>=400)).slice(-30).map((e:{user:string;event:string;status?:number;ms:number})=>({user:this.safe(e.user),event:this.safe(e.event),status:e.status,ms:e.ms}));
   }catch{}
  }
  onEnd(result:FullResult){

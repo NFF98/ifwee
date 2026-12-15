@@ -49,6 +49,31 @@ function Invoke-Codex([string]$dir,[string]$prompt,[string]$sandbox,[string]$res
         Assert-Last 'Codex session did not complete.'
     }finally{Pop-Location}
 }
+function Get-AlphaEdge {
+    $candidates=@()
+    $c=Get-Command supabase -CommandType Application,ExternalScript -ErrorAction SilentlyContinue|Select-Object -First 1
+    if($c){$candidates+=$c.Source}
+    foreach($p in @((Join-Path $Repo 'node_modules/.bin/supabase.cmd'),(Join-Path $HOME 'scoop/shims/supabase.exe'),(Join-Path $HOME '.local/bin/supabase.exe'),(Join-Path $HOME 'ifwee-mci-ui/node_modules/.bin/supabase.cmd'))){if(Test-Path -LiteralPath $p -PathType Leaf){$candidates+=$p}}
+    $cache=(& npm.cmd config get cache|Select-Object -Last 1)
+    if($LASTEXITCODE -eq 0 -and $cache){
+        $npxCache=Join-Path $cache '_npx'
+        if(Test-Path -LiteralPath $npxCache){$candidates+=@(Get-ChildItem -LiteralPath $npxCache -Directory|ForEach-Object {$p=Join-Path $_.FullName 'node_modules/.bin/supabase.cmd';if(Test-Path -LiteralPath $p -PathType Leaf){$p}})}
+    }
+    foreach($cli in @($candidates|Select-Object -Unique)){
+        $help=(& $cli functions list --help|Out-String)
+        if($LASTEXITCODE -ne 0){continue}
+        if($help -match '--project-ref'){$target=@('--project-ref',$project)}
+        elseif($help -match '--remote'){$target=@("--remote=$project")}
+        else{continue}
+        $raw=(& $cli functions list @target -o json|Out-String)
+        if($LASTEXITCODE -ne 0){continue}
+        try{$all=$raw|ConvertFrom-Json}catch{continue}
+        if($null -ne $all.functions){$all=$all.functions}
+        $items=@($all|Where-Object {$_.slug -eq 'ifwee-runtime'})
+        if($items.Count -eq 1 -and $items[0].status -eq 'ACTIVE' -and $items[0].verify_jwt -eq $true -and $items[0].ezbr_sha256 -match '^[0-9a-f]{64}$'){return $items[0]}
+    }
+    throw 'Existing authenticated Supabase CLI could not verify actual Alpha Edge metadata; no deployment authorized.'
+}
 function Assert-BackupEvidence($r){
     if($r.backupVerified -ne $true -or $r.restoreVerified -ne $true -or @($r.backupFiles).Count -lt 1 -or !$r.restoreEvidence){throw 'Actual backup and restore gate not verified.'}
     $prefix=[IO.Path]::GetFullPath($releasePrivate).TrimEnd('\')+'\'
@@ -70,7 +95,7 @@ try{
     foreach($sha in @($base,$spec,$VerifierSha)){G -C $Repo cat-file -e ($sha+'^{commit}')}
     $deps=Join-Path $Repo 'node_modules'
     if(!(Test-Path (Join-Path $deps '@playwright/test/cli.js')) -or !(Test-Path (Join-Path $deps 'vite/bin/vite.js'))){throw 'Existing dependencies unavailable. No package installation performed.'}
-    if((G -C $Repo hash-object (Join-Path $Repo 'package-lock.json')).Trim() -ne '8e13767f3d278837f4c3d2b09c6c3dc06001714c'){throw 'Existing dependency lock mismatch.'}
+    if((G -C $Repo rev-parse 'HEAD:package-lock.json').Trim() -ne '8e13767f3d278837f4c3d2b09c6c3dc06001714c' -or (G -C $Repo status --porcelain -- package-lock.json)){throw 'Existing dependency lock mismatch.'}
     $qa=Join-Path $env:LOCALAPPDATA 'IFWEE\Alpha13-full-product-private\accounts.env'
     if(!(Test-Path -LiteralPath $qa)){throw 'Existing private QA pool missing.'}
     $stage='prepare-independent-verifier'
@@ -137,12 +162,27 @@ $contract
         if($build.source -ne $candidate -or $build.project -ne $project -or $build.formalAcceptance -ne $false){throw 'Built candidate receipt mismatch.'}
     }finally{Pop-Location}
     Assert-ProductClean
-    $stage='alpha-release-safety'
+    $stage='backup-and-restore'
     $releaseStatus='BLOCKED'
+    $edgeBefore=Get-AlphaEdge
+    Assert-Live $base
+    $backupFile=Join-Path $root 'backup-review.json'
+    $backupPrompt=@"
+Read-only remote preparation for candidate $candidate. Target ONLY Alpha $project and Pages $url, previous SHA $base. The Founder authorizes actual private backup and isolated local restoration, but NO LIVE WRITES, no deployment, no git push, no changes to code, no privilege escalation, no installations. Existing authenticated tools only. Back up actual current Alpha DB schema/data/roles and relevant storage, exact Edge and Pages in $releasePrivate. Verify restoration in an isolated local environment and additive candidate migration compatibility and rollback; synthetic-only restore not sufficient. Never read or print private data, secrets or QA account file; use backups as opaque artifacts. Preserve logs without secrets. If existing tools, credentials or isolated restore unavailable, stop BLOCKED. Prior one-time waiver does not apply. Return ONLY JSON: {"source":"$candidate","project":"$project","backupVerified":false,"restoreVerified":false,"backupFiles":[{"path":"relative to release-private","sha256":"64hex"}],"restoreEvidence":{"path":"relative transcript","sha256":"64hex"},"reasonCode":"fixed stage code"}. Set true only if actual backup/restore completed, not a plan. Do not change live state under any circumstance.
+"@
+    Invoke-Codex $product $backupPrompt 'workspace-write' $backupFile $true
+    $backupReview=Read-Json $backupFile
+    if($backupReview.source -ne $candidate -or $backupReview.project -ne $project){throw 'Backup evidence source/project mismatch.'}
+    Assert-BackupEvidence $backupReview
+    Assert-ProductClean
+    Assert-Live $base
+    $edgeCheck=Get-AlphaEdge
+    if($edgeCheck.version -ne $edgeBefore.version -or $edgeCheck.ezbr_sha256 -ne $edgeBefore.ezbr_sha256){throw 'Alpha Edge changed during backup; no deployment authorized.'}
+    $stage='alpha-release-safety'
     # Only a separate constrained release session; no old pinned release script or waiver.
     # The user authorizes Alpha trial deployment, not formal adoption.
     $releasePrompt=@"
-Founder now authorizes a conditional Alpha-only trial release of reviewed candidate $candidate, previous exact release $base, project $project, Pages $url. The code-only contract's prohibition on deployment applies to the earlier implementation session; this session is release-only. No main/V6/B.1, no destructive data change, no new paid service, no auth-limit changes, no credential printing, no test or score editing, no full tests. No approval questions; if required evidence/credential/tool/safety gate unavailable STOP and return BLOCKED. Do not alter committed product code. Do not inspect private QA accounts or backup contents. Use existing local authenticated CLI/tools only; no package installation or privilege escalation. Existing old release scripts are references ONLY: they pin a different SHA/Edge version and must not be run unmodified. Independently verify current live receipt and current Alpha Edge, JWT and actual schema; check candidate migration dependencies and exact hashes. Backup current Pages, Edge, actual Alpha DB roles/schema/data and relevant storage privately under $releasePrivate; verify real isolated restore using existing approved tools, validate additive migration and rollback compatibility in restored environment; previous release-specific backup waiver DOES NOT APPLY. Never substitute synthetic backup/restore or waive this gate. If not possible, BLOCKED with zero live writes. Before writes recheck target and previous head, keep rollback evidence, preserve all data, grants/RLS/JWT/permissions. Apply only exact reviewed candidate migration(s), never blindly db push unrelated pending migrations. Build already verified; publish only candidate dist, non-force Pages push; deploy candidate Edge with JWT enabled if changed; independently verify actual deployment/asset HTTP 200, anonymous 401/403, Edge metadata and matching live source. Push only reviewed candidate source to isolated branch implementation/$runId if needed; no secrets, private backup or reports in public repositories. If partial publication or safety failure occurs, stop and use verified rollback compatible with preserved data; record exact local stage. Do not rerun tests or change verifier. Return ONLY JSON no markdown:
+Founder now authorizes a conditional Alpha-only trial release of reviewed candidate $candidate, previous exact release $base, project $project, Pages $url. The code-only contract's prohibition on deployment applies to the earlier implementation session; this session is release-only. No main/V6/B.1, no destructive data change, no new paid service, no auth-limit changes, no credential printing, no test or score editing, no full tests. No approval questions; if required evidence/credential/tool/safety gate unavailable STOP and return BLOCKED. Do not alter committed product code. Do not inspect private QA accounts or backup contents. Use existing local authenticated CLI/tools only; no package installation or privilege escalation. Existing old release scripts are references ONLY: they pin a different SHA/Edge version and must not be run unmodified. A separate backup-only session has completed a prerequisite gate. Read its exact JSON manifest at $backupFile and check backup/restore evidence hashes and transcript, source and current live receipt, actual Alpha Edge JWT, schema and relevant unchanged preconditions. Never open private backup contents. The backup evidence must cover actual current Pages, Edge, DB roles/schema/data and relevant storage; verify real isolated restore and candidate additive migration/rollback compatibility before writes. If not sufficient, stop BLOCKED with zero live writes; never substitute synthetic evidence or carry over any prior waiver. Before writes recheck target and previous head, keep rollback evidence, preserve all data, grants/RLS/JWT/permissions. Apply only exact reviewed candidate migration(s), never blindly db push unrelated pending migrations. Build already verified; publish only candidate dist, non-force Pages push; deploy candidate Edge with JWT enabled if changed; independently verify actual deployment/asset HTTP 200, anonymous 401/403, Edge metadata and matching live source. Push only reviewed candidate source to isolated branch implementation/$runId (required for independent traceability); no secrets, private backup or reports in public repositories. If partial publication or safety failure occurs, stop and use verified rollback compatible with preserved data; record exact local stage. Do not rerun tests or change verifier. Return ONLY JSON no markdown:
 {"source":"$candidate","project":"$project","releaseSafety":"PASS or BLOCKED","deployed":false,"formalAcceptance":false,"edgeJWT":false,"anonymousDenied":false,"edgeVersion":0,"edgeHash":"","pagesCommit":"","backupVerified":false,"restoreVerified":false,"backupFiles":[{"path":"relative path inside release-private","sha256":"64hex"}],"restoreEvidence":{"path":"relative restore transcript inside release-private","sha256":"64hex"},"reasonCode":"safe fixed stage code"}
 Set true only from actual observed evidence. Never claim success based on plan. If missing actual backup/restore, releaseSafety BLOCKED and no live mutations. No credentials or raw data in JSON. Contract:
 $contract
@@ -155,10 +195,14 @@ $contract
     Assert-ProductClean
     $stage='verify-live-candidate'
     Assert-Live $candidate
+    $edgeAfter=Get-AlphaEdge
+    if($edgeAfter.version -ne $r.edgeVersion -or $edgeAfter.ezbr_sha256 -ne $r.edgeHash){throw 'Actual Edge metadata differs from release receipt.'}
     $remote=@(G ls-remote 'https://github.com/NFF98/ifwee-alpha-preview.git' 'refs/heads/gh-pages')
     if($remote.Count -ne 1 -or ($remote[0] -split '\s+')[0] -ne $r.pagesCommit){throw 'Published Pages head does not match release evidence.'}
     & node --input-type=module -e "const r=await fetch('https://qrvevcevnadlbytapakx.supabase.co/functions/v1/ifwee-runtime',{method:'POST',headers:{'Content-Type':'application/json',apikey:process.env.ALPHA_SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify({action:'cooperation_list'})});if(![401,403].includes(r.status))throw Error('Anonymous access not denied');"
     Assert-Last 'Anonymous runtime gate failed.'
+    $candidateRemote=@(G -C $product ls-remote origin ('refs/heads/implementation/'+$runId))
+    if($candidateRemote.Count -ne 1 -or ($candidateRemote[0] -split '\s+')[0] -ne $candidate){throw 'Reviewed source is not pinned on the isolated remote branch.'}
     $source=$candidate;$releaseStatus='PASS'
     $stage='independent-playwright-352'
     if((G -C $verify rev-parse HEAD).Trim() -ne $VerifierSha -or (G -C $verify status --porcelain --untracked-files=no)){throw 'Independent verifier changed.'}

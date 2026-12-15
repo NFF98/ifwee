@@ -74,7 +74,7 @@ const severe=phase=>{
  if(!phase.report.deploymentVerified)return true;
  const rows=phase.report.rows??[];
  const errors=rows.flatMap(r=>r.diagnostics??[]).filter(e=>e.status===429||e.status>=500||/NETWORK_IO_SUSPENDED/.test(e.event??''));
- return errors.length>=3 || rows.some(r=>r.status==='BLOCKED'&&/HTTP 429|NETWORK_IO_SUSPENDED/.test(r.actual??''));
+ return rows.reduce((n,r)=>n+(r.serviceErrorCount??(r.diagnostics??[]).filter(e=>e.status===429||e.status>=500||/NETWORK_IO_SUSPENDED/.test(e.event??'')).length),0)>=3 || rows.some(r=>r.status==='BLOCKED'&&/HTTP 429|NETWORK_IO_SUSPENDED/.test(r.actual??''));
 };
 const normal429=phase=>(phase.report?.rows??[]).reduce((n,r)=>n+(r.rateLimited??(r.diagnostics??[]).filter(e=>e.status===429).length),0);
 const fullEnv={IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_FULL_CAPACITY_ONLY:'1'};
@@ -119,7 +119,7 @@ try{
   let smokeOK=true;
   for(const n of tiers){
    const smoke=await stage('smoke-'+n,false,{...fullEnv,IFWEE_FULL_TIER:String(n)},[],20*60_000);
-   if(severe(smoke)||(n>=20&&normal429(smoke)>0)||smoke.report?.rows?.length!==1||smoke.report.rows[0].status!=='PASS'){
+   if(severe(smoke)||(n>=20&&(normal429(smoke)>0||smoke.report?.rows?.some(r=>!Number.isInteger(r.rateLimited))))||smoke.report?.rows?.length!==1||smoke.report.rows[0].status!=='PASS'){
     smokeOK=false;bundle.stopReason='Personal '+n+' smoke failed or blocked; no larger tier/full load started.';break;
    }
   }
@@ -136,7 +136,7 @@ try{
     for(const n of tiers){
      const sample=await stage('capacity-30x-'+n,false,{...fullEnv,IFWEE_FULL_TRIALS:'30',IFWEE_FULL_TIER:String(n)},['--max-failures=2'],Math.max(60,Math.min(360,n*15))*60_000);
      const rows=sample.report?.rows??[];
-     if(severe(sample)||(n>=20&&normal429(sample)>0)||rows.length!==30||rows.filter(r=>r.status==='PASS').length<29){bundle.stopReason='Capacity sample failed/blocked at '+n+'; larger tiers stopped.';break;}
+     if(severe(sample)||(n>=20&&(normal429(sample)>0||rows.some(r=>!Number.isInteger(r.rateLimited))))||rows.length!==30||rows.filter(r=>r.status==='PASS').length<29){bundle.stopReason='Capacity sample failed/blocked at '+n+'; larger tiers stopped.';break;}
     }
     if(!bundle.stopReason)bundle.stopReason='Automated staged execution finished; independent Q/human/backend evidence still required.';
    }

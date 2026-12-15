@@ -259,6 +259,7 @@ export class Live {
         if (response.url() !== `${alphaApi}/functions/v1/ifwee-runtime` || response.request().method() !== 'POST') return;
         const action = response.request().postDataJSON()?.action;
         if (safeActions.has(action)) this.record(user, action, response.status());
+        else if(response.status()===429||response.status()>=500)this.record(user,'runtime-other',response.status());
       });
     }
     if (record) {
