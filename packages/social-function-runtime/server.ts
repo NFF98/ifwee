@@ -3,16 +3,17 @@
 import {execute,readProjection,readMyCondition,validateCommand,canonicalCommand,validateTemplate,type Template,type Instance,type AuthContext,type Result} from './runtime.ts';
 import {handleGraphAction} from './graph-host.ts';
 import {handleTypedAction} from './typed-host.ts';
-import {handleCooperationAction} from './cooperation-host.ts';
+import {handleCooperationAction,handleCooperationSnapshot} from './cooperation-host.ts';
 import {handleCooperationRound} from './cooperation-round-host.ts';
 import {handleCooperationAnalysis} from './cooperation-analysis.ts';
 import {handleFactoryFunction} from './factory-admin.ts';
+import {describeRequest,runtimeRpcs,type AdmissionCategory,type AdmissionLane,type PreviewEvent,type QueueSample,type RuntimeSample} from './request-metrics.ts';
 export interface RuntimeDependencies{
  identify(token:string):Promise<string|null>;
  rpc(name:string,args:Record<string,unknown>):Promise<unknown>;
- admit?(action:string,group:string,actor:string,signal?:AbortSignal):(()=>void)|Promise<()=>void>;
- trace?(sample:{action:string;requestId:string;operationId?:string;authMs:number;admissionMs:number;dbMs:number;dbCalls:number;
-  totalMs:number;outcome:string}):void;
+ admit?(lane:AdmissionLane,group:string,actor:string,signal?:AbortSignal,category?:AdmissionCategory,
+  observe?:(sample:QueueSample)=>void):(()=>void)|Promise<()=>void>;
+ trace?(sample:RuntimeSample):void;
 }
 type Obj=Record<string,unknown>;
 const rec=(x:unknown):x is Obj=>typeof x==='object'&&x!==null&&!Array.isArray(x);
@@ -36,32 +37,44 @@ async function sha256(s:string){const hash=await crypto.subtle.digest('SHA-256',
 type Loaded={state:Instance;members:AuthContext['members'];now:number;prior:null|{actor:string;hash:string;result:Result}};
 export async function handleRuntimeRequest(req:Request,dependencies:RuntimeDependencies):Promise<Response>{
  const started=performance.now();
- const requestId=dependencies.trace?crypto.randomUUID():'';
- const metrics={action:'unknown',authMs:0,admissionMs:0,dbMs:0,dbCalls:0,operationId:undefined as string|undefined};
+ const metrics:RuntimeSample={...describeRequest({}),auth:'skipped',authMs:0,admissionMs:0,processingMs:0,
+  dbMs:0,dbCalls:0,db:{},preview:{},totalMs:0,status:0};
  const deps:RuntimeDependencies={
   async identify(token){
    const time=performance.now();
-   try{return await dependencies.identify(token);}
+   try{
+    const actor=await dependencies.identify(token);
+    metrics.auth=uuid(actor)?'accepted':'rejected';
+    return actor;
+   }catch(error){metrics.auth='error';throw error;}
    finally{metrics.authMs+=performance.now()-time;}
   },
   async rpc(name,args){
    const time=performance.now();
-   metrics.dbCalls++;
+   const bucket=runtimeRpcs.has(name)?name:'unknown';
+   const db=metrics.db[bucket]??={calls:0,failed:0,ms:0};
+   metrics.dbCalls++;db.calls++;
    try{return await dependencies.rpc(name,args);}
-   finally{metrics.dbMs+=performance.now()-time;}
+   catch(error){db.failed++;throw error;}
+   finally{const elapsed=performance.now()-time;db.ms+=elapsed;metrics.dbMs+=elapsed;}
   },
-  async admit(action,group,actor,signal){
+  async admit(lane,group,actor,signal,category){
    const time=performance.now();
-   try{return await (dependencies.admit?.(action,group,actor,signal)??(()=>{}));}
+   try{
+    const release=await (dependencies.admit?.(lane,group,actor,signal,category,sample=>{metrics.queue=sample;})??(()=>{}));
+    const admitted=performance.now();
+    return ()=>{metrics.processingMs=performance.now()-admitted;release();};
+   }
    finally{metrics.admissionMs+=performance.now()-time;}
   },
  };
  const result=await routeRuntimeRequest(req,deps,metrics);
- dependencies.trace?.({...metrics,requestId,totalMs:performance.now()-started,outcome:String(result.status)});
+ metrics.totalMs=performance.now()-started;metrics.status=result.status;
+ dependencies.trace?.(metrics);
  return result;
 }
 
-async function routeRuntimeRequest(req:Request,deps:RuntimeDependencies,metrics:{action:string;operationId?:string}):Promise<Response>{
+async function routeRuntimeRequest(req:Request,deps:RuntimeDependencies,metrics:RuntimeSample):Promise<Response>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(req.method!=='POST')return response({ok:false,code:'INVALID_INPUT',message:'INVALID_INPUT'},405);
  let operationId:string|undefined;
@@ -75,17 +88,14 @@ async function routeRuntimeRequest(req:Request,deps:RuntimeDependencies,metrics:
   const actor=identity.toLowerCase();
   const body=await json(req);if(!rec(body))return err('INVALID_INPUT');
   if(typeof body.action==='string'){
-   // Use bounded categories so arbitrary client action strings never get logged.
-   const lane=body.action.startsWith('cooperation_analysis_')?'analysis':
-    body.action.startsWith('cooperation_round_')?'round':body.action.startsWith('cooperation_')?'proposal':
-    body.action.startsWith('graph_')||body.action.startsWith('factory_')?'factory':body.action.startsWith('typed_')?'typed':'runtime';
-   metrics.action=lane;
-   const op=body.operationId??(rec(body.command)?body.command.operationId:undefined);
-   if(uuid(op))metrics.operationId=op;
-   release=await deps.admit?.(lane,uuid(body.groupId)?body.groupId.toLowerCase():'unscoped',actor.toLowerCase(),req.signal);
+   Object.assign(metrics,describeRequest(body));
+   const op=body.operationId??(rec(body.command)?body.command.operationId:undefined)??
+    (body.action==='cooperation_propose'?body.proposalId:undefined);
+   if(uuid(op))operationId=op;
+   release=await deps.admit?.(metrics.lane,uuid(body.groupId)?body.groupId.toLowerCase():'unscoped',actor,req.signal,metrics.category);
    // Do not start a queued write after cancellation. Existing DB authorization
    // and operation-ID reconciliation remain authoritative after admission.
-   if(req.signal.aborted)return err('RATE_LIMITED');
+   if(req.signal.aborted)return err('RATE_LIMITED',operationId);
   }
   if(body.action==='factory_function')return response({ok:true,data:await handleFactoryFunction(actor,body,deps.rpc)});
   if(body.action==='factory_discovery'){
@@ -97,7 +107,16 @@ async function routeRuntimeRequest(req:Request,deps:RuntimeDependencies,metrics:
   }
   if(typeof body.action==='string'&&body.action.startsWith('cooperation_analysis_'))
    return response({ok:true,data:await handleCooperationAnalysis(actor,body,deps.rpc)});
-  if(typeof body.action==='string'&&body.action.startsWith('cooperation_round_'))return response({ok:true,data:await handleCooperationRound(actor,body,deps.rpc)});
+  if(typeof body.action==='string'&&body.action.startsWith('cooperation_round_')){
+   const observe=(event:PreviewEvent)=>{metrics.preview[event]=(metrics.preview[event]??0)+1;};
+   return response({ok:true,data:await handleCooperationRound(actor,body,deps.rpc,observe)});
+  }
+  if(body.action==='cooperation_list'&&Object.hasOwn(body,'syncVersion')){
+   if(body.syncVersion!==1)return err('INVALID_INPUT');
+   const payload={...body};delete payload.syncVersion;
+   const {cards,seq,rosterSize,serverNow}=await handleCooperationSnapshot(actor,payload,deps.rpc);
+   return response({ok:true,data:cards,sync:{seq,rosterSize,serverNow}});
+  }
   if(typeof body.action==='string'&&body.action.startsWith('cooperation_'))return response({ok:true,data:await handleCooperationAction(actor,body,deps.rpc)});
   if(typeof body.action==='string'&&body.action.startsWith('graph_'))return response({ok:true,data:await handleGraphAction(actor,body,deps)});
   if(typeof body.action==='string'&&body.action.startsWith('typed_')){

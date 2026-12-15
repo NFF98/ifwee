@@ -3,7 +3,7 @@ import type {RoundView} from '../../../packages/social-function-runtime/cooperat
 import {cooperationApi,runtimeError,RuntimeError} from './runtime-api';
 import {CompositionInputFields} from './CooperationComposition';
 import {compilePromise} from '../../../packages/cooperation-intelligence/promise-semantics.ts';
-import {useCooperationRead} from './use-cooperation-read';
+import {useCooperationRead,useCooperationRetry} from './use-cooperation-read';
 
 type InputMode = 'private'|'share'|'withdraw';
 type Operation = {action:string;body:Record<string,unknown>};
@@ -20,11 +20,12 @@ const stageText:Record<RoundView['stage'],string>={
  disputed:'有人對履行提出異議，合作尚未達成。',
 };
 
-export function CooperationRound({groupId,roundId,userId,online,signal,onChanged,audience=1}:{
- groupId:string;roundId:string;userId:string;online:boolean;signal:number;onChanged:()=>void;audience?:number;
+export function CooperationRound({groupId,roundId,userId,online,revision,recovery,onCompleted,audience}:{
+ groupId:string;roundId:string;userId:string;online:boolean;revision:number;recovery:number;
+ onCompleted?:()=>void;audience:number|null;
 }){
  const [view,setView]=useState<RoundView>();
- const [refresh,setRefresh]=useState(0);
+ const [checkedRecovery,setCheckedRecovery]=useState(-1);
  const [readError,setReadError]=useState('');
  const [writeError,setWriteError]=useState('');
  const [pending,setPending]=useState<Operation>();
@@ -43,25 +44,37 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  const editorRegion=useRef<HTMLDivElement>(null);
  const returnFocus=useRef(false);
  const writing=useRef(false);
- const stale=useCooperationRead(userId+':'+groupId+':'+roundId,online,signal,refresh,
-  ()=>cooperationApi.round(groupId,roundId),
-  snapshot=>{
+ const retry=useCooperationRetry();
+ const {stale:reading,invalidate}=useCooperationRead({
+  key:userId+':'+groupId+':round:'+roundId,action:'cooperation_round_get',online,audience,
+  read:async signal=>({snapshot:await cooperationApi.round(groupId,roundId,{actor:userId,signal}),recovery}),
+  accept({snapshot,recovery:readRecovery}){
    const version={revision:snapshot.revision,privateRevision:snapshot.mine?.privateRevision??0};
    const covers=(floor:{revision:number;privateRevision:number}|null)=>
     !floor||(version.revision>=floor.revision&&version.privateRevision>=floor.privateRevision);
    // Never apply an in-flight pre-write response over an acknowledged write.
-   if(!covers(lastSnapshot.current)||!covers(requiredSnapshot.current))
+   if(version.revision<revision||readRecovery!==recovery||!covers(lastSnapshot.current)||!covers(requiredSnapshot.current))
     throw new RuntimeError('PREVIEW_PENDING',true,400);
    lastSnapshot.current=version;
    if(requiredSnapshot.current){requiredSnapshot.current=null;setAwaitingSnapshot(false);}
-   setView(snapshot);setReadError('');
+   if(snapshot.stage==='completed'&&view?.stage!=='completed')onCompleted?.();
+   setView(snapshot);setCheckedRecovery(readRecovery);setReadError('');
    // Keep real private/input state visible while the shared preview computes.
    if(snapshot.stage==='pending')throw new RuntimeError('PREVIEW_PENDING',true,750);
   },
-  error=>{
-   if(error instanceof RuntimeError&&['FORBIDDEN','EXPIRED','UNAUTHENTICATED'].includes(error.code))setView(undefined);
+  reject(error){
+   if(error instanceof RuntimeError&&['FORBIDDEN','EXPIRED','UNAUTHENTICATED','NOT_FOUND'].includes(error.code))setView(undefined);
    setReadError(error instanceof RuntimeError&&error.code==='PREVIEW_PENDING'?'':runtimeError(error));
-  },audience);
+  },
+ });
+ const stale=reading||checkedRecovery!==recovery||(view?.revision??-1)<revision;
+ const lastNotice=useRef({revision,recovery});
+ useEffect(()=>{
+  const previous=lastNotice.current;
+  lastNotice.current={revision,recovery};
+  if(previous.revision!==revision||previous.recovery!==recovery)
+   invalidate(false,previous.recovery!==recovery);
+ },[revision,recovery,invalidate]);
 
  useEffect(()=>{
   if(!online||!view?.inquiryRefresh)return;
@@ -70,10 +83,10 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   if(delay>2147483647)return; // The existing fallback poll will revisit distant windows.
   const timer=window.setTimeout(()=>{
    setView(current=>current===view?{...view,inquiryRefresh:undefined,myQuestion:null,compositionQuestion:undefined}:current);
-   setRefresh(count=>count+1);
+   invalidate(true);
   },Math.max(0,delay));
   return ()=>window.clearTimeout(timer);
- },[online,view]);
+ },[online,view,invalidate]);
 
  useEffect(()=>{
   if(editing)editorRegion.current?.focus();
@@ -86,7 +99,7 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  },[busy,editing]);
 
  async function send(operation:Operation){
-  if(!online||writing.current||requiredSnapshot.current)return;
+  if(!online||writing.current||requiredSnapshot.current||!retry.allowed())return;
   const mode=operation.action==='input'?operation.body.mode:undefined;
   if(mode){returnFocus.current=true;setInputStatus('');}
   writing.current=true;setBusy(true);setPending(operation);setWriteError('');
@@ -100,14 +113,15 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
    if(!previous||previous.revision<floor.revision||previous.privateRevision<floor.privateRevision){
     requiredSnapshot.current=floor;setAwaitingSnapshot(true);
    }
-   setPending(undefined);setEditing(false);onChanged();
+   setPending(undefined);setEditing(false);
    if(mode)setInputStatus(mode==='private'?'已僅保存給自己。':mode==='withdraw'?'已撤回分享。':'已分享你的條件。');
   }catch(error){
    returnFocus.current=false;
+   retry.defer(error);
    if(error instanceof RuntimeError&&error.definite&&error.code!=='RATE_LIMITED')setPending(undefined);
    setWriteError(runtimeError(error));
   }finally{
-   writing.current=false;setBusy(false);setRefresh(count=>count+1);
+   writing.current=false;setBusy(false);invalidate(true);
   }
  }
  function makeInput(mode:InputMode,value?:Record<string,unknown>){
@@ -118,7 +132,7 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
    privateRevision:view.mine?.privateRevision??0,mode,...(value?{value}:{})}});
  }
  function planAction(action:string,digest=view?.plan?.digest){
-  if(!view||!digest)return;
+  if(!view||!digest||stale)return;
   void send({action,body:{expectedRevision:view.revision,operationId:crypto.randomUUID(),digest}});
  }
  function inquiryAnswer(answer?:boolean|number){
@@ -136,7 +150,7 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  const inputDisabled=editDisabled||(stale&&!independentInput);
  // Confirm/refuse/fulfill/dispute still require the exact selected plan digest,
  // displayed revision, and actor. The SQL rejects a replaced plan.
- const selectedPlanDisabled=editDisabled;
+ const selectedPlanDisabled=editDisabled||stale;
  if(!view)return <p className="small" role="status">{readError||(!online?'連線後可查看合作。':'正在讀取合作…')}</p>;
  const finished=view.stage==='completed';
  const committed=view.stage==='committed'||view.stage==='disputed';
@@ -147,7 +161,8 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
  const offerLabel=goal.kind==='composition'&&offer?
   (offer.kind==='resource'?goal.items[offer.item]?.label:goal.tasks[offer.task]?.label):undefined;
  return <section aria-label="合作詳情">
-  <p role="status">{awaitingSnapshot?'已收到操作結果，正在同步最新版本…':stale?'正在同步最新合作版本…':stageText[view.stage]}</p>
+  <p role="status">{awaitingSnapshot?'已收到操作結果，正在同步最新版本…':
+   view.stage==='pending'?stageText.pending:stale?'正在同步最新合作版本…':stageText[view.stage]}</p>
   <p>{view.goal.kind==='resource'?`共同需要 ${view.goal.amount} 份「${view.goal.name}」`:
    view.goal.kind==='meeting'?`找出全員都能出席的 ${view.goal.duration} 分鐘`:
    view.goal.kind==='composition'?`協調 ${view.goal.items.length} 項資源及 ${view.goal.tasks.length} 件工作`:
@@ -155,7 +170,7 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   {readError&&<p role="alert">{readError}</p>}
   {writeError&&<p role="alert">{writeError}</p>}
   <div role="status">{inputStatus}</div>
-  {pending&&!busy&&<button type="button" disabled={!online} onClick={()=>void send(pending)}>重試合作操作</button>}
+  {pending&&!busy&&<button type="button" disabled={!online||retry.waiting} onClick={()=>void send(pending)}>重試合作操作</button>}
   {!finished&&!committed&&<button ref={editorToggle} type="button" className="text-button" disabled={editDisabled}
    aria-expanded={editing} aria-controls={editing?editorId:undefined}
    onClick={()=>{setSuggestion(undefined);setEditing(next=>!next);}}>{editing?'收起我的條件':'填寫我的條件'}</button>}

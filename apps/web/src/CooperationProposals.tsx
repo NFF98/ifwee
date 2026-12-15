@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
-import {useCooperationRead} from './use-cooperation-read';
+import {useCooperationRead,useCooperationRetry} from './use-cooperation-read';
 import type {CooperationAction, CooperationGoal, CreationPolicy, ProposalCard, ProposalDraft, ProposalMember, ProposalStatus} from '../../../packages/social-function-runtime/cooperation-host.ts';
 import {cooperationAnalysisApi, cooperationApi, RuntimeError, runtimeError} from './runtime-api';
 import type {AnalysisView} from '../../../packages/social-function-runtime/cooperation-analysis.ts';
@@ -40,11 +40,21 @@ function policyDescription(policy: CreationPolicy): string {
 }
 
 export type ProposalSource={id:string;summary:string;selection:{id:string;body:string}[]};
-export function CooperationProposals({groupId,userId,online,signal,source,onSourceUsed,onUnsupported}: {
- groupId: string; userId:string; online: boolean; signal: number;
+export type CooperationNotice={kind:'snapshot'}|{kind:'roster';seq:number}|
+ {kind:'proposal'|'round';seq:number;proposalId:string;revision:number};
+export function CooperationProposals({groupId,userId,online,subscribe,source,onSourceUsed,onUnsupported}: {
+ groupId: string; userId:string; online: boolean;
+ subscribe:(receive:(notice:CooperationNotice)=>void)=>()=>void;
  source:ProposalSource|null;onSourceUsed:()=>void;onUnsupported:()=>void;
 }) {
  const [cards, setCards] = useState<ProposalCard[]>([]);
+ const cardsRef=useRef<ProposalCard[]>([]);
+ const snapshotSeq=useRef<number|null>(null);
+ const roundDeltas=useRef(new Map<string,{seq:number;revision:number}>());
+ const [audience,setAudience]=useState<number|null>(null);
+ const [roundRecovery,setRoundRecovery]=useState(0);
+ const [roundHints,setRoundHints]=useState<ReadonlyMap<string,number>>(new Map());
+ const [expiryAt,setExpiryAt]=useState<number>();
  const [editor, setEditor] = useState<'closed' | 'edit' | 'preview'>('closed');
  const [title, setTitle] = useState('');
  const [summary, setSummary] = useState('');
@@ -84,9 +94,9 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
  const [writeError, setWriteError] = useState('');
  const [pending, setPending] = useState<Operation>();
  const [busy, setBusy] = useState(false);
- const [refresh, setRefresh] = useState(0);
  const [dismissed, setDismissed] = useState<string[]>([]);
  const writing = useRef(false);
+ const retry=useCooperationRetry();
  const [selection,setSelection]=useState<ProposalSource|null>(null);
  const [analysisPreview,setAnalysisPreview]=useState(false);
  const [analysis,setAnalysis]=useState<AnalysisView>();
@@ -144,12 +154,76 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
   onSourceUsed();
  },[source,pending,onSourceUsed,groupId]);
 
- useCooperationRead(userId+':'+groupId+':proposals',online,signal,refresh,()=>cooperationApi.list(groupId),
-  next=>{setCards(next);setReadError('');},
-  error=>{
-   if(error instanceof RuntimeError&&['FORBIDDEN','UNAUTHENTICATED'].includes(error.code))setCards([]);
+ const {stale,invalidate}=useCooperationRead({
+  key:userId+':'+groupId+':proposals',action:'cooperation_list',online,audience,
+  read:signal=>cooperationApi.snapshot(groupId,userId,signal),
+  accept(snapshot){
+   snapshotSeq.current=snapshot.seq;
+   // A round notice can arrive after a list read took its snapshot. Overlay
+   // only revisions from proven round-only events newer than that snapshot.
+   const next=snapshot.cards.map(card=>{
+    const delta=roundDeltas.current.get(card.id);
+    if(delta&&snapshot.seq!==null&&delta.seq>snapshot.seq&&card.status==='active'&&delta.revision>card.revision)
+     return {...card,revision:delta.revision};
+    return card;
+   });
+   const activeIds=new Set(next.filter(card=>card.status==='active').map(card=>card.id));
+   for(const [id,delta] of roundDeltas.current){
+    if(snapshot.seq===null||delta.seq<=snapshot.seq||!activeIds.has(id))roundDeltas.current.delete(id);
+   }
+   cardsRef.current=next;setCards(next);
+   setRoundHints(current=>new Map(next.flatMap(card=>{
+    const hint=current.get(card.id);
+    return hint!==undefined&&hint>card.revision?[[card.id,hint] as const]:[];
+   })));
+   setAudience(snapshot.rosterSize);setReadError('');
+   const now=snapshot.serverNow??Date.now();
+   const deadline=Math.min(...next.filter(card=>['active','pending'].includes(card.status)&&card.deadline>now).map(card=>card.deadline));
+   setExpiryAt(Number.isFinite(deadline)?Date.now()+deadline-now:undefined);
+  },
+  reject(error){
+   if(error instanceof RuntimeError&&['FORBIDDEN','UNAUTHENTICATED'].includes(error.code)){
+    cardsRef.current=[];roundDeltas.current.clear();snapshotSeq.current=null;
+    setCards([]);setRoundHints(new Map());setAudience(null);setExpiryAt(undefined);
+   }
    setReadError(runtimeError(error));
-  });
+  },
+ });
+
+ useEffect(()=>subscribe(notice=>{
+  const seq=snapshotSeq.current;
+  if(notice.kind!=='snapshot'&&seq!==null&&notice.seq<=seq)return;
+  if(notice.kind==='snapshot'||notice.kind==='roster'){
+   setAudience(null);
+   setRoundRecovery(n=>n+1);
+   invalidate(false,true);
+   return;
+  }
+  const card=cardsRef.current.find(row=>row.id===notice.proposalId);
+  if(card&&notice.revision<=card.revision)return;
+  if(notice.kind==='round'&&seq!==null&&card?.status==='active'&&card.roundId&&notice.revision===card.revision+1){
+   roundDeltas.current.set(card.id,{seq:notice.seq,revision:notice.revision});
+   const next=cardsRef.current.map(row=>row.id===card.id?{...row,revision:notice.revision}:row);
+   cardsRef.current=next;setCards(next);
+   return;
+  }
+  // A vote, lifecycle transition, unknown card or non-contiguous revision
+  // needs the existing actor-specific projection. Reads share one paced slot.
+  if(card?.roundId)setRoundHints(current=>new Map(current).set(card.id,Math.max(current.get(card.id)??0,notice.revision)));
+  else if(!card)setRoundRecovery(n=>n+1);
+  invalidate();
+ }),[subscribe,invalidate]);
+
+ useEffect(()=>{
+  if(!online||expiryAt===undefined)return;
+  const delay=expiryAt-Date.now();
+  if(delay>2147483647)return;
+  const timer=window.setTimeout(()=>{
+   setRoundRecovery(n=>n+1);
+   invalidate(false,true);
+  },Math.max(0,delay));
+  return ()=>window.clearTimeout(timer);
+ },[online,expiryAt,invalidate]);
 
  function prepare(event: FormEvent) {
   event.preventDefault();
@@ -211,7 +285,7 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
  }
 
  async function send(operation: Operation) {
-  if (!online || writing.current) return;
+  if (!online || writing.current || !retry.allowed()) return;
   writing.current = true;
   setPending(operation);
   setBusy(true);
@@ -232,16 +306,18 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
    }
    setPending(undefined);
   } catch (error) {
+   retry.defer(error);
    if (error instanceof RuntimeError && error.definite && error.code!=='RATE_LIMITED') setPending(undefined);
    setWriteError(runtimeError(error));
   } finally {
    writing.current = false;
    setBusy(false);
-   setRefresh(version => version + 1);
+   invalidate(true);
   }
  }
 
  function respond(card: ProposalCard, action: CooperationAction) {
+  if(stale)return;
   if (action === 'cancel' && !window.confirm(`確定取消「${card.title}」？`)) return;
   void send({proposalId: card.id, revision: card.revision, id: crypto.randomUUID(), action});
  }
@@ -373,9 +449,10 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
    <button type="button" onClick={() => void send({draft: preview})} disabled={retryDisabled}>送出提議</button>
    <button type="button" className="text-button" onClick={() => setEditor('edit')} disabled={Boolean(pending)}>修改提議</button>
   </section>}
-  {readError && <p className="warning" role="status">{readError} <button type="button" className="text-button" disabled={!online} onClick={() => setRefresh(version => version + 1)}>重新讀取合作</button></p>}
+  {readError && <p className="warning" role="status">{readError} <button type="button" className="text-button" disabled={!online} onClick={() => invalidate(true)}>重新讀取合作</button></p>}
+  {stale&&online&&!readError&&<p className="small" role="status">正在同步合作提議…</p>}
   {writeError && <p className="warning" role="alert">{writeError}</p>}
-  {pending && !busy && <button type="button" className="secondary" disabled={!online} onClick={() => void send(pending)}>重試原操作</button>}
+  {pending && !busy && <button type="button" className="secondary" disabled={!online||retry.waiting} onClick={() => void send(pending)}>重試原操作</button>}
   {busy && <p className="small" role="status">正在送出合作操作…</p>}
   {current.map(card => <article key={card.id} className="notice">
    <h3>{card.title}</h3>
@@ -387,13 +464,13 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
    {card.status==='active'&&card.roundId&&card.canOpen!==false&&<button type="button" onClick={()=>setSelectedRound(selectedRound===card.roundId?undefined:card.roundId!)}>
     {selectedRound===card.roundId?'收起合作':'打開合作'}</button>}
    {!dismissed.includes(card.id) && card.allowedActions.map(action =>
-    <button type="button" key={action} className={action === 'accept' ? undefined : 'text-button'} disabled={retryDisabled} onClick={() => respond(card, action)}>{actionLabels[action]}</button>)}
+    <button type="button" key={action} className={action === 'accept' ? undefined : 'text-button'} disabled={retryDisabled||stale} onClick={() => respond(card, action)}>{actionLabels[action]}</button>)}
    {card.allowedActions.includes('accept') && <button type="button" className="text-button" onClick={() =>
     setDismissed(current => current.includes(card.id) ? current.filter(id => id !== card.id) : [...current, card.id])
    }>{dismissed.includes(card.id) ? '重新查看提議' : '稍後決定'}</button>}
    {selectedRound===card.roundId&&card.roundId&&
-    <CooperationRound audience={card.eligibleCount} key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online} signal={card.revision}
-     onChanged={()=>setRefresh(version=>version+1)}/>}
+    <CooperationRound audience={audience} key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online}
+     revision={Math.max(card.revision,roundHints.get(card.id)??0)} recovery={roundRecovery} onCompleted={()=>invalidate(true)}/>}
   </article>)}
   {!!history.length && <button type="button" className="text-button" aria-expanded={showHistory} onClick={() => setShowHistory(show => !show)}>合作紀錄（{history.length}）</button>}
   {showHistory && history.map(card => <article key={card.id} className="notice">
@@ -404,8 +481,8 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
     <button type="button" className="text-button"
      onClick={()=>setSelectedHistoryRound(selectedHistoryRound===card.roundId?undefined:card.roundId!)}>
      {selectedHistoryRound===card.roundId?'收起完成紀錄':'查看完成紀錄'}</button>
-    {selectedHistoryRound===card.roundId&&<CooperationRound audience={card.eligibleCount} key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online}
-     signal={card.revision} onChanged={()=>setRefresh(version=>version+1)}/>}
+    {selectedHistoryRound===card.roundId&&<CooperationRound audience={audience} key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online}
+     revision={Math.max(card.revision,roundHints.get(card.id)??0)} recovery={roundRecovery}/>}
    </>}
   </article>)}
  </div>;

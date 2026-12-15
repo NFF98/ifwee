@@ -1,6 +1,7 @@
+import type {AdmissionCategory,AdmissionLane as Lane,QueueReason,QueueSample} from '../../../packages/social-function-runtime/request-metrics.ts';
+
 type Envelope={rate:number;burst:number;serviceRate:number;serviceLatencySeconds:number};
 type Limits={active:number;perGroup:number;envelope?:Envelope};
-type Lane='solver'|'factory'|'runtime';
 const defaults:Record<Lane,Limits>={
  solver:{active:4,perGroup:2},
  factory:{active:3,perGroup:2},
@@ -31,10 +32,13 @@ export function createAdmission(raw:string){
  // are unchanged. These are initial Alpha guardrails, not certified throughput.
  const maxWaitMs=2000,maxLaneWaiting=32,maxGroupWaiting=28,maxActorWaiting=2;
  type Release=()=>void;
- type Waiter={group:string;actor:string;deadline:number;signal?:AbortSignal;
+ type Observe=(sample:QueueSample)=>void;
+ type Waiter={group:string;actor:string;category:AdmissionCategory;deadline:number;signal?:AbortSignal;observe?:Observe;
   timer:ReturnType<typeof setTimeout>;cancel:()=>void;resolve:(release:Release)=>void;reject:(error:Error)=>void};
  const active:Record<Lane,number>={solver:0,factory:0,runtime:0};
  const queues:Record<Lane,Waiter[]>={solver:[],factory:[],runtime:[]};
+ const preferWrite:Record<Lane,boolean>={solver:true,factory:true,runtime:true};
+ const preferForegroundRead:Record<Lane,boolean>={solver:true,factory:true,runtime:true};
  const buckets=new Map<Lane,{tokens:number;last:number}>();
  const groups=new Map<string,number>();
  const groupKey=(lane:Lane,group:string)=>lane+':'+group;
@@ -44,11 +48,13 @@ export function createAdmission(raw:string){
   if(group!=='unscoped'&&count(lane,group)>=limits[lane].perGroup)return 'group_capacity';
   return null;
  }
- function denial(lane:Lane,group:string,why:string){
-  // Bounded operational metadata only. Never log group keys, actor or payload.
-  console.info(JSON.stringify({metric:'runtime_rate_limit',reason:why,lane,active:active[lane],
+ function report(lane:Lane,group:string,reason:QueueReason,observe?:Observe){
+  observe?.({reason,active:active[lane],
    activeLimit:limits[lane].active,groupActive:count(lane,group),groupLimit:limits[lane].perGroup,
-   waiting:queues[lane].length}));
+   waiting:queues[lane].length});
+ }
+ function denial(lane:Lane,group:string,reason:QueueReason,observe?:Observe){
+  report(lane,group,reason,observe);
   return new Error('RATE_LIMITED');
  }
  function takeToken(lane:Lane){
@@ -81,37 +87,50 @@ export function createAdmission(raw:string){
   waiter.signal?.removeEventListener('abort',waiter.cancel);
   return true;
  }
- function rejectWaiter(lane:Lane,waiter:Waiter,why:string){
-  if(remove(lane,waiter))waiter.reject(denial(lane,waiter.group,why));
+ function rejectWaiter(lane:Lane,waiter:Waiter,why:QueueReason){
+  if(remove(lane,waiter))waiter.reject(denial(lane,waiter.group,why,waiter.observe));
  }
  function drain(lane:Lane){
-  // FIFO among eligible requests; a saturated group cannot block other groups.
-  // A new arrival cannot overtake an older eligible waiter in the same lane.
+  // Alternate between eligible writes and reads when both are waiting.
+  // Within each class preserve FIFO across eligible groups.
   for(const waiter of [...queues[lane]]){
    if(waiter.signal?.aborted||performance.now()>=waiter.deadline){
-    rejectWaiter(lane,waiter,waiter.signal?.aborted?'queue_cancelled':'queue_timeout');continue;
+    rejectWaiter(lane,waiter,waiter.signal?.aborted?'queue_cancelled':'queue_timeout');
    }
-   if(reason(lane,waiter.group))continue;
+  }
+  while(active[lane]<limits[lane].active){
+   const eligible=queues[lane].filter(waiter=>!reason(lane,waiter.group));
+   const write=eligible.find(waiter=>waiter.category==='write');
+   const foreground=eligible.find(waiter=>waiter.category==='foreground_read');
+   const passive=eligible.find(waiter=>waiter.category==='read');
+   const read=preferForegroundRead[lane]?foreground??passive:passive??foreground;
+   const waiter=preferWrite[lane]?write??read:read??write;
+   if(!waiter)break;
    if(!takeToken(lane)){rejectWaiter(lane,waiter,'token_bucket');continue;}
-   if(!remove(lane,waiter))continue;
-   const waitMs=Math.max(0,maxWaitMs-(waiter.deadline-performance.now()));
-   console.info(JSON.stringify({metric:'runtime_admission_wait',lane,waitMs:Math.round(waitMs)}));
+   remove(lane,waiter);
+   preferWrite[lane]=waiter.category!=='write';
+   if(waiter.category!=='write')preferForegroundRead[lane]=waiter.category==='read';
+   report(lane,waiter.group,'admitted',waiter.observe);
    waiter.resolve(acquire(lane,waiter.group));
   }
  }
- return async (action:string,group:string,actor:string,signal?:AbortSignal):Promise<Release>=>{
-  const lane=action==='round'?'solver':action==='factory'||action==='analysis'?'factory':'runtime';
-  if(signal?.aborted)throw denial(lane,group,'queue_cancelled');
+ return async (lane:Lane,group:string,actor:string,signal?:AbortSignal,category:AdmissionCategory='read',observe?:Observe):Promise<Release>=>{
+  if(signal?.aborted)throw denial(lane,group,'queue_cancelled',observe);
   drain(lane);
   if(!reason(lane,group)){
-   if(!takeToken(lane))throw denial(lane,group,'token_bucket');
+   if(!takeToken(lane))throw denial(lane,group,'token_bucket',observe);
+   report(lane,group,'admitted',observe);
    return acquire(lane,group);
   }
   const queue=queues[lane];
+  // Leave one position for a write within each existing waiting cap.
+  const passive=queue.filter(w=>w.category!=='write');
+  if(category!=='write'&&(passive.length>=maxLaneWaiting-1||passive.filter(w=>w.group===group).length>=maxGroupWaiting-1||
+   passive.filter(w=>w.actor===actor).length>=maxActorWaiting-1))throw denial(lane,group,'queue_capacity',observe);
   if(queue.length>=maxLaneWaiting||queue.filter(w=>w.group===group).length>=maxGroupWaiting||
-   queue.filter(w=>w.actor===actor).length>=maxActorWaiting)throw denial(lane,group,'queue_capacity');
+   queue.filter(w=>w.actor===actor).length>=maxActorWaiting)throw denial(lane,group,'queue_capacity',observe);
   return new Promise<Release>((resolve,reject)=>{
-   const waiter:Waiter={group,actor,deadline:performance.now()+maxWaitMs,signal,resolve,reject,
+   const waiter:Waiter={group,actor,category,deadline:performance.now()+maxWaitMs,signal,resolve,reject,observe,
     timer:setTimeout(()=>rejectWaiter(lane,waiter,'queue_timeout'),maxWaitMs),
     cancel:()=>rejectWaiter(lane,waiter,'queue_cancelled')};
    queue.push(waiter);

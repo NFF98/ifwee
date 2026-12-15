@@ -43,6 +43,7 @@ export type ProposalDraft = {
  participantIds?:string[];
 };
 export type ProposalMember={id:string;name:string;isOwner:boolean};
+export type ProposalSnapshot={cards:ProposalCard[];seq:number|null;rosterSize:number|null;serverNow:number|null};
 
 type Receipt = {proposalId: string; revision: number; replayed: boolean};
 type RPC = (name: string, args: ObjectValue) => Promise<unknown>;
@@ -99,6 +100,17 @@ function goal(value: unknown): CooperationGoal {
   return result.goal;
  }
  return invalid();
+}
+
+export async function handleCooperationSnapshot(actor:string,body:ObjectValue,rpc:RPC):Promise<ProposalSnapshot>{
+ keys(body,['action','groupId']);
+ const groupId=id(body.groupId);
+ try{return await rpc('ifwee_cooperation_snapshot',{p_actor:actor,p_group:groupId}) as ProposalSnapshot;}
+ catch(error){
+  if(!(error instanceof Error)||error.message!=='COOPERATION_SNAPSHOT_UNAVAILABLE')throw error;
+  const cards=await rpc('ifwee_cooperation',{p_actor:actor,p_action:'list',p_args:{groupId}}) as ProposalCard[];
+  return {cards,seq:null,rosterSize:null,serverNow:null};
+ }
 }
 
 export async function handleCooperationAction(actor: string, body: ObjectValue, rpc: RPC): Promise<ProposalCard[] | ProposalMember[] | Receipt | ReturnType<typeof assessCompositionGoal>> {

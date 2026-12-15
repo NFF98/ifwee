@@ -42,7 +42,12 @@ test('條件式供給只有同一方案實際交付其中一個條件時才能�
 
 test('限制分支數並保留不需要條件式供給的可行見證',()=>{
  const entries=['a','b','c'].map(actor=>[actor,conditional]);
- assert.equal(solve(...entries).status,'unknown');
+ // D035 supersedes the old blanket 16-branch cutoff. Each of the three
+ // actors has omit/material/spare alternatives (27 worlds); no actor offers
+ // material or spare. Conservation proves no possible tool transfer.
+ assert.equal(solveComposition(goal,entries,'a',members,{groupId:'g',roundId:'r',revision:1,now:0,deadline:30000,branchWorkLimit:256,branchTimeLimitMs:500}).status,'bounded-infeasible');
+ // Still enforce unknown on explicit exhaustion, not a fixed branch count.
+ assert.equal(solveComposition(goal,entries,'a',members,{groupId:'g',roundId:'r',revision:1,now:0,deadline:30000,branchWorkLimit:1}).status,'unknown');
  assert.equal(solve(...entries.slice(0,2),['c',response(supply(0))]).status,'feasible');
  assert.throws(()=>parseCompositionInput({...conditional,condition:{...conditional.condition,version:'unknown'}}),/INVALID_INPUT/);
  assert.throws(()=>parseCompositionInput({...conditional,condition:{...conditional.condition,alternatives:[[]]}}),/INVALID_INPUT/);

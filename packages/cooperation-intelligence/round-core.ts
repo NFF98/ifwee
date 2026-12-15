@@ -197,6 +197,15 @@ function solveActivity(round: ActivityRound): ActivityOutcome {
    }
   }
   if(candidates.length<count)continue;
+  // Equal-share with exactly k eligible candidates has one possible subset.
+  // Keep the same cost allocation, dependency and role witness, and budget.
+  if(config.costPolicy!=='within_caps'&&candidates.length===count){
+   if(work>=workLimit)return {status:'unknown',solution:null,complete:false,work};
+   work++;
+   const solution={ids:[...candidates],costs:costAssignments(round,candidates)};
+   if(verifyActivityWitness(round,solution))return {status:'feasible',solution,complete:true,work};
+   continue;
+  }
   if(config.costPolicy==='within_caps'&&candidates.every(id=>{
    const condition=round.conditions[id]!;
    return condition.requiredRole===undefined&&condition.requiredMemberId===undefined;

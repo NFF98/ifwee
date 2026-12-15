@@ -1,7 +1,7 @@
-import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {backend,messageApi,readableError,type Message} from './backend';
 import type {ChatDraft} from './chat-draft';
-import {CooperationProposals,type ProposalSource} from './CooperationProposals';
+import {CooperationProposals,type CooperationNotice,type ProposalSource} from './CooperationProposals';
 import {FunctionCards} from './FunctionCards';
 import {GraphFactoryChat} from './GraphFactoryChat';
 import {TypedRuntimeChat} from './TypedRuntimeChat';
@@ -23,7 +23,11 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  const [source,setSource]=useState<{id:string;draft:ChatDraft|null}|null>(null);
  const [graphSource,setGraphSource]=useState<{id:string;text:string}|null>(null);
  const [functionSignal,setFunctionSignal]=useState(0);
- const [cooperationSignal,setCooperationSignal]=useState(0);
+ const cooperationListener=useRef<((notice:CooperationNotice)=>void)|null>(null);
+ const subscribeCooperation=useCallback((receive:(notice:CooperationNotice)=>void)=>{
+  cooperationListener.current=receive;
+  return ()=>{if(cooperationListener.current===receive)cooperationListener.current=null;};
+ },[]);
  const [proposalSource,setProposalSource]=useState<ProposalSource|null>(null);
  const [page,setPage]=useState<FunctionPage>('chat');
  const [archived,setArchived]=useState<string[]>(()=>readArchive(userId,groupId));
@@ -42,11 +46,12 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  // Authoritative CDC/read can prove delivery even if the write ACK is lost.
  const observedOwn=useRef<string|null>(null);
  const chatRead=useRef<ReturnType<typeof messageApi.list>|null>(null);
- const cooperationCursor=useRef(0);
  useEffect(()=>{
   if(!backend||!online){setConnected(false);return;}
   const client=backend;
   let alive=true, running=false, again=false, deltaReady=false;
+  let cooperationCursor:number|null=null;
+  const recoverCooperation=()=>cooperationListener.current?.({kind:'snapshot'});
   setConnected(false);
   const buffered=new Map<number,Message>();
   function receive(message:Message,authoritativePage=false){
@@ -107,10 +112,17 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
     event=>receive(event.new as Message))
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'ifwee_cooperation_events',filter:'group_id=eq.'+groupId},
     ({new:change})=>{
-     if(!alive||change.event_version!==1||!Number.isSafeInteger(change.seq)||change.seq<=cooperationCursor.current)return;
-     cooperationCursor.current=change.seq;
-     // A snapshot catches up to the highest revision even if deltas arrived with a gap.
-     setCooperationSignal(n=>n+1);
+     if(!alive)return;
+     const {seq,proposal_id:proposalId,revision,impact}=change;
+     if(change.group_id!==groupId||!Number.isSafeInteger(seq)||seq<1){recoverCooperation();return;}
+     if(cooperationCursor!==null&&seq<=cooperationCursor)return;
+     const gap=cooperationCursor===null||seq!==cooperationCursor+1;
+     cooperationCursor=seq;
+     if(gap||change.event_version!==1){recoverCooperation();return;}
+     if(impact==='roster'){cooperationListener.current?.({kind:'roster',seq});return;}
+     if(typeof proposalId!=='string'||!Number.isSafeInteger(revision)||revision<0||
+      (impact!=null&&impact!=='proposal'&&impact!=='round')){recoverCooperation();return;}
+     cooperationListener.current?.({kind:impact==='round'?'round':'proposal',seq,proposalId,revision});
     })
    .on('broadcast',{event:'function'},()=>{if(alive)setFunctionSignal(n=>n+1);})
    .on('system',{},event=>{
@@ -120,18 +132,20 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
     if(event.status==='ok'){
      if(!deltaReady){
       deltaReady=true;setConnected(true);
-      void sync();setCooperationSignal(n=>n+1);
+      void sync();recoverCooperation();
      }
     }else{
      deltaReady=false;setConnected(false);
+     recoverCooperation();
     }
    })
    .subscribe(status=>{
     if(!alive)return;
     if(status==='SUBSCRIBED'){
-     void sync();setFunctionSignal(n=>n+1);setCooperationSignal(n=>n+1);
+     void sync();setFunctionSignal(n=>n+1);recoverCooperation();
     }else{
      deltaReady=false;setConnected(false);
+     recoverCooperation();
     }
    });
   const fallback=window.setTimeout(()=>void sync(),1000);
@@ -196,7 +210,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   {!pending&&sendError&&<p role="alert" className="warning">{sendError}</p>}
   <form className="inline" onSubmit={submit}><label className="sr-only" htmlFor="message-body">訊息</label><input id="message-body" value={draft} onChange={e=>setDraft(e.target.value)} maxLength={4000} placeholder="輸入訊息"/><button disabled={!!pending||sending||!draft.trim()}>送出</button></form>
   <p className="small">成功存入伺服器不代表已讀。未送訊息暫存在本次登入的記憶體，重新整理或登出會清除。</p>
-  <CooperationProposals groupId={groupId} userId={userId} online={online} signal={cooperationSignal} source={proposalSource}
+  <CooperationProposals key={userId+':'+groupId} groupId={groupId} userId={userId} online={online} subscribe={subscribeCooperation} source={proposalSource}
    onSourceUsed={()=>setProposalSource(null)} onUnsupported={()=>{setSource(null);setGraphSource(null);navigate('new');}}/>
 
  </section><section className="panel function-page" hidden={page==='chat'} aria-label="功能頁面">

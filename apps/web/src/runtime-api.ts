@@ -3,7 +3,7 @@ import type {Capability} from './graph-discovery';
 import type {GraphIntent,ProductionQuestion,proposeGraphCustomization} from '../../../packages/batch-factory/card-factory.ts';
 import type {readGraphProjection} from '../../../packages/social-function-runtime/graph.ts';
 import type {TypedCatalog,TypedSnapshot} from '../../../packages/social-function-runtime/typed-host.ts';
-import type {CooperationAction,ProposalCard,ProposalDraft,ProposalMember} from '../../../packages/social-function-runtime/cooperation-host.ts';
+import type {CooperationAction,ProposalCard,ProposalDraft,ProposalMember,ProposalSnapshot} from '../../../packages/social-function-runtime/cooperation-host.ts';
 import type {RoundView} from '../../../packages/social-function-runtime/cooperation-round-host.ts';
 import type {AnalysisView} from '../../../packages/social-function-runtime/cooperation-analysis.ts';
 import {backend} from './backend';
@@ -16,14 +16,18 @@ export class RuntimeError extends Error{
  constructor(public code:string,public definite=false,public retryAfterMs=0){super(code);}
 }
 const known=new Set(['INVALID_INPUT','UNAUTHENTICATED','FORBIDDEN','NOT_FOUND','REVISION_CONFLICT','OPERATION_CONFLICT','EXPIRED','TEMPLATE_REVOKED','UNSUPPORTED_EVENT','UNSUPPORTED_VERSION','LIMIT_EXCEEDED','RATE_LIMITED','INTERNAL_ERROR']);
-async function request<T>(body:Record<string,unknown>):Promise<T>{
+async function request<T>(body:Record<string,unknown>,read?:{signal:AbortSignal;actor:string},
+ project?:(data:unknown,sync:unknown)=>T):Promise<T>{
  if(!backend)throw new RuntimeError('NOT_CONFIGURED',true);
  const {data,error}=await backend.auth.getSession();
- if(error||!data.session)throw new RuntimeError('UNAUTHENTICATED',true);
+ if(read?.signal.aborted)throw read.signal.reason;
+ if(error||!data.session||(read&&data.session.user.id!==read.actor))throw new RuntimeError('UNAUTHENTICATED',true);
+ const timeout=typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):undefined;
+ const signal=read&&timeout&&typeof AbortSignal.any==='function'?AbortSignal.any([read.signal,timeout]):read?.signal??timeout;
  // 只從既有登入 session 取 access token；Edge /user 再次驗證。無服務金鑰、無 actor。
  const response=await fetch(import.meta.env.VITE_SUPABASE_URL!.trim().replace(/\/$/,'')+'/functions/v1/ifwee-runtime',{
   method:'POST',cache:'no-store',
-  ...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(12000)}:{}),
+  signal,
   headers:{'Content-Type':'application/json',apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY!.trim(),Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(body)
  });
  const result=await response.json().catch(()=>null);
@@ -34,7 +38,7 @@ async function request<T>(body:Record<string,unknown>):Promise<T>{
   throw new RuntimeError(code,Boolean(result?.code&&known.has(result.code)&&response.status>=400&&response.status<500),
    Number.isFinite(wait)?Math.max(0,wait):0);
  }
- return (body.action==='command'?result:result.data) as T;
+ return project?project(result.data,result.sync):(body.action==='command'?result:result.data) as T;
 }
 export type GraphCatalog={instances:{id:string;title:string;revision:number;deadline:number;status:string}[];capabilities:Capability[];canSubmit:boolean};
 export type MemoryOption={slotId:string;value:number;unit:string;label:string;scopes:('personal'|'group')[]};
@@ -75,13 +79,33 @@ export const cooperationAnalysisApi={
 };
 export const cooperationApi={
  list:(groupId:string)=>request<ProposalCard[]>({action:'cooperation_list',groupId}),
+ async snapshot(groupId:string,actor:string,signal:AbortSignal){
+  const read={actor,signal};
+  const project=(data:unknown,sync:unknown):ProposalSnapshot=>{
+   if(!Array.isArray(data))throw new RuntimeError('INTERNAL_ERROR');
+   const fields=sync as Partial<Omit<ProposalSnapshot,'cards'>>|null|undefined;
+   const seq=fields?.seq,rosterSize=fields?.rosterSize,serverNow=fields?.serverNow;
+   return {cards:data as ProposalCard[],
+    seq:typeof seq==='number'&&Number.isSafeInteger(seq)&&seq>=0?seq:null,
+    rosterSize:typeof rosterSize==='number'&&Number.isSafeInteger(rosterSize)&&rosterSize>=1?rosterSize:null,
+    serverNow:typeof serverNow==='number'&&Number.isSafeInteger(serverNow)&&serverNow>0?serverNow:null};
+  };
+  try{return await request<ProposalSnapshot>({action:'cooperation_list',groupId,syncVersion:1},read,project);}
+  catch(error){
+   // The old strict API rejects the opt-in field. Only retry the authorized
+   // read on that definite validation response, never on denial or overload.
+   if(!(error instanceof RuntimeError)||!error.definite||error.code!=='INVALID_INPUT')throw error;
+   return request<ProposalSnapshot>({action:'cooperation_list',groupId},read,project);
+  }
+ },
  members:(groupId:string)=>request<ProposalMember[]>({action:'cooperation_members',groupId}),
  propose:(draft:ProposalDraft)=>request<ProposalReceipt>({action:'cooperation_propose',...draft}),
  respond:(groupId:string,proposalId:string,expectedRevision:number,operationId:string,action:CooperationAction)=>
   request<ProposalReceipt>(action==='cancel'
    ? {action:'cooperation_cancel',groupId,proposalId,expectedRevision,operationId}
    : {action:'cooperation_respond',groupId,proposalId,expectedRevision,operationId,decision:action}),
- round:(groupId:string,roundId:string)=>request<RoundView>({action:'cooperation_round_get',groupId,roundId}),
+ round:(groupId:string,roundId:string,read?:{actor:string;signal:AbortSignal})=>
+  request<RoundView>({action:'cooperation_round_get',groupId,roundId},read),
  roundCommand:(groupId:string,roundId:string,action:string,body:Record<string,unknown>)=>
   request<{revision:number;replayed:boolean}>({action:'cooperation_round_'+action,groupId,roundId,...body}),
 };

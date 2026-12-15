@@ -64,7 +64,13 @@ test('簡單分攤支援至 200 人，拒絕將預算中斷當成無解',()=>{
   assert.equal(Object.values(answer.solution.costs).reduce((a,b)=>a+b,0),n*15+1);
  }
  const constrained=activity(30,{totalCost:100,minParticipants:4,maxParticipants:15},()=>({intent:'conditional',maxCost:0}));
- assert.deepEqual(solveRound({...constrained,workLimit:20}),{status:'unknown',solution:null,complete:false,work:20});
+ // All caps are zero, but every permitted equal share is positive.
+ // Exact propagation proves infeasibility without using search budget.
+ assert.deepEqual(solveRound({...constrained,workLimit:20}),{status:'bounded-infeasible',solution:null,complete:true,work:0});
+ // A genuinely interrupted search must remain unknown, even when a solution exists.
+ const interrupted=activity(30,{totalCost:100,minParticipants:4,maxParticipants:15},()=>({intent:'accept'}));
+ assert.deepEqual(solveRound({...interrupted,workLimit:1}),{status:'unknown',solution:null,complete:false,work:1});
+ assert.equal(solveRound(interrupted).status,'feasible');
  assert.equal(solveRound({...constrained,now:scope.deadline}).status,'invalid-input');
 });
 

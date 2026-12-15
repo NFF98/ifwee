@@ -7,6 +7,7 @@ import { promiseSemanticVersion, type PromiseKnowledge } from '../cooperation-in
 import { solveRound, type ActivityCondition } from '../cooperation-intelligence/round-core.ts';
 import { id, integer, invalid, keys } from './cooperation-command.ts';
 import type {CooperationGoal} from './cooperation-host.ts';
+import type {PreviewEvent} from './request-metrics.ts';
 import {parseCompositionInput,solveComposition,validateCompositionBindings,type CompositionInput,type CompositionPlan} from './cooperation-composition.ts';
 
 export type RoundInput =
@@ -159,9 +160,9 @@ function previewWindow(round:StoredRound){
 }
 
 type PreviewLease={state:'claimed';generation:number}|{state:'ready';result:Preview}|{state:'pending'};
-async function sharedPreview(round:StoredRound,scope:RoundScope,actor:string,rpc:RPC):Promise<Preview>{
+async function sharedPreview(round:StoredRound,scope:RoundScope,actor:string,rpc:RPC,observe?:(event:PreviewEvent)=>void):Promise<Preview>{
  const validUntil=previewWindow(round);
- if(!Number.isFinite(validUntil))return {stage:'pending',plan:null};
+ if(!Number.isFinite(validUntil)){observe?.('unavailable');return {stage:'pending',plan:null};}
  // Only shared inputs and scope metadata enter this key or its persisted result.
  const attempts=round.inquiryAttempts??round.inquiryAnswers??0;
  const key=await digest(['alpha14-preview-2',scope.groupId,scope.roundId,round.revision,round.deadline,validUntil,
@@ -170,13 +171,12 @@ async function sharedPreview(round:StoredRound,scope:RoundScope,actor:string,rpc
  const args={p_actor:actor,p_group:scope.groupId,p_round:scope.roundId,p_revision:round.revision,p_attempts:attempts,
   p_knowledge:round.knowledgeVersion?.id??null,p_key:key,p_valid_until:validUntil};
  const read=await rpc('ifwee_round_preview',{...args,p_generation:null,p_result:null}) as PreviewLease;
- if(read.state==='ready')return read.result;
- if(read.state==='pending')return {stage:'pending',plan:null};
- const start=performance.now();
+ if(read.state==='ready'){observe?.('hit');return read.result;}
+ if(read.state==='pending'){observe?.('pending');return {stage:'pending',plan:null};}
+ observe?.('claim');
  const result=await preview(round,scope);
  const saved=await rpc('ifwee_round_preview',{...args,p_generation:read.generation,p_result:result}) as PreviewLease;
- console.info(JSON.stringify({metric:'round_preview',revision:round.revision,kind:round.goal.kind,
-  elapsedMs:Math.round(performance.now()-start),outcome:saved.state,solverStatus:result.stage}));
+ observe?.(saved.state==='ready'?'published':'fenced');
  return saved.state==='ready'?saved.result:{stage:'pending',plan:null};
 }
 
@@ -400,7 +400,7 @@ function previewAuthority(round:StoredRound,validUntil=previewWindow(round)){
  return {previewAuthority:{versionId:round.knowledgeVersion?.id??null,validUntil}};
 }
 
-export async function handleCooperationRound(actor:string,body:Record<string,unknown>,rpc:RPC) {
+export async function handleCooperationRound(actor:string,body:Record<string,unknown>,rpc:RPC,observe?:(event:PreviewEvent)=>void) {
  const scope={groupId:id(body.groupId),roundId:id(body.roundId)};
  const call=(action:string,args:Record<string,unknown>={})=>
   rpc('ifwee_cooperation_round',{p_actor:actor,p_action:action,p_args:{...scope,...args}});
@@ -409,7 +409,7 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   keys(body,base);
   const round=await call('load') as StoredRound;
   const {plan,stage,questionOwner,partialAmount,alternatives,frontierComplete,compositionQuestion,inquiryAvailableAt}:Preview=round.plan?{plan:round.plan,stage:round.status==='completed'?'completed':
-   round.disputed?'disputed':round.plan.participants.length===round.confirmed.length?'committed':'confirming',questionOwner:undefined,partialAmount:undefined} as const:await sharedPreview(round,scope,actor,rpc);
+   round.disputed?'disputed':round.plan.participants.length===round.confirmed.length?'committed':'confirming',questionOwner:undefined,partialAmount:undefined} as const:await sharedPreview(round,scope,actor,rpc,observe);
   const involved=Boolean(plan?.participants.includes(actor));
   const ownShared=round.shared[actor];
   const discovery=stage==='pending'||compositionQuestion||inquiryAvailableAt?undefined:openDiscovery(round,actor,stage,scope);
@@ -462,9 +462,8 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   const request={operationId,expectedRevision,privateRevision,inquiry:answered?'answer':'defer',...(answered?{answer:body.answer}:{})};
   if(round.revision!==expectedRevision||round.mine?.privateRevision!==privateRevision)return call('replayinquiry',request);
   if(own?.kind==='composition'&&published?.kind==='composition'&&published.inquiry&&!round.plan&&sameSharedInput(round,actor)){
-   const {stage,questionOwner,compositionQuestion}=await sharedPreview(round,scope,actor,rpc);
+   const {stage,questionOwner,compositionQuestion}=await sharedPreview(round,scope,actor,rpc,observe);
    if(stage==='pending'){
-     console.info(JSON.stringify({metric:'runtime_rate_limit',reason:'preview_pending',lane:'solver',operation:'inquiry'}));
      throw new Error('RATE_LIMITED');
     }
    if(questionOwner!==actor||!compositionQuestion)throw new Error('FORBIDDEN');
@@ -474,9 +473,8 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   }
   if(own?.kind!=='resource'||published?.kind!=='resource'||published.intent!=='conditional'||!published.allowQuestion||round.plan||!sameSharedInput(round,actor))
    throw new Error('FORBIDDEN');
-  const {stage,questionOwner,partialAmount}=await sharedPreview(round,scope,actor,rpc);
+  const {stage,questionOwner,partialAmount}=await sharedPreview(round,scope,actor,rpc,observe);
   if(stage==='pending'){
-     console.info(JSON.stringify({metric:'runtime_rate_limit',reason:'preview_pending',lane:'solver',operation:'inquiry'}));
      throw new Error('RATE_LIMITED');
     }
   if(questionOwner!==actor||own.deferredRevision===round.revision)throw new Error('FORBIDDEN');
@@ -508,9 +506,8 @@ export async function handleCooperationRound(actor:string,body:Record<string,unk
   case 'cooperation_round_select': {
    const round=await call('load') as StoredRound;
    if(round.revision!==expectedRevision)return call('select',command);
-   const current=await sharedPreview(round,scope,actor,rpc);
+   const current=await sharedPreview(round,scope,actor,rpc,observe);
    if(current.stage==='pending'){
-     console.info(JSON.stringify({metric:'runtime_rate_limit',reason:'preview_pending',lane:'solver',operation:'select'}));
      throw new Error('RATE_LIMITED');
     }
    const plan=[current.plan,...current.alternatives??[]].find(plan=>plan?.digest===body.digest);
