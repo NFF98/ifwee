@@ -7,7 +7,7 @@
 
 
 ## Alpha 1.5 後續規劃（2026-12-15）
-Founder 指定參考 LINE/WhatsApp 的訊息操作與基本聊天功能：長按選單整合提議合作、指定回覆、本人刪除、全員收回、複製、多選、編輯、表情反應、轉傳、置頂收藏及聊天管理。詳見 [Alpha 1.5 Messenger backlog](../design/alpha15-planning/MESSENGER_BASELINE.md)。先完成 Alpha 1.4 固定352案及原品質閘門；不改本輪產品、測試或原有 Messenger 需求。新增功能及政策留待 Alpha 1.5 獨立驗收。
+Founder 指定參考 LINE/WhatsApp 的訊息操作與基本聊天功能：可見「⋯」單擊選單整合提議合作（Founder 選定主要入口，長按僅可選捷徑）、指定回覆、本人刪除、全員收回、複製、多選、編輯、表情反應、轉傳、置頂收藏及聊天管理。詳見 [Alpha 1.5 Messenger backlog](../design/alpha15-planning/MESSENGER_BASELINE.md)。先完成 Alpha 1.4 固定352案及原品質閘門；不改本輪產品、測試或原有 Messenger 需求。新增功能及政策留待 Alpha 1.5 獨立驗收。
 
 ---
 
