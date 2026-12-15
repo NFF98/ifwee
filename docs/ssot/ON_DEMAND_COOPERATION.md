@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 主動喬產品政策
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+產品流程與D032/D033保留：本人明示選取、手動或本地私人草稿→提議與同意→條件分享/撤回→Gap→合法詢問→同版承諾→履行→實際價值另驗。現行不啟用Gemini或其他即時外部AI；歷史§4為未啟用選項，不授權外傳/付費。可選 owner/owner+N/比例/all等政策；沉默不當同意，私人保存不參與共解。Personal 30/Business未來1000。四圖以 [Alpha 1.4現行圖](../design/alpha14-reconciliation/README.md) 為準；ODC/Q未證不PASS。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Alpha 1.3 — On-demand Cooperation / 主動喬（2026-12-13）
 
 > **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。

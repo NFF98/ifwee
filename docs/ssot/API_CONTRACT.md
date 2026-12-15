@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — API 契約與現行實作
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+現行入口 POST /functions/v1/ifwee-runtime、Auth衍生actor、精確欄位/64KiB、受控錯誤與 Retry-After。28個RPC（13登入者可執行、15 service-only）、45 Edge actions。`cooperation_list` 舊回 `{ok:true,data:cards}`；可選 `syncVersion:1` 時回 `{ok:true,data:cards,sync:{seq,rosterSize,serverNow}}`，僅 missing snapshot RPC時fallback；403/429不繞過。聊天仍直接 authenticated send/list RPC，ACK非已讀。完整實際欄位、輸入、回傳形狀、守衛及來源見 [API/DB目錄](../design/alpha14-reconciliation/05-api-db-current.md)、[45項契約](../design/alpha14-reconciliation/08-edge-operation-contracts.md)。歷史REST路徑是邏輯映射，不宣稱部署獨立HTTP端點；內層schema/權限仍待實證。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Alpha 1.3 API 契約
 以下保留既有 HTTP/RPC/Edge 認證及機器契約兼容；新欄位為目標，Codex 對照實際 handlers/schema 原子遷移，不宣稱已部署。
 ## Alpha 1.3 實作中的 HTTP 映射

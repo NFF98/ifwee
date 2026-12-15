@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 效能工程規格
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+舊版實測根因：runtime group active=6/groupLimit=6、排隊2s、5次429於DB呼叫前，非已證明Supabase配額或數學錯誤。現行 snapshot 回 roster、seq、serverNow；round-only通知減少list重讀、hard recovery及ACK保持freshness fence；每actor/group/resource/tab單一in-flight，跨裝置非已證明全域單一。排隊有界/讀寫交替，保留既有上限，新增action/variant/lane/DB計時。活動唯一集合快速路徑與有界branch語意核對已通過工程CI；真30人、200ms/2s P95、每key共同求解次數仍須實測。原50/100指令為歷史Business試驗，不是本輪Personal驗收前置。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE — Performance Engineering Blueprint (Founder approved 2026-12-14; detailed mechanisms)
 
 > **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。

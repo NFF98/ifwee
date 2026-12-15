@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — Active Discovery 動態探索
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+現行只有主動合作內、本人的明示共享及允許詢問，採 typed conditional promise 和本地草稿。composition-inquiry/round host依可詢授權與有界decision計算，未知/拒答/延後與承諾分離；不同actor合法投影。實際問答政策與Q04減問/正確率未獨立證明。Factory已批准語意/探索規則重用；真AI批次及人審仍獨立。舊Gemini描述為未啟用的設計分支。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Alpha 1.3 — Active Cooperation Discovery
 2026-12-13｜主動喬後、已確認目標且建立政策與可詢授權成立才探索；正常聊天無語意監控。產品 [主動喬](ON_DEMAND_COOPERATION.md)，數學模型及 WHO/WHAT/WHEN/HOW/CONFIRM/STOP 唯一權威 [統一核心](UNIFIED_MATHEMATICAL_CORE.md)。
 ## E01 目標與語意

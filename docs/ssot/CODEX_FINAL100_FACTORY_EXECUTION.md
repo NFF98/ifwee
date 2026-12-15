@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — Factory 與剩餘案例歷史任務
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+此為已執行的一次性Factory工程任務，不是現行再次執行命令。現行Factory具 scoped stage/attest/approve/revoke/evidence 和版本/授權API，未證實全真人候選與TC041/043–050通過。保存原證據，禁止補造人審、跨群權限或盲測結果；以同版完整產品回報決定下一缺陷。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Alpha 1.4 — Final 100 one-pass implementation handoff (2026-12-14)
 
 Founder instruction in this conversation: 「交給 Codex 一次實作。」 This is the current bounded implementation task, not authorization to publish or approve candidates. Do not restart the previous D034–D038 program. Preserve all existing work. Supersedes earlier broad implementation instructions for this run only. D038's historic deployment permission must not be reused to deploy this new unreviewed release.

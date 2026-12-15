@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — Personal / Business 架構（D034–D037）
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+原 Founder 已核准 D034–D037 全文有效。Alpha 1.4 已發布，不再只是下一輪標籤。Personal cap30及舊功能實作範圍須分辨；Business1000未發布。D035 現有 bounded planner、精確活動唯一集合、budget cutoff UNKNOWN；一般 tree decomposition/Benders 仍待實作證據。D036 版本化 snapshot、impact notice、preview lease及合併讀取已發布，尚無同版30人證據。D037 waiting 保留寫入位置與交替調度，不等於保證 active slot；測量容量/延遲未完成。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE — Personal / Business Adaptive Cooperation Architecture
 Founder approved 2026-12-14. This is the binding next-iteration design on the isolated Alpha branch, not a release or acceptance claim. Main/V6/B.1 and deployed Alpha 1.3 remain unchanged. Iteration label Alpha 1.4 is organizational only.
 ## D034 — Product scope and decision

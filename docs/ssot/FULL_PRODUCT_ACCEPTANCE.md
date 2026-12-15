@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 完整產品驗收
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+本輪分母352=100+5+14+18+210+5。Personal 2/3/5/8/12/20/30各30，smoke只診斷不入正式分母；新增 A14-001 cap race、002 chat/讀取放大、003 部分貢獻、004 好友私聊、005 個人偏好。保留407舊證據及Business獨立矩陣。正式同版源82db11f，測試使用隔離33帳號與真APP，階段失敗依固定安全閘停止而未跑標 NOT RUN。PASS/FAIL/BLOCKED/NOT RUN 四類分明；335/352與原95/100及Q硬閘並存。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Alpha 1.3 Full Product Acceptance — 追加規格
 
 > **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。

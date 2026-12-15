@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — Personal 效能工程歷史任務
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+此文件保留2026-12-14一次性工程任務原文，不能重新啟動或重建。現行候選82db11f已整合、通過208單元、25契約與3同步合約，資料庫/Edge/Pages已發布。剩餘只從固定同版352報告找可重現缺陷；Codex只接受具體新修復任務，獨立測試及部署依HARNESS。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Codex — one-pass product implementation (Founder authorized, 2026-12-14)
 Read AGENTS.md, docs/ssot/PERSONAL_BUSINESS_ARCHITECTURE.md (D034–D037 highest current scope authority), PERFORMANCE_ENGINEERING_BLUEPRINT.md, ACCEPTANCE.md, FULL_PRODUCT_ACCEPTANCE.md, UNIFIED_MATHEMATICAL_CORE.md, ACCOUNT_MODULE.md, MESSENGER_MODULE.md and docs/evidence/alpha-v1.3/FOUR_REPORT_DEFECT_LEDGER.md, RECOVERY_20261213.md, CAPACITY_BOTTLENECK_20261213.md. Old design/history retained but D034–D037 and this task override old phase/scope/role conflicts. Baseline deployed source 5ac0cdd. Dedicated local implementation checkout only. Inspect existing product and migrations first; reuse completed code. No parallel product, no rewrite.
 ## Mandatory implementation order, one session, no interactive decisions

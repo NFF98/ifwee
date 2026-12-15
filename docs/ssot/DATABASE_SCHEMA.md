@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 資料庫規格與現行結構
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+實際 Alpha catalog 44應用資料表、298欄位、140 PK/FK/unique；44/44 RLS，匿名無資料表可讀，登入者無直接權威表寫入；28 RPC匿名皆拒，15僅service。公開RLS讀取限 groups、group_members本人active列、messages、profiles本人欄位、ifwee_cooperation_events。Realtime publication messages/events。新增 impact (proposal/round/roster)及snapshot RPC；group SHARE lock一致取得授權cards/seq/roster/serverNow，保留128 notices；已套用 alpha14_reviewed_cooperation_sync。實際欄位/鍵/權限以 [catalog.json](../design/alpha14-reconciliation/06-live-catalog.json) 為準；舊概念型別非實表，禁止另建第二權威。完整check/index/內層函數及live revocation待稽核。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Alpha 1.3 Database Schema
 既有 DB/SQL/RLS、Auth、group/messages、graph/typed/runtime、approved registry、cooperation_round 保留。以下新增邏輯型別須由 Codex 對照現有 schema/migrations 映射並提交回滾方案，未實作/部署。禁止建立第二套權威狀態或修改正式資料。
 ## Alpha 1.3 遷移映射
