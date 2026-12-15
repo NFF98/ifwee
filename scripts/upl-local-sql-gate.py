@@ -57,8 +57,27 @@ try:
         tmp.replace(archive)
     if hashfile(archive)!=digest: raise RuntimeError("ARCHIVE_HASH_MISMATCH")
     stage="postgres-extract"
-    with zipfile.ZipFile(archive) as z: z.extractall(run/"tools")
-    bin=run/"tools"/"pgsql"/"bin"
+    # Keep native program paths short and use Windows extended-length paths
+    # when unpacking the verified archive. Do not unpack documentation,
+    # installers or development files that the database runtime does not use.
+    tools=root/("p"+str(os.getpid())+"-"+secrets.token_hex(3))
+    tools.mkdir()
+    destination=str(tools.resolve())
+    if os.name=="nt":
+        destination="\\\\?\\"+destination
+    with zipfile.ZipFile(archive) as z:
+        members=[m for m in z.infolist() if m.filename.replace("\\","/").startswith(("pgsql/bin/","pgsql/lib/","pgsql/share/"))]
+        if not members: raise RuntimeError("POSTGRES_ARCHIVE_LAYOUT")
+        for m in members:
+            try:
+                z.extract(m,destination)
+            except OSError as exc:
+                receipt["extractError"]={"errno":exc.errno,"winerror":getattr(exc,"winerror",None),"member":m.filename[:200],"memberLength":len(m.filename)}
+                raise
+    bin=tools/"pgsql"/"bin"
+    for name in ("postgres.exe","initdb.exe","pg_ctl.exe","psql.exe","pg_dump.exe","pg_restore.exe"):
+        if not (bin/name).is_file(): raise RuntimeError("POSTGRES_BINARY_MISSING_"+name)
+    receipt["steps"].append("verified-postgres-extract")
     psql=bin/"psql.exe"; ctl=bin/"pg_ctl.exe"; data=run/"data"
     pw=run/"init-password.txt";pw.write_text(env["PGPASSWORD"]+"\n",encoding="ascii")
     try: native("initdb",bin/"initdb.exe",["-D",data,"-U","ifwee_local","-A","scram-sha-256","--encoding=UTF8","--locale=C","--pwfile",pw])
@@ -141,6 +160,14 @@ end $$;
 except Exception as exc:
     receipt["failedStage"]=stage
     receipt["error"]=type(exc).__name__
+    receipt["errno"]=getattr(exc,"errno",None)
+    receipt["winerror"]=getattr(exc,"winerror",None)
+    if isinstance(exc,RuntimeError) and re.fullmatch(r"[A-Z0-9_]+(?:\.exe)?",str(exc)):
+        receipt["reason"]=str(exc)
+    if isinstance(exc,OSError):
+        # Full paths and traceback stay local.
+        import traceback
+        (run/"exception.txt").write_text(traceback.format_exc(),encoding="utf-8")
     print("BLOCKED:",stage,type(exc).__name__,flush=True)
 finally:
     if started and (data/"postmaster.pid").exists():
