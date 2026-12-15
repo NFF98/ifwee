@@ -15,7 +15,7 @@ const actionTimeout = fullProduct ? 25_000 : 8_000;
 const navigationTimeout = fullProduct ? 45_000 : 12_000;
 export const button = (scope: Page | Locator, name: string | RegExp) => scope.getByRole('button', { name, exact: typeof name === 'string' });
 const rpcActions = new Set(['ifwee_create_group', 'ifwee_create_invite', 'ifwee_preview_invite', 'ifwee_redeem_invite',
-  'ifwee_revoke_invite', 'ifwee_send_message', 'ifwee_list_messages']);
+  'ifwee_revoke_invite', 'ifwee_send_message', 'ifwee_list_messages','ifwee_upl_chat_send_v2','ifwee_upl_chat_list_v2']);
 const rpcPrefix = `${alphaApi}/rest/v1/rpc/`;
 const alphaRealtime = alphaApi.replace('https:', 'wss:');
 
@@ -27,9 +27,9 @@ function realtimeEvent(frame: string | Buffer) {
       // Alpha 1.4 uses actual Postgres INSERT deltas, not legacy broadcast invalidations.
       // Count only allowlisted event metadata; never record row bodies or tokens.
       const data=body?.data;
-      if(type==='postgres_changes'&&data?.schema==='public'&&data?.type==='INSERT'){
-        if(data.table==='messages')return 'message';
-        if(data.table==='ifwee_cooperation_events')return 'cooperation';
+      if(type==='postgres_changes'&&data?.schema==='public'){
+        if((data.table==='messages'&&data.type==='INSERT')||(data.table==='ifwee_upl_chat_tip'&&['INSERT','UPDATE'].includes(data.type)))return 'message';
+        if(['ifwee_cooperation_events','ifwee_upl_cooperation_notice'].includes(data.table)&&data.type==='INSERT')return 'cooperation';
       }
       return undefined;
     }
@@ -89,7 +89,7 @@ export class Live {
   realtime(user: User, event: 'message' | 'cooperation') { return this.broadcasts.get(`${user.account.alias}:${event}`) ?? 0; }
   marks() { return this.events.length; }
   rememberSecret(value:string){this.secrets.add(value);}
-  networkCounts(since:number){const events=this.events.slice(since);return {chatReads:events.filter(e=>e.event==='ifwee_list_messages'&&e.status!==undefined).length,chatWrites:events.filter(e=>e.event==='ifwee_send_message'&&e.status!==undefined).length,roundReads:events.filter(e=>e.event==='cooperation_round_get'&&e.status!==undefined).length,proposalReads:events.filter(e=>e.event==='cooperation_list'&&e.status!==undefined).length,serviceErrors:events.filter(e=>e.status!==undefined&&e.status>=500).length,rateLimited:events.filter(e=>e.status===429).length};}
+  networkCounts(since:number){const events=this.events.slice(since);return {chatReads:events.filter(e=>['ifwee_list_messages','ifwee_upl_chat_list_v2'].includes(e.event)&&e.status!==undefined).length,chatWrites:events.filter(e=>['ifwee_send_message','ifwee_upl_chat_send_v2'].includes(e.event)&&e.status!==undefined).length,roundReads:events.filter(e=>e.event==='cooperation_round_get'&&e.status!==undefined).length,proposalReads:events.filter(e=>e.event==='cooperation_list'&&e.status!==undefined).length,serviceErrors:events.filter(e=>e.status!==undefined&&e.status>=500).length,rateLimited:events.filter(e=>e.status===429).length};}
   measure(label: string, values: Record<string, number>) { this.measurements.push({ label, values }); }
   metrics(since: number) {
     const events = this.events.slice(since);
@@ -159,7 +159,7 @@ export class Live {
         if(localAcceptance&&url.origin===alphaApi){
           try {
             const request=route.request();
-            const safeRetry=request.method()==='GET'||url.pathname.endsWith('/ifwee_list_messages');
+            const safeRetry=request.method()==='GET'||['/ifwee_list_messages','/ifwee_upl_chat_list_v2'].some(x=>url.pathname.endsWith(x));
             const response=await route.fetch({url:new URL(url.pathname+url.search,alphaUrl).href,maxRetries:safeRetry?2:0});
             await route.fulfill({response});
           }catch{await route.abort('connectionreset').catch(()=>{});}
@@ -229,14 +229,14 @@ export class Live {
               const packet=JSON.parse(payload);
               const [topic,kind,body]=Array.isArray(packet)?[packet[2],packet[3],packet[4]]:[packet.topic,packet.event,packet.payload];
               // Record fixed metadata only. No topics, IDs, tokens, payloads or server error text.
-              if(typeof topic==='string'&&(topic.startsWith('realtime:group:')||topic.startsWith('group:'))){
+              if(typeof topic==='string'&&(topic.startsWith('realtime:group:')||topic.startsWith('group:')||topic.startsWith('realtime:upl-cdc:')||topic.startsWith('upl-cdc:'))){
                 if(kind==='phx_reply'){
                   const status=body?.status==='ok'?'ok':body?.status==='error'?'error':'other';
                   this.record(user,'realtime-group-reply-'+status);
                   const bindings=body?.response?.postgres_changes;
                   if(Array.isArray(bindings))for(const binding of bindings){
-                    if(binding?.schema==='public'&&binding?.table==='messages')this.record(user,'realtime-binding-messages');
-                    if(binding?.schema==='public'&&binding?.table==='ifwee_cooperation_events')this.record(user,'realtime-binding-cooperation');
+                    if(binding?.schema==='public'&&['messages','ifwee_upl_chat_tip'].includes(binding?.table))this.record(user,'realtime-binding-messages');
+                    if(binding?.schema==='public'&&['ifwee_cooperation_events','ifwee_upl_cooperation_notice'].includes(binding?.table))this.record(user,'realtime-binding-cooperation');
                   }
                 }else if(kind==='system'){
                   const status=body?.status==='ok'?'ok':body?.status==='error'?'error':'other';
