@@ -1,5 +1,7 @@
 # IFWEE Alpha 1.4 — 效能工程規格
 
+> 2026-12-15 new same-source evidence and targeted repair: [Native-first UPL](NATIVE_FIRST_UPL.md) is the conditional D036–D037 implementation profile, not another engine. Existing architecture/algorithms preserved. 12 server 429 queue_timeout, group2/2; RPC wall-time/auth/lock attribution and actual improvement require independent evidence. Do not raise limits blindly.
+
 > 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
 
 ## 現行 Alpha 1.4

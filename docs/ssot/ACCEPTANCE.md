@@ -1,5 +1,7 @@
 # IFWEE Alpha 1.4 — 驗收標準
 
+> 2026-12-15: [UPL-A01–A05](NATIVE_FIRST_UPL.md) are additional correctness-first adoption gates. Same-source 82db11f report #7725381001: 86/100, 108/352, 20 smoke FAIL; no threshold lowered. Targeted complete-product gates before 352 rerun. No new acceptance claim.
+
 > 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
 
 ## 現行 Alpha 1.4
