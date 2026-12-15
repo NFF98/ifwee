@@ -433,7 +433,7 @@ if(!onlyCapacity){
    for(const page of [a,b]){await button(page,'好友').click();await button(page,'更新好友').click();}
    await expect(button(row(a,bid),'開啟私聊')).toBeVisible();
    await expect(button(row(b,aid),'開啟私聊')).toBeVisible();
-  },2,22);});
+  },2,20);});
   test('FP-M12 私聊雙向訊息、唯一對話及群外拒絕',async({browser},info)=>{await group(browser,info,3,async live=>{
    const key=await alphaKey(live.a);
    const {a,b,aid,bid,row}=await freshFriendPair(live);
@@ -449,7 +449,7 @@ if(!onlyCapacity){
    const denied=await api(live.c,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:direct,p_after_seq:0,p_limit:10});expect([401,403]).toContain(denied.status);
    await button(a,'好友').click();await button(a,'更新好友').click();
    expect(await open(a,bid)).toBe(direct);
-  },3,25);});
+  },3,23);});
 
   test('A14-004 好友邀請、本人同意、私聊唯一及封鎖後拒絕',async({browser},info)=>{await group(browser,info,3,async live=>{
    const key=await alphaKey(live.a),a=live.a.page,b=live.b.page;
@@ -476,7 +476,7 @@ if(!onlyCapacity){
    const write=await api(live.b,key,'/rest/v1/rpc/ifwee_send_message',{p_group_id:direct,p_client_message_id:randomUUID(),p_body:'QA-blocked-write'});
    expect(write.ok).toBe(false);await button(row(a,bid),'查看私聊歷史').click();await expect(a.getByRole('list',{name:'聊天訊息'}).getByText(text,{exact:true})).toBeVisible();
    // Test-owned QA relationship is retained for evidence; no real account or contact is changed.
-  },3,30);});
+  },3,27);});
   test('A14-005 本人已讀游標、未讀提醒與靜音持久化',async({browser},info)=>{await group(browser,info,2,async live=>{
    await sendChat(live.a,live.b,'QA-unread-'+randomUUID().slice(0,8));
    const page=live.b.page;await page.getByText(/搜尋訊息與未讀設定/).click();
