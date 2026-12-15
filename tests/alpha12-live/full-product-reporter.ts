@@ -4,7 +4,7 @@ import {join,relative} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {loadAccounts,releaseSource,alpha14Live,releaseVersion} from './accounts';
 import {runDirectory} from './run-paths';
-type Row={id:string;title:string;status:string;actual:string;durationMs:number|null;evidence:string[];measurements:unknown[];diagnostics?:unknown[]};
+type Row={id:string;title:string;status:string;actual:string;durationMs:number|null;evidence:string[];measurements:unknown[];diagnostics?:unknown[];rateLimited?:number;serviceErrorCount?:number};
 export default class FullProductReporter implements Reporter{
  rows=new Map<string,Row>();error=false;
  safe(s:string){
@@ -24,6 +24,8 @@ export default class FullProductReporter implements Reporter{
   if(trace?.path)try{
    const payload=JSON.parse(readFileSync(trace.path,'utf8'));
    row.measurements=payload.measurements??[];
+   row.rateLimited=(payload.events??[]).filter((e:{status?:number})=>e.status===429).length;
+   row.serviceErrorCount=(payload.events??[]).filter((e:{status?:number;event?:string})=>e.status===429||(typeof e.status==='number'&&e.status>=500)||/NETWORK_IO_SUSPENDED/.test(e.event??'')).length;
    row.diagnostics=(payload.events??[]).filter((e:{event:string;status?:number;state?:string})=>e.state==='中斷'||e.event.includes('requestfailed:')||(typeof e.status==='number'&&e.status>=400)).slice(-30).map((e:{user:string;event:string;status?:number;ms:number})=>({user:this.safe(e.user),event:this.safe(e.event),status:e.status,ms:e.ms}));
   }catch{}
  }

@@ -13,6 +13,7 @@ const modulesOnly=process.env.IFWEE_ALPHA14_MODULES_ONLY==='1';
 function pending(info:TestInfo,reason:string,kind='BLOCKED'){
  info.annotations.push({type:kind,description:reason});test.skip(true,reason);
 }
+class OccupiedFriendPair extends Error {}
 async function group(browser:Browser,info:TestInfo,n:number,run:(live:Live)=>Promise<void>,members=n,offset=0,recordOwner=true){
  let access;
  try{access=loadAccounts();}catch{pending(info,'Private test account file unavailable');return;}
@@ -21,9 +22,27 @@ async function group(browser:Browser,info:TestInfo,n:number,run:(live:Live)=>Pro
  let failure:unknown;
  try{await live.start(n,{members,recordOwner});await run(live);}
  catch(e){failure=e;}
- finally{try{await live.finish();}catch(e){failure??=e;}}
+ finally{try{await live.finish();}catch(e){if(failure instanceof OccupiedFriendPair)failure=e;else failure??=e;}}
+ if(failure instanceof OccupiedFriendPair)throw failure;
  if(failure instanceof Blocked){pending(info,live.sanitize(failure.message));return;}
  if(failure)throw Error(live.sanitize((failure as Error).message));
+}
+// Only a pre-mutation occupied QA fixture may select another approved pair.
+// Product assertion, timeout, service or cleanup failures are never retried.
+async function friendGroup(browser:Browser,info:TestInfo,n:number,run:(live:Live)=>Promise<void>,members:number,preferred:number){
+ let access;
+ try{access=loadAccounts();}catch{pending(info,'Private test account file unavailable');return;}
+ if(!access.rotated){pending(info,'Unapproved QA credentials');return;}
+ const others=Array.from({length:Math.max(0,access.accounts.length-20-n+1)},(_,i)=>i+20)
+  .filter(i=>![20,23,27,preferred].includes(i));
+ // Rotate fallback order across runs; never alter or delete an existing relationship.
+ const shift=others.length?parseInt(randomUUID().slice(0,8),16)%others.length:0;
+ const offsets=[preferred,...others.slice(shift),...others.slice(0,shift)].filter(i=>i+n<=access.accounts.length).slice(0,4);
+ for(const offset of offsets){
+  try{await group(browser,info,n,run,members,offset);return;}
+  catch(error){if(!(error instanceof OccupiedFriendPair))throw error;}
+ }
+ pending(info,'QA_PAIR_OCCUPIED: approved fresh relationship fixture exhausted; no product assertion waived.');
 }
 async function verifyAll(live:Live,title:string,n:number){
  const first=await snapshot(live.a,title);
@@ -418,7 +437,7 @@ if(!onlyCapacity){
     await button(page,'‹ 群組').click();await button(page,'好友').click();
     await expect(page.getByRole('heading',{name:'好友',exact:true})).toBeVisible();await button(page,'更新好友').click();
    }
-   if(await row(a,bid).count()||await row(b,aid).count())throw new Blocked('Dedicated QA pair already has friendship history; an unused pair is required.');
+   if(await row(a,bid).count()||await row(b,aid).count())throw new OccupiedFriendPair('Dedicated QA pair already has friendship history; an unused pair is required.');
    await a.getByLabel('對方的成員識別碼').fill(bid);await button(a,'送出好友邀請').click();
    await expect(row(a,bid)).toContainText('等待對方回覆');
    await button(b,'更新好友').click();await expect(row(b,aid)).toContainText('收到好友邀請');
@@ -427,14 +446,14 @@ if(!onlyCapacity){
    await button(a,'更新好友').click();await expect(button(row(a,bid),'開啟私聊')).toBeVisible();
    return {a,b,aid,bid,row};
   }
-  test('FP-M11 好友邀請及雙方同意',async({browser},info)=>{await group(browser,info,2,async live=>{
+  test('FP-M11 好友邀請及雙方同意',async({browser},info)=>{await friendGroup(browser,info,2,async live=>{
    const {a,b,aid,bid,row}=await freshFriendPair(live);
    await a.reload();await b.reload();
    for(const page of [a,b]){await button(page,'好友').click();await button(page,'更新好友').click();}
    await expect(button(row(a,bid),'開啟私聊')).toBeVisible();
    await expect(button(row(b,aid),'開啟私聊')).toBeVisible();
   },2,20);});
-  test('FP-M12 私聊雙向訊息、唯一對話及群外拒絕',async({browser},info)=>{await group(browser,info,3,async live=>{
+  test('FP-M12 私聊雙向訊息、唯一對話及群外拒絕',async({browser},info)=>{await friendGroup(browser,info,3,async live=>{
    const key=await alphaKey(live.a);
    const {a,b,aid,bid,row}=await freshFriendPair(live);
    const open=async(page:Page,id:string)=>{
@@ -451,12 +470,12 @@ if(!onlyCapacity){
    expect(await open(a,bid)).toBe(direct);
   },3,23);});
 
-  test('A14-004 好友邀請、本人同意、私聊唯一及封鎖後拒絕',async({browser},info)=>{await group(browser,info,3,async live=>{
+  test('A14-004 好友邀請、本人同意、私聊唯一及封鎖後拒絕',async({browser},info)=>{await friendGroup(browser,info,3,async live=>{
    const key=await alphaKey(live.a),a=live.a.page,b=live.b.page;
    const aid=live.actor(live.a),bid=live.actor(live.b);
    for(const page of [a,b]){await button(page,'‹ 群組').click();await button(page,'好友').click();await expect(page.getByRole('heading',{name:'好友',exact:true})).toBeVisible();await button(page,'更新好友').click();}
    const row=(page:Page,id:string)=>page.locator('li').filter({hasText:id.slice(0,8)});
-   if(await row(a,bid).count()||await row(b,aid).count())throw new Blocked('Dedicated QA pair already has friendship history; fresh-invite gate requires an unused pair.');
+   if(await row(a,bid).count()||await row(b,aid).count())throw new OccupiedFriendPair('Dedicated QA pair already has friendship history; fresh-invite gate requires an unused pair.');
    await a.getByLabel('對方的成員識別碼').fill(bid);await button(a,'送出好友邀請').click();
    await expect(row(a,bid)).toContainText('等待對方回覆');
    await button(b,'更新好友').click();await expect(row(b,aid)).toContainText('收到好友邀請');
