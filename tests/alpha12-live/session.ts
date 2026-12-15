@@ -48,13 +48,69 @@ export function isRuntime(response: Response, action: string, roundId?: string) 
   return payload?.action === action && (!roundId || payload.roundId === roundId);
 }
 
-async function runtimeData<T>(response: Response): Promise<T> {
+async function runtimeData<T>(response: Pick<Response,'json'|'ok'|'status'>): Promise<T> {
   const body = await response.json();
   if (!response.ok() || body?.ok !== true) {
     const code = typeof body?.code === 'string' && /^[A-Z_]+$/.test(body.code) ? body.code : '未提供代碼';
     throw new Error(`Alpha Runtime 拒絕操作（HTTP ${response.status()}／${code}）。`);
   }
   return body.data;
+}
+
+// The UPL browser uses v2 snapshot/delta transport. Original acceptance
+// recipes require complete, authorized views, not a delta treated as an array.
+// Inspect the actual UI response first. For a delta only, obtain one explicitly
+// scoped fresh snapshot using that same request's authenticated session.
+// This is a separately counted read-only oracle, never a UI/write substitute.
+const oracleRecord=new WeakMap<Page,(action:string,status:number)=>void>();
+type Wire={kind?:string;version?:number;rows?:unknown[];view?:RoundView;seq?:number;
+ fromSeq?:number;stream?:{seq:number};common?:{revision?:number};actor?:unknown};
+function unpackSnapshot(action:string,data:Wire):unknown{
+ if(data.kind!=='snapshot')throw Error('UPL_ORACLE_SNAPSHOT_REQUIRED');
+ if(action==='cooperation_list'){
+  if(data.version!==1||!Array.isArray(data.rows)||!Number.isSafeInteger(data.seq))
+   throw Error('UPL_PROPOSAL_SNAPSHOT_INVALID');
+  return data.rows;
+ }
+ if(data.version!==2||!data.view||!Number.isSafeInteger(data.view.revision)||
+  !data.view.stream||!Number.isSafeInteger(data.view.stream.seq))
+  throw Error('UPL_ROUND_SNAPSHOT_INVALID');
+ return data.view;
+}
+async function observedRead<T>(user:User,response:Response,action:string):Promise<T>{
+ const data=await runtimeData<T>(response);
+ if(action!=='cooperation_list'&&action!=='cooperation_round_get')return data;
+ const request=response.request();
+ const body=request.postDataJSON();
+ if(body?.syncVersion!==2)return data;
+ const wire=data as Wire;
+ if(!wire||typeof wire!=='object')throw Error('UPL_READ_ENVELOPE_INVALID');
+ if(wire.kind==='snapshot')return unpackSnapshot(action,wire) as T;
+ const isList=action==='cooperation_list';
+ const seq=isList?wire.seq:wire.stream?.seq;
+ if(wire.kind!=='delta'||wire.version!==(isList?1:2)||!Number.isSafeInteger(seq)||
+  !Number.isSafeInteger(wire.fromSeq)||(seq as number)<wire.fromSeq!||
+  (isList?!Array.isArray(wire.rows):!wire.common||!wire.actor))
+  throw Error('UPL_DELTA_INVALID');
+ const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+ if(!uuid.test(body.groupId??'')||(!isList&&!uuid.test(body.roundId??'')))
+  throw Error('UPL_ORACLE_SCOPE_INVALID');
+ const headers=await request.allHeaders();
+ if(!headers.authorization?.startsWith('Bearer '))throw Error('UPL_ORACLE_AUTH_MISSING');
+ const payload={action,groupId:body.groupId,...(isList?{}:{roundId:body.roundId}),syncVersion:2,after:null};
+ const safeHeaders:Record<string,string>={authorization:headers.authorization,'content-type':'application/json'};
+ if(headers.apikey)safeHeaders.apikey=headers.apikey;
+ const live=await user.context.request.post(alphaApi+'/functions/v1/ifwee-runtime',{
+  headers:safeHeaders,data:payload,maxRedirects:0,timeout:15000,
+ }).catch(()=>{throw Error('UPL_ORACLE_TRANSPORT');});
+ try{
+  oracleRecord.get(user.page)?.(action,live.status());
+  const snapshot=await runtimeData<Wire>(live);
+  const full=unpackSnapshot(action,snapshot);
+  const fullSeq=isList?snapshot.seq:snapshot.view?.stream?.seq;
+  if(!Number.isSafeInteger(fullSeq)||(fullSeq as number)<(seq as number))throw Error('UPL_ORACLE_SEQUENCE_REGRESSION');
+  return full as T;
+ }finally{await live.dispose();}
 }
 
 export class Blocked extends Error {}
@@ -89,7 +145,7 @@ export class Live {
   realtime(user: User, event: 'message' | 'cooperation') { return this.broadcasts.get(`${user.account.alias}:${event}`) ?? 0; }
   marks() { return this.events.length; }
   rememberSecret(value:string){this.secrets.add(value);}
-  networkCounts(since:number){const events=this.events.slice(since);return {chatReads:events.filter(e=>['ifwee_list_messages','ifwee_upl_chat_list_v2'].includes(e.event)&&e.status!==undefined).length,chatWrites:events.filter(e=>['ifwee_send_message','ifwee_upl_chat_send_v2'].includes(e.event)&&e.status!==undefined).length,roundReads:events.filter(e=>e.event==='cooperation_round_get'&&e.status!==undefined).length,proposalReads:events.filter(e=>e.event==='cooperation_list'&&e.status!==undefined).length,serviceErrors:events.filter(e=>e.status!==undefined&&e.status>=500).length,rateLimited:events.filter(e=>e.status===429).length};}
+  networkCounts(since:number){const events=this.events.slice(since);return {oracleReads:events.filter(e=>e.event.startsWith('oracle-')&&e.status!==undefined).length,chatReads:events.filter(e=>['ifwee_list_messages','ifwee_upl_chat_list_v2'].includes(e.event)&&e.status!==undefined).length,chatWrites:events.filter(e=>['ifwee_send_message','ifwee_upl_chat_send_v2'].includes(e.event)&&e.status!==undefined).length,roundReads:events.filter(e=>e.event==='cooperation_round_get'&&e.status!==undefined).length,proposalReads:events.filter(e=>e.event==='cooperation_list'&&e.status!==undefined).length,serviceErrors:events.filter(e=>e.status!==undefined&&e.status>=500).length,rateLimited:events.filter(e=>e.status===429).length};}
   measure(label: string, values: Record<string, number>) { this.measurements.push({ label, values }); }
   metrics(since: number) {
     const events = this.events.slice(since);
@@ -192,6 +248,7 @@ export class Live {
     }
     const page = await this.step(account.alias, `建立${mode}分頁`, () => context.newPage());
     const user = { account, page, context, timezone, width };
+    oracleRecord.set(page,(action,status)=>this.record(user,'oracle-'+action,status));
     if(fullProduct){
       page.on('requestfailed', request=>{
         const url=new URL(request.url());
@@ -560,7 +617,7 @@ export async function observe<T>(user: User, action: string, trigger: () => Prom
   const retry = polling && !alpha14Live ? setInterval(() => { void refresh(user).catch(() => {}); }, fullProduct?2500:750) : undefined;
   try {
     const [response] = await Promise.all([user.page.waitForResponse(r => isRuntime(r, action, roundId), { timeout: fullProduct?30_000:15_000 }), trigger()]);
-    return runtimeData<T>(response);
+    return observedRead<T>(user,response,action);
   } catch(error){
     throw Error(`成員 ${user.account.alias}／${action}：${(error as Error).message}`);
   } finally { clearInterval(retry); }
