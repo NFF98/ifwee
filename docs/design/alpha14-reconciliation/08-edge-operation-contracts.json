@@ -1,0 +1,366 @@
+{
+  "source": "82db11f2829b41a5695c77fdfc541b0e2ca0d687",
+  "scope": "static top-level audit",
+  "rows": [
+    {
+      "action": "catalog",
+      "input": "groupId",
+      "output": "catalog",
+      "guard": "scoped registry",
+      "file": "server.ts",
+      "line": 132
+    },
+    {
+      "action": "create",
+      "input": "groupId,templateVersionId,instanceId,deadline",
+      "output": "instance receipt",
+      "guard": "UUID/deadline",
+      "file": "server.ts",
+      "line": 136
+    },
+    {
+      "action": "create_derived",
+      "input": "groupId,templateVersionId,instanceId,deadline,title,config",
+      "output": "instance receipt",
+      "guard": "approved catalog/config",
+      "file": "server.ts",
+      "line": 141
+    },
+    {
+      "action": "get",
+      "input": "instanceId",
+      "output": "template,projection,myCondition",
+      "guard": "actor context/load",
+      "file": "server.ts",
+      "line": 152
+    },
+    {
+      "action": "command",
+      "input": "instanceId,command",
+      "output": "Result",
+      "guard": "instance match, actor/hash replay,CAS",
+      "file": "server.ts",
+      "line": 157
+    },
+    {
+      "action": "factory_discovery",
+      "input": "operation,candidateId,payload",
+      "output": "RPC result",
+      "guard": "allowed operation, DB authority",
+      "file": "server.ts",
+      "line": 101
+    },
+    {
+      "action": "cooperation_list",
+      "input": "groupId; optional syncVersion=1",
+      "output": "cards; optional sync seq/rosterSize/serverNow",
+      "guard": "membership; fallback only missing RPC",
+      "file": "cooperation-host.ts",
+      "line": 105
+    },
+    {
+      "action": "cooperation_members",
+      "input": "groupId",
+      "output": "member projection",
+      "guard": "membership",
+      "file": "cooperation-host.ts",
+      "line": 124
+    },
+    {
+      "action": "cooperation_check_goal",
+      "input": "groupId,goal",
+      "output": "composition assessment",
+      "guard": "members RPC first",
+      "file": "cooperation-host.ts",
+      "line": 127
+    },
+    {
+      "action": "cooperation_propose",
+      "input": "groupId,proposalId,title,summary,deadline,policy,goal; optional participantIds",
+      "output": "Receipt",
+      "guard": "typed goal, unique scope, policy",
+      "file": "cooperation-host.ts",
+      "line": 131
+    },
+    {
+      "action": "cooperation_respond",
+      "input": "groupId,proposalId,operationId,expectedRevision,decision",
+      "output": "Receipt",
+      "guard": "accept/decline; replay/revision",
+      "file": "cooperation-host.ts",
+      "line": 148
+    },
+    {
+      "action": "cooperation_cancel",
+      "input": "groupId,proposalId,operationId,expectedRevision",
+      "output": "Receipt",
+      "guard": "ownership, revision,replay in DB",
+      "file": "cooperation-host.ts",
+      "line": 149
+    },
+    {
+      "action": "cooperation_round_get",
+      "input": "groupId,roundId",
+      "output": "RoundView: mine/plan/stage/permissions/own question",
+      "guard": "membership, preview, actor projection",
+      "file": "cooperation-round-host.ts",
+      "line": 403
+    },
+    {
+      "action": "cooperation_round_input",
+      "input": "groupId,roundId,operationId,expectedRevision,privateRevision,mode; value except withdraw",
+      "output": "revision,replayed",
+      "guard": "typed input/private/share/withdraw; DB CAS",
+      "file": "cooperation-round-host.ts",
+      "line": 489
+    },
+    {
+      "action": "cooperation_round_answer",
+      "input": "groupId,roundId,operationId,expectedRevision,privateRevision,answer",
+      "output": "revision,replayed",
+      "guard": "own question, allowed answer, preview/replay",
+      "file": "cooperation-round-host.ts",
+      "line": 454
+    },
+    {
+      "action": "cooperation_round_defer",
+      "input": "groupId,roundId,operationId,expectedRevision,privateRevision",
+      "output": "revision,replayed",
+      "guard": "own question, private defer/replay",
+      "file": "cooperation-round-host.ts",
+      "line": 454
+    },
+    {
+      "action": "cooperation_round_select",
+      "input": "groupId,roundId,operationId,expectedRevision,digest",
+      "output": "revision,replayed",
+      "guard": "server preview/current digest",
+      "file": "cooperation-round-host.ts",
+      "line": 502
+    },
+    {
+      "action": "cooperation_round_confirm",
+      "input": "groupId,roundId,operationId,expectedRevision,digest",
+      "output": "revision,replayed",
+      "guard": "DB actor/plan/revision/lifecycle",
+      "file": "cooperation-round-host.ts",
+      "line": 502
+    },
+    {
+      "action": "cooperation_round_refuse",
+      "input": "groupId,roundId,operationId,expectedRevision,digest",
+      "output": "revision,replayed",
+      "guard": "DB actor/plan/revision/lifecycle",
+      "file": "cooperation-round-host.ts",
+      "line": 502
+    },
+    {
+      "action": "cooperation_round_fulfill",
+      "input": "groupId,roundId,operationId,expectedRevision,digest",
+      "output": "revision,replayed",
+      "guard": "DB actor/plan/revision/lifecycle",
+      "file": "cooperation-round-host.ts",
+      "line": 502
+    },
+    {
+      "action": "cooperation_round_dispute",
+      "input": "groupId,roundId,operationId,expectedRevision,digest",
+      "output": "revision,replayed",
+      "guard": "DB actor/plan/revision/lifecycle",
+      "file": "cooperation-round-host.ts",
+      "line": 502
+    },
+    {
+      "action": "cooperation_round_reward",
+      "input": "groupId,roundId,operationId,expectedRevision,digest",
+      "output": "revision,replayed",
+      "guard": "DB actor/plan/revision/lifecycle",
+      "file": "cooperation-round-host.ts",
+      "line": 502
+    },
+    {
+      "action": "cooperation_analysis_start",
+      "input": "groupId,jobId,draftId,draftVersion,provider,selection,consent",
+      "output": "AnalysisView",
+      "guard": "explicit consent, 1–8 ID/hash; local/gemini enum",
+      "file": "cooperation-analysis.ts",
+      "line": 47
+    },
+    {
+      "action": "cooperation_analysis_status",
+      "input": "groupId,jobId",
+      "output": "AnalysisView; localDraft if pending",
+      "guard": "DB current job; source stripped",
+      "file": "cooperation-analysis.ts",
+      "line": 59
+    },
+    {
+      "action": "cooperation_analysis_revoke",
+      "input": "groupId,jobId",
+      "output": "AnalysisView",
+      "guard": "DB revoke",
+      "file": "cooperation-analysis.ts",
+      "line": 59
+    },
+    {
+      "action": "graph_catalog",
+      "input": "groupId",
+      "output": "instances,capabilities,canSubmit",
+      "guard": "approved library/context",
+      "file": "graph-host.ts",
+      "line": 40
+    },
+    {
+      "action": "graph_batch_submit",
+      "input": "groupId,requestId,description,consent",
+      "output": "job receipt",
+      "guard": "consent, restricted description, hash",
+      "file": "graph-host.ts",
+      "line": 45
+    },
+    {
+      "action": "graph_batch_list",
+      "input": "groupId",
+      "output": "job list",
+      "guard": "DB scope",
+      "file": "graph-host.ts",
+      "line": 45
+    },
+    {
+      "action": "graph_start_job",
+      "input": "groupId,requestId,sessionId",
+      "output": "publicSession",
+      "guard": "resolved approved hash/context/token",
+      "file": "graph-host.ts",
+      "line": 55
+    },
+    {
+      "action": "graph_start_reviewed",
+      "input": "groupId,hash,sessionId",
+      "output": "publicSession",
+      "guard": "approved hash/context/token",
+      "file": "graph-host.ts",
+      "line": 55
+    },
+    {
+      "action": "graph_start",
+      "input": "groupId,sessionId,intent",
+      "output": "publicSession",
+      "guard": "beginProduction/approved registry",
+      "file": "graph-host.ts",
+      "line": 68
+    },
+    {
+      "action": "graph_session",
+      "input": "sessionId",
+      "output": "publicSession",
+      "guard": "session_load; no finalized session",
+      "file": "graph-host.ts",
+      "line": 75
+    },
+    {
+      "action": "graph_answer",
+      "input": "sessionId,answer",
+      "output": "publicSession",
+      "guard": "session revision/hash CAS",
+      "file": "graph-host.ts",
+      "line": 75
+    },
+    {
+      "action": "graph_revise_slot",
+      "input": "sessionId,revision,challengeHash,slotId,value",
+      "output": "publicSession",
+      "guard": "challenge/revision/hash CAS",
+      "file": "graph-host.ts",
+      "line": 75
+    },
+    {
+      "action": "graph_create",
+      "input": "sessionId,instanceId,previewHash",
+      "output": "instance receipt",
+      "guard": "server preview hash/token/replay",
+      "file": "graph-host.ts",
+      "line": 92
+    },
+    {
+      "action": "graph_get",
+      "input": "instanceId",
+      "output": "projection,memoryOptions",
+      "guard": "approved spec/context",
+      "file": "graph-host.ts",
+      "line": 98
+    },
+    {
+      "action": "graph_command",
+      "input": "instanceId,command",
+      "output": "revision,replayed,projection",
+      "guard": "executeGraph, CAS",
+      "file": "graph-host.ts",
+      "line": 110
+    },
+    {
+      "action": "graph_memory_list",
+      "input": "groupId",
+      "output": "memory projection",
+      "guard": "scope/expiry; no owner ID",
+      "file": "graph-host.ts",
+      "line": 115
+    },
+    {
+      "action": "graph_memory_save",
+      "input": "instanceId,scope,slotId,expiresAt",
+      "output": "memory receipt",
+      "guard": "scope/slot/expiry, DB auth",
+      "file": "graph-host.ts",
+      "line": 125
+    },
+    {
+      "action": "graph_memory_revoke",
+      "input": "memoryId",
+      "output": "memory receipt",
+      "guard": "DB owner auth",
+      "file": "graph-host.ts",
+      "line": 131
+    },
+    {
+      "action": "typed_catalog",
+      "input": "groupId",
+      "output": "catalog",
+      "guard": "DB scope",
+      "file": "typed-host.ts",
+      "line": 80
+    },
+    {
+      "action": "typed_create",
+      "input": "instanceId,groupId,hash,owners,deadline,confirmed",
+      "output": "instance receipt",
+      "guard": "confirmed, review, roster",
+      "file": "typed-host.ts",
+      "line": 84
+    },
+    {
+      "action": "typed_get",
+      "input": "instanceId",
+      "output": "wire,own ports,revision,scope",
+      "guard": "reviewed outputs, own ports",
+      "file": "typed-host.ts",
+      "line": 97
+    },
+    {
+      "action": "typed_command",
+      "input": "instanceId,command{operationId,portId,expectedRevision,value,consentToGroupResult or withdrawSharing}",
+      "output": "revision,replayed",
+      "guard": "own port, command hash, CAS",
+      "file": "typed-host.ts",
+      "line": 100
+    },
+    {
+      "action": "factory_function",
+      "input": "kind,operation,candidateId,payload",
+      "output": "RPC operation result",
+      "guard": "permission before CPU, provenance, reviewed typed outputs/privacy",
+      "file": "factory-admin.ts",
+      "line": 16
+    }
+  ]
+}
