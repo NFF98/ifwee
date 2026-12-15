@@ -24,3 +24,9 @@ Alpha 1.4 來源 82db11f：Chat.tsx L181–207 目前只在本人訊息顯示「
 - LINE 官方：[刪除/收回](https://help.line.me/line/smartphone?contentId=20007159&lang=en)、[指定回覆/反應](https://help.line.me/line/smartphone?contentId=20020725&lang=en)、[複製/分享/編輯](https://help.line.me/line?contentId=20007005)。
 - WhatsApp 官方：[刪除](https://faq.whatsapp.com/1370476507114859/)、[轉傳](https://faq.whatsapp.com/887468535575482/)、[置頂](https://faq.whatsapp.com/294619079641794/)、[收藏](https://faq.whatsapp.com/1221996151866148/)、[反應](https://faq.whatsapp.com/424198503229937/)、[回覆等操作](https://faq.whatsapp.com/6204576529560565/)。
 - 僅參考互動及基本功能，非複製品牌、付費級別或各家期限/安全政策。
+
+## Alpha 1.5 — 聊天首頁、好友及群組清單（Founder 2026-12-15 確認方向）
+- 聊天首頁同時顯示已建立的一對一私聊與群聊，按最近訊息排序，顯示名稱、最近訊息、時間、未讀及靜音狀態；進入私聊不要求先建立群組。
+- 好友與群組有各自清楚可見的清單入口（可採聯絡人頁內「好友／群組」切換）；好友列直接開啟私聊，群組列直接開啟群聊，保留邀請、搜尋、接受及治理權限。已有好友但尚未聊天亦可直接開啟對話。
+- 建議主要導航「聊天／聯絡人／合作／設定」，聯絡人內好友與群組並列；具體視覺布局待 Alpha 1.5 設計驗收，不視為 Founder 核准每個細節。維持 V6 視覺、可見 ⋯ 訊息操作、共用現行 Auth/RLS、accepted-pair direct conversation 與唯一私聊；不為新清單重建訊息系統。
+- 驗收：無教學能找到好友及群組、開啟1對1／群聊、返回首頁；跨帳號隔離、好友撤除或封鎖、群組離開與未讀狀態均由權威資料驗證；不得用列表快取繞過授權。僅後續規劃，不改 Alpha 1.4 產品及固定352案。
