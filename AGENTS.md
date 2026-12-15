@@ -1,3 +1,8 @@
+# Alpha 1.4 — 現行文件入口及工程分工（2026-12-15）
+先讀 [產品基線](docs/ssot/ALPHA_PRODUCT_BASELINE.md)、[HARNESS](docs/ssot/HARNESS.md)、[ACCEPTANCE](docs/ssot/ACCEPTANCE.md)、[Personal/Business](docs/ssot/PERSONAL_BUSINESS_ARCHITECTURE.md)。A：固定352案真產品與已確認缺陷；B：SSOT/實作一致性；C：只讀證據Dashboard。以下一次性舊Codex任務/授權為歷史，不能重新啟動或重複部署。Codex只接受新確認的缺陷修復；保留現有安全、權限、數學、分母、無付費/無即時AI等規格。沒有新部署、批准或main merge授權。
+
+---
+
 # 最新任務 — Alpha 1.4 剩餘100案一次性實作（2026-12-14）
 
 本輪 Founder 已指示「交給 Codex 一次實作」。唯一當前任務：[CODEX_FINAL100_FACTORY_EXECUTION](docs/ssot/CODEX_FINAL100_FACTORY_EXECUTION.md)。先執行 Factory 及剩餘已知缺口，保留既有實作；不得重跑之前的全套 Personal 工程。只改程式、必要 additive migration 草稿與工程 handoff；不測試、不 build、不安裝、不執行遠端 DB、不批准候選、不部署、不 push/merge。D038 僅保留歷史授權，不是本輪未審查版本的部署授權。阻礙如實記錄並繼續其餘工作；獨立驗收與 Founder 人審分開。以下原文為歷史任務與約束，遇衝突以本段及新任務為準。

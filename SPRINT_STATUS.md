@@ -1,3 +1,8 @@
+# Alpha 1.4 — 2026-12-15 文件同步狀態
+來源 82db11f，已發布、未正式驗收。208/208 unit、25/25 contracts、3/3 sync、build通過僅工程證據。歷史 bbd2631：85/100、109/352；現行同版正式receipt尚未確認。B 已完成55份文件的現況對照及四張靜態圖；內部權限、完整語意/數學/UX/真人及設計落差仍依獨立證據結案。C 只讀GitHub與公開manifest核對通過，Windows實際更新另驗。詳見 [產品基線](docs/ssot/ALPHA_PRODUCT_BASELINE.md)。以下舊Sprint紀錄保持原文。
+
+---
+
 # IFWEE 開發進度
 
 ## 2026-12-13 — Alpha 1.3 本機工程候選

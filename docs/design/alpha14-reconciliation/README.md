@@ -50,3 +50,6 @@ The product version is **Alpha 1.4**. The server deployment counter is internal 
 
 ### 04-screen-transition
 ![04-screen-transition](images/04-screen-transition.svg)
+
+## Alpha 1.4 SSOT 同步
+55份 SSOT 均新增對應現行基線/實作/缺口說明，保留原規格與歷史。入口 [ALPHA_PRODUCT_BASELINE](../../ssot/ALPHA_PRODUCT_BASELINE.md)。文件同步不是宣稱所有設計已實作或全部Q/352通過。此分支尚未合併 main。
