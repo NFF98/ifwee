@@ -1,19 +1,51 @@
-# Alpha 1.4 — Data Flow AS-IS
-> Read-only AS-IS review draft, 2026-12-15. Source pinned to `bbd2631d286b8111cb2443117c5f4d5c38a95e92`. Not a new approved spec, release, or acceptance claim. A queue-fix branch is separate. Original 1.3 documents and approved SSOT retained; reconcile against D034–D037.
+# 03 · Data Flow — current V8
+> Current AS-IS source: `82db11f2829b41a5695c77fdfc541b0e2ca0d687` · Alpha Edge V8 · 2026-12-15. Source audit, not a product PASS or new approved SSOT. Historical V7 diagrams remain in commit fc2e22e. [Catalog](05-api-db-current.md) · [45 Edge contracts](08-edge-operation-contracts.md).
+
 ```mermaid
 flowchart LR
- U[Authenticated browser] -->|public key + session token| A[Auth /user]
- U -->|message / group RPC| P[(Authoritative PostgreSQL)]
- U -->|POST ifwee-runtime| E[Edge Runtime V7]
- A --> E
- E --> L[Per-isolate bounded admission]
- L -->|allowlisted RPC; server actor| P
- P -->|authorized shared input| K[Common Core]
- K -->|validated result / revision key| P
- P -->|RLS message CDC and cooperation notice| U
- P -->|authorized actor-specific view| E
- E --> U
- F[Factory candidate / separate attestation / human approval] --> P
- P -->|approved versions only| K
-```
-Authoritative data remains in existing PostgreSQL stores; common preview lease and actor-private projection are distinct. Events contain proposal ID/revision, not full common delta; group list fanout is a confirmed source gap. No private fields broadcast. [backend](../../../apps/web/src/backend.ts), [runtime API](../../../apps/web/src/runtime-api.ts), [Edge](../../../supabase/functions/ifwee-runtime/index.ts), [admission](../../../supabase/functions/ifwee-runtime/admission.ts), [transport SQL](../../../supabase/migrations/20261213151807_alpha14_personal_transport.sql). Complete deployed DB/permission inventory remains open.
+ subgraph Client[Browser - actor scope]
+ U[Auth session and UI]
+ C[Chat cursor / same ID outbox]
+ S[Coalesced cooperation reads and ACK floors]
+ end
+ subgraph Host[Edge V8 - trusted boundary]
+ A[Auth user verification]
+ Q[Per-isolate bounded admission]
+ H[Typed action handlers]
+ K[Bounded mathematical core]
+ P[Actor-specific projection]
+ end
+ subgraph DB[PostgreSQL - single authority]
+ M[(Groups, profiles, messages)]
+ R[(Roster and private governance)]
+ V[(Proposals, votes, private inputs, operations)]
+ L[(Preview lease and fenced result)]
+ F[(Approved registry, grants and reviews)]
+ E[(Scoped cooperation notices)]
+ end
+ C -->|Authenticated chat RPC| M
+ M -->|Stored ACK / cursor pages| C
+ U -->|JWT and explicit action| A
+ A -->|Verified actor| Q
+ A -->|Reject invalid token| U
+ Q -->|429 and Retry-After when full| S
+ Q --> H
+ H -->|Allowlisted service RPC| V
+ H --> R
+ H -->|Group SHARE lock snapshot| E
+ H -->|Authorized common input| K
+ K -->|Witness or bounded result; fenced publish| L
+ F -->|Approved immutable scope| K
+ V --> L
+ V -->|Revision notice| E
+ R -->|Roster revision notice| E
+ M -->|RLS-filtered message INSERT| C
+ E -->|RLS seq and impact only| S
+ V --> P
+ L --> P
+ P -->|Own private data and legal shared view| S
+ S -->|Paced reads and explicit commands| A
+ B[Offline factory candidate / independent evidence / human approval] --> F
+ ```
+Sources: [apps/web/src/backend.ts L31](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/backend.ts#L31), [supabase/functions/ifwee-runtime/index.ts L1](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/supabase/functions/ifwee-runtime/index.ts#L1), [packages/social-function-runtime/request-metrics.ts L44](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/packages/social-function-runtime/request-metrics.ts#L44), [supabase/sql/alpha14-cooperation-sync.draft.sql L1](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/supabase/sql/alpha14-cooperation-sync.draft.sql#L1), [live catalog](06-live-catalog.json).
+No private input or entire plan broadcast. Snapshot seq, roster and serverNow are not chat read receipts. Unknown audience uses conservative spread; regular passive changes may accept intermediate authorized snapshot, hard recovery/ACK require fresh read. RLS/ACL checked by catalog; complete nested auth, locks, constraints, actual egress and contention not yet proven.
