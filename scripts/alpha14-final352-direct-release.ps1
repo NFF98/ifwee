@@ -1,9 +1,9 @@
 [CmdletBinding()]
 param([Parameter(Mandatory=$true)][string]$ReceiptPath)
 $ErrorActionPreference='Stop'
-$source='76984fe9fc435b92c4e761d1cec10185f704ac97'
-$previous='2f68e7934784d080084d660eaeca4fd602969441'
-$oldPages='20a3dd89ddb4947d7b2dfd19d9a1b9a871b623d2'
+$source='bbd2631d286b8111cb2443117c5f4d5c38a95e92'
+$previous='76984fe9fc435b92c4e761d1cec10185f704ac97'
+$oldPages='2431fade06d46eb3be0fa346402ac2ac8dc2e393'
 $project='qrvevcevnadlbytapakx'
 $url='https://nff98.github.io/ifwee-alpha-preview/'
 $pagesRemote='https://github.com/NFF98/ifwee-alpha-preview.git'
@@ -95,7 +95,7 @@ try {
         G rm -r -- .
         Get-ChildItem -LiteralPath $dist -Force|Copy-Item -Destination $pages -Recurse -Force
         G add -A
-        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 synchronization correction'
+        G -c 'user.name=IFWEE Release' -c 'user.email=ifwee-release@users.noreply.github.com' commit -m 'Deploy Alpha 1.4 large-group read pacing and ACK correction'
         $releaseCommit=(G rev-parse HEAD).Trim()
         # Non-force push refuses any concurrent change to gh-pages.
         G push origin 'HEAD:refs/heads/gh-pages'
