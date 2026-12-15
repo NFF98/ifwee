@@ -12,31 +12,40 @@ function readOnce<T>(key:string,read:()=>Promise<T>):Promise<T>{
 }
 
 export function useCooperationRead<T>(key:string,online:boolean,signal:number,refresh:number,
- read:()=>Promise<T>,accept:(data:T)=>void,reject:(error:unknown)=>void):boolean {
- const callbacks=useRef({read,accept,reject});
- callbacks.current={read,accept,reject};
- const update=useRef<()=>void>(()=>{});
+ read:()=>Promise<T>,accept:(data:T)=>void,reject:(error:unknown)=>void,audience=1):boolean {
+ const callbacks=useRef({read,accept,reject,audience});
+ callbacks.current={read,accept,reject,audience};
+ const update=useRef<(urgent?:boolean)=>void>(()=>{});
  const [stale,setStale]=useState(true);
  useEffect(()=>{
   if(!online){setStale(true);return;}
   let alive=true,working=false,queued=false,failures=0;
   let timer:number|undefined;
   let poll:number|undefined;
-  let retryAt=0;
-  const schedule=(delay:number)=>{
-   if(!alive||working||timer!==undefined)return;
-   // A queued reconciliation supersedes the idle fallback poll. Leaving both
-   // armed can invalidate and discard the very snapshot that is catching up.
-   window.clearTimeout(poll);poll=undefined;
-   timer=window.setTimeout(()=>{timer=undefined;void sync();},Math.max(delay,retryAt-Date.now()));
+  let retryAt=0,lastStarted=0,timerDue=0,urgentQueued=false;
+  // Coalesce remote revisions and spread independent members across a
+  // group-size-aware window; never increase server admission limits.
+  const spread=()=>callbacks.current.audience>=12?Math.min(6000,callbacks.current.audience*200):250;
+  const schedule=()=>{
+   if(!alive||working)return;
+   const now=Date.now(),windowMs=spread();
+   const delay=urgentQueued?100+Math.random()*150:100+Math.random()*windowMs;
+   const due=Math.max(now+delay,retryAt,lastStarted+(urgentQueued?250:windowMs));
+   if(timer!==undefined){
+    if(!urgentQueued||timerDue<=due)return;
+    window.clearTimeout(timer);
+   }
+   window.clearTimeout(poll);poll=undefined;timerDue=due;
+   timer=window.setTimeout(()=>{timer=undefined;void sync();},Math.max(0,due-now));
   };
-  const invalidate=()=>{
-   queued=true;setStale(true);schedule(100+Math.random()*150);
+  const invalidate=(urgent=false)=>{
+   queued=true;urgentQueued=urgentQueued||urgent;setStale(true);schedule();
   };
+  const focus=()=>invalidate(true);
   async function sync(){
    window.clearTimeout(poll);poll=undefined;
    working=true;
-   queued=false;
+   queued=false;urgentQueued=false;lastStarted=Date.now();
    try{
     const value=await readOnce(key,callbacks.current.read);
     if(!alive)return;
@@ -49,26 +58,27 @@ export function useCooperationRead<T>(key:string,online:boolean,signal:number,re
     setStale(true);
     const retryable=!(error instanceof RuntimeError)||!error.definite||['RATE_LIMITED','PREVIEW_PENDING'].includes(error.code);
     if(retryable&&failures<3){
-     retryAt=Date.now()+Math.max(error instanceof RuntimeError?error.retryAfterMs:0,400*2**failures+Math.random()*350);
+     retryAt=Date.now()+Math.max(error instanceof RuntimeError?error.retryAfterMs:0,400*2**failures+Math.random()*Math.max(350,spread()));
      failures++;queued=true;
     }
    }finally{
     working=false;
     if(alive){
-     if(queued)schedule(100);
-     else poll=window.setTimeout(invalidate,35000+Math.random()*15000);
+     if(queued)schedule();
+     else poll=window.setTimeout(()=>invalidate(),35000+Math.random()*15000);
     }
    }
   }
   update.current=invalidate;
   invalidate();
-  window.addEventListener('focus',invalidate);
+  window.addEventListener('focus',focus);
   return ()=>{
    alive=false;update.current=()=>{};
    window.clearTimeout(timer);window.clearTimeout(poll);
-   window.removeEventListener('focus',invalidate);
+   window.removeEventListener('focus',focus);
   };
  },[key,online]);
- useEffect(()=>{update.current();},[signal,refresh]);
+ useEffect(()=>{update.current();},[signal]);
+ useEffect(()=>{if(refresh!==0)update.current(true);},[refresh]);
  return stale;
 }

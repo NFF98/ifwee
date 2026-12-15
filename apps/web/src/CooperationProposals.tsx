@@ -392,7 +392,7 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
     setDismissed(current => current.includes(card.id) ? current.filter(id => id !== card.id) : [...current, card.id])
    }>{dismissed.includes(card.id) ? '重新查看提議' : '稍後決定'}</button>}
    {selectedRound===card.roundId&&card.roundId&&
-    <CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online} signal={card.revision}
+    <CooperationRound audience={card.eligibleCount} key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online} signal={card.revision}
      onChanged={()=>setRefresh(version=>version+1)}/>}
   </article>)}
   {!!history.length && <button type="button" className="text-button" aria-expanded={showHistory} onClick={() => setShowHistory(show => !show)}>合作紀錄（{history.length}）</button>}
@@ -404,7 +404,7 @@ export function CooperationProposals({groupId,userId,online,signal,source,onSour
     <button type="button" className="text-button"
      onClick={()=>setSelectedHistoryRound(selectedHistoryRound===card.roundId?undefined:card.roundId!)}>
      {selectedHistoryRound===card.roundId?'收起完成紀錄':'查看完成紀錄'}</button>
-    {selectedHistoryRound===card.roundId&&<CooperationRound key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online}
+    {selectedHistoryRound===card.roundId&&<CooperationRound audience={card.eligibleCount} key={card.roundId} groupId={groupId} roundId={card.roundId} userId={userId} online={online}
      signal={card.revision} onChanged={()=>setRefresh(version=>version+1)}/>}
    </>}
   </article>)}

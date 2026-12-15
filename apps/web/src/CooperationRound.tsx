@@ -20,8 +20,8 @@ const stageText:Record<RoundView['stage'],string>={
  disputed:'有人對履行提出異議，合作尚未達成。',
 };
 
-export function CooperationRound({groupId,roundId,userId,online,signal,onChanged}:{
- groupId:string;roundId:string;userId:string;online:boolean;signal:number;onChanged:()=>void;
+export function CooperationRound({groupId,roundId,userId,online,signal,onChanged,audience=1}:{
+ groupId:string;roundId:string;userId:string;online:boolean;signal:number;onChanged:()=>void;audience?:number;
 }){
  const [view,setView]=useState<RoundView>();
  const [refresh,setRefresh]=useState(0);
@@ -61,7 +61,7 @@ export function CooperationRound({groupId,roundId,userId,online,signal,onChanged
   error=>{
    if(error instanceof RuntimeError&&['FORBIDDEN','EXPIRED','UNAUTHENTICATED'].includes(error.code))setView(undefined);
    setReadError(error instanceof RuntimeError&&error.code==='PREVIEW_PENDING'?'':runtimeError(error));
-  });
+  },audience);
 
  useEffect(()=>{
   if(!online||!view?.inquiryRefresh)return;

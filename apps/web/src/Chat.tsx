@@ -39,6 +39,8 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
  const onPendingRef=useRef(onPending);
  onPendingRef.current=onPending;
  const sendLock=useRef(false);
+ // Authoritative CDC/read can prove delivery even if the write ACK is lost.
+ const observedOwn=useRef<string|null>(null);
  const chatRead=useRef<ReturnType<typeof messageApi.list>|null>(null);
  const cooperationCursor=useRef(0);
  useEffect(()=>{
@@ -63,8 +65,10 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
     buffered.delete(cursor.current);
    }
    setMessages(prev=>[...prev,...entries]);
-   if(entries.some(row=>row.author_id===userId&&row.client_message_id===pendingRef.current?.id)){
-    onPendingRef.current(null);setSendError('');
+   const own=entries.find(row=>row.author_id===userId&&row.client_message_id===pendingRef.current?.id);
+   if(own){
+    observedOwn.current=own.client_message_id;
+    pendingRef.current=null;onPendingRef.current(null);setSendError('');
    }
   }
   async function sync(){
@@ -143,11 +147,12 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
    const ack=await messageApi.send(groupId,p.id,p.body);
    receiveRef.current({id:ack.messageId, group_id:groupId, author_id:userId, client_message_id:p.id,
     body:p.body, seq:ack.seq, created_at:ack.createdAt});
-   onPending(null);
+   if(pendingRef.current?.id===p.id){pendingRef.current=null;onPending(null);}
   }catch(e){
+   if(observedOwn.current===p.id){setSendError('');return;}
    setSendError(readableError(e));
    if(typeof e==='object'&&e!==null&&'code' in e&&['42501','22023'].includes(String(e.code))){
-    onPending(null);setDraft(p.body);
+    if(pendingRef.current?.id===p.id){pendingRef.current=null;onPending(null);setDraft(p.body);}
    }
   }
   finally{sendLock.current=false;setSending(false);}
@@ -156,7 +161,7 @@ export function Chat({groupId,userId,online,pending,onPending}:{groupId:string;u
   e.preventDefault();
   if(pending||sendLock.current||!draft.trim())return;
   const p={id:crypto.randomUUID(),body:draft.trim()};
-  onPending(p);setDraft('');
+  observedOwn.current=null;pendingRef.current=p;onPending(p);setDraft('');
   if(online)void transmit(p);
  }
  function proposeFromMessages(ids:readonly string[]){
