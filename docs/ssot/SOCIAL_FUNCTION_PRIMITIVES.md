@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 底層 Runtime Primitives 與七 LEGO
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+高層七LEGO實際 registry L15–21：SHARE/SWAP/SPLIT/MERGE transfer、SUBSTITUTE convert、RESCHEDULE/DELEGATE reserve。capabilities生成帶tag候選，composition/solveRound驗見證；底層舊安全數值/角色/狀態原語相容。註冊不等於各domain/交叉組合達標；Q02逐原語及跨原語獨立驗證。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE 底層 Runtime Primitives（Alpha 1.3 兼容）
 
 七個合作 LEGO 為 SHARE/SWAP/SPLIT/MERGE/SUBSTITUTE/RESCHEDULE/DELEGATE；不是下方底層執行 primitives 的替換清單。其 typed operator 契約見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) §3。

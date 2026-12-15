@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — M02–M07 Messenger
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+實際好友/accepted pair 私聊、群組治理、文字/搜尋、個人讀取游標/靜音，使用現有 authenticated RPC、RLS、CDC及游標。Chat ACK 或本人游標不等於收件人已讀，失去ACK同client ID重送。原FP-M01–18保留；真邀請過期、檢舉、附件、收件人已讀、外部推播與撤權待完整證據。不得稱E2EE。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # M02–M07 Messenger Module — Alpha 1.3 補充規格（待 Founder 覆核）
 基線 5ac0cdd。保留 Auth、groups、group_members、invites、messages、RLS、私有 Realtime、V6及合作 Runtime。不建立第二套訊息系統。M01 見 ACCOUNT_MODULE。
 | 模組 | 使用者行為及權威契約 |

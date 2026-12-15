@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — Experience Layout v0.3 設計契約
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+v0.3僅元件規格。現行V6 React/A2UI採可信投影、pending/離線/衝突、原操作重試；已知plan stale阻止選案/確認。原layout grammar、tokens、焦點、放大、鍵盤/讀屏要求保留，不能把現有CSS當成數學布局最優或全狀態驗收。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Experience Layout Contract v0.3（設計提案）
 
 > Alpha 1.3：本文件為既有元件、Runtime 或型別相容契約；產品政策以 [主動喬](ON_DEMAND_COOPERATION.md)、數學與互動決策以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 為準。保留已通過能力及安全界線，依實測遷移，不重建。

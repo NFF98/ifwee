@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — M01 帳號
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+現行 App.tsx 登入/註冊/重設、AccountSettings 暱稱/改密碼/Email/其他會話登出入口，ifwee_profile 身分綁定。原FP-A01–14保留；真郵件確認、過期重放、頭像、即時撤銷、刪除尚缺證據或入口。不得用管理員建帳冒充註冊；原刪除政策待批准，不能為測試刪真實帳號。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # M01 Account Module — Alpha 1.3 補充規格（待 Founder 覆核）
 基線：實際部署 5ac0cdd2138c3b2873aeab09a9e609fa334e3176。沿用現有 Supabase Auth、profiles、RLS、PWA，不重建。本文是新增驗收規格，不是已完成實作。與 REQUIREMENTS、DATABASE_SCHEMA、API_CONTRACT、ACCEPTANCE 一致；有衝突須記錄決策。
 ## 使用者流程／安全契約

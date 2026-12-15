@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 社交功能執行引擎
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+現行 legacy/Graph/Typed/cooperation各有受控handler，共用Auth、權威DB、版本與安全；合作由round-host/solveRound、lease/fence/CAS及個人投影。新versioned snapshot、scoped notices、paced reads與有界admission見API/DB。原0.1/0.2是相容規格，不是現行未開發狀態。禁止client提交權威actor/state、未知版本降級、任意code；保留各domain界線與獨立驗收。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE 社交功能執行引擎 V0.2
 
 > Alpha 1.3：本文件為既有元件、Runtime 或型別相容契約；產品政策以 [主動喬](ON_DEMAND_COOPERATION.md)、數學與互動決策以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 為準。保留已通過能力及安全界線，依實測遷移，不重建。

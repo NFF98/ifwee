@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 已批准功能 Registry
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+現行 graph/typed/discovery 授權、immutable content/source/evidence hash、stage/attest/approve/revoke/evidence，既有版本與群組scope分離。私有表禁止client直接寫，服務端重驗actor及scope。不得把已有版本/fixtures當新批次AI、人審、跨群重用Q05證明；保留實例歷史與撤銷政策。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Alpha 1.3 Approved Function Registry
 共享不可變通用規格，不是七套 APP。依 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) §§3,8 與 [Active Discovery](ACTIVE_COOPERATION_DISCOVERY.md)。每個 operator 具 typed ports、preconditions/effects、resource/time/consent bounds、provenance、validator；建立 effect index 供目標反向 unify。FunctionSpec 具多原語組合、objective、discovery/interaction references；DiscoveryRule 具 gap/repair/predicate、eligible actor、有限多值 answer domain、cost/time/stop、privacy/revision、答案轉換與正反測試。E05 CEGIS 獨立反例、人審、版本發布；不把個別條件或私人聊天寫入通用規格。Alpha 1.2 的 alpha-discovery-policy.schema.json、freePickupAliases/discoveryTargets/interaction.entry 等有限資料契約是遷移基線，不作通用能力上限。Codex 先映射既有表與授權，遷移而非重建。
 ## 功能不是聊天紀錄

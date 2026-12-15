@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 歷史 v0.7 語意實驗
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+以下凍結模型、原文、hash、數據及重現方法完整保留，v0.7是歷史研究不是APP版本。現行Alpha1.4本地typed grammar/手動/approved registry，不把實驗分類分數當現行Q01。禁止重新訓練/改gold替代真人盲測；至少200獨立語意gold、95%及安全0。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # 歷史證據：IFWEE v0.7 型別化語意實驗
 本文件只保留原實測及可重現證據；不再作工程指令。Alpha 1.3 主動授權 Gemini/手動 typed IR、Q01 及原本地規則 baseline 比較以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 與 [驗收](ACCEPTANCE.md) 為準。
 
