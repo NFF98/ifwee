@@ -1,5 +1,12 @@
-# 04 · Screen Transition — current V8
-> Current AS-IS source: `82db11f2829b41a5695c77fdfc541b0e2ca0d687` · Alpha Edge V8 · 2026-12-15. Source audit, not a product PASS or new approved SSOT. Historical V7 diagrams remain in commit fc2e22e. [Catalog](05-api-db-current.md) · [45 Edge contracts](08-edge-operation-contracts.md).
+# 04 · Screen Transition — Alpha 1.4
+> Current AS-IS source: `82db11f2829b41a5695c77fdfc541b0e2ca0d687` · Alpha Runtime Edge · 2026-12-15. Source audit, not a product PASS or new approved SSOT. Historical V7 diagrams remain in commit fc2e22e. [Catalog](05-api-db-current.md) · [45 Edge contracts](08-edge-operation-contracts.md).
+
+
+![IFWEE Alpha 1.4 — 04-screen-transition](images/04-screen-transition.svg)
+
+[開啟獨立向量圖](images/04-screen-transition.svg)
+
+<details><summary>Mermaid 原始碼</summary>
 
 ```mermaid
 flowchart TD
@@ -47,4 +54,7 @@ flowchart TD
  U --> O
  G -->|Sign out| L
  ```
+
+</details>
+
 Sources: [apps/web/src/App.tsx L56](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/App.tsx#L56), [apps/web/src/Chat.tsx L209](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/Chat.tsx#L209), [apps/web/src/CooperationProposals.tsx L325](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/CooperationProposals.tsx#L325), [apps/web/src/CooperationRound.tsx L145](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/CooperationRound.tsx#L145), [apps/web/src/Contacts.tsx](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/Contacts.tsx), [apps/web/src/MessageTools.tsx](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/MessageTools.tsx), [apps/web/src/AccountSettings.tsx](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/AccountSettings.tsx). These are UI states and actions, not all separate routes. Stale blocks selected-plan actions, but independent input may remain available before a plan. Missing avatar/deletion, attachments/report/external push, recipient read evidence and true mail tests remain explicit gaps. No mobile accessibility claim without real user evidence.

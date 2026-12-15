@@ -1,11 +1,18 @@
-# 01 · Sequence — current V8
-> Current AS-IS source: `82db11f2829b41a5695c77fdfc541b0e2ca0d687` · Alpha Edge V8 · 2026-12-15. Source audit, not a product PASS or new approved SSOT. Historical V7 diagrams remain in commit fc2e22e. [Catalog](05-api-db-current.md) · [45 Edge contracts](08-edge-operation-contracts.md).
+# 01 · Sequence — Alpha 1.4
+> Current AS-IS source: `82db11f2829b41a5695c77fdfc541b0e2ca0d687` · Alpha Runtime Edge · 2026-12-15. Source audit, not a product PASS or new approved SSOT. Historical V7 diagrams remain in commit fc2e22e. [Catalog](05-api-db-current.md) · [45 Edge contracts](08-edge-operation-contracts.md).
+
+
+![IFWEE Alpha 1.4 — 01-sequence](images/01-sequence.svg)
+
+[開啟獨立向量圖](images/01-sequence.svg)
+
+<details><summary>Mermaid 原始碼</summary>
 
 ```mermaid
 sequenceDiagram
  participant A as Actor A / browser
  participant B as Actor B / browser
- participant R as Edge V8
+ participant R as Runtime Edge
  participant Q as Admission
  participant D as DB / RLS
  participant K as Common Core
@@ -68,5 +75,8 @@ sequenceDiagram
  R->>D: Record history / completion / dispute
  Note over A,B: Digital report is not independent physical achievement
 ```
+
+</details>
+
 Sources: [apps/web/src/Chat.tsx L57](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/Chat.tsx#L57), [apps/web/src/CooperationProposals.tsx L157](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/CooperationProposals.tsx#L157), [apps/web/src/CooperationRound.tsx L48](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/CooperationRound.tsx#L48), [apps/web/src/use-cooperation-read.ts L43](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/use-cooperation-read.ts#L43), [packages/social-function-runtime/server.ts L79](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/packages/social-function-runtime/server.ts#L79), [packages/social-function-runtime/cooperation-round-host.ts L163](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/packages/social-function-runtime/cooperation-round-host.ts#L163), [supabase/sql/alpha14-cooperation-sync.draft.sql L1](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/supabase/sql/alpha14-cooperation-sync.draft.sql#L1).
 Limits: main and recovery branches summarized; actual round reads still subject to revision/privateRevision floors, pending and retry limits. Queue reserves waiting positions, not a guaranteed active slot. Continuous invalidation/starvation, 30-person contention and latency need real APP evidence. Revocation clears view on definite denial; an already subscribed revoked client's behavior remains a live gate.

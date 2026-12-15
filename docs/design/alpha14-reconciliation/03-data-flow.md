@@ -1,5 +1,12 @@
-# 03 · Data Flow — current V8
-> Current AS-IS source: `82db11f2829b41a5695c77fdfc541b0e2ca0d687` · Alpha Edge V8 · 2026-12-15. Source audit, not a product PASS or new approved SSOT. Historical V7 diagrams remain in commit fc2e22e. [Catalog](05-api-db-current.md) · [45 Edge contracts](08-edge-operation-contracts.md).
+# 03 · Data Flow — Alpha 1.4
+> Current AS-IS source: `82db11f2829b41a5695c77fdfc541b0e2ca0d687` · Alpha Runtime Edge · 2026-12-15. Source audit, not a product PASS or new approved SSOT. Historical V7 diagrams remain in commit fc2e22e. [Catalog](05-api-db-current.md) · [45 Edge contracts](08-edge-operation-contracts.md).
+
+
+![IFWEE Alpha 1.4 — 03-data-flow](images/03-data-flow.svg)
+
+[開啟獨立向量圖](images/03-data-flow.svg)
+
+<details><summary>Mermaid 原始碼</summary>
 
 ```mermaid
 flowchart LR
@@ -8,7 +15,7 @@ flowchart LR
  C[Chat cursor / same ID outbox]
  S[Coalesced cooperation reads and ACK floors]
  end
- subgraph Host[Edge V8 - trusted boundary]
+ subgraph Host[Runtime Edge - trusted boundary]
  A[Auth user verification]
  Q[Per-isolate bounded admission]
  H[Typed action handlers]
@@ -47,5 +54,8 @@ flowchart LR
  S -->|Paced reads and explicit commands| A
  B[Offline factory candidate / independent evidence / human approval] --> F
  ```
+
+</details>
+
 Sources: [apps/web/src/backend.ts L31](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/backend.ts#L31), [supabase/functions/ifwee-runtime/index.ts L1](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/supabase/functions/ifwee-runtime/index.ts#L1), [packages/social-function-runtime/request-metrics.ts L44](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/packages/social-function-runtime/request-metrics.ts#L44), [supabase/sql/alpha14-cooperation-sync.draft.sql L1](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/supabase/sql/alpha14-cooperation-sync.draft.sql#L1), [live catalog](06-live-catalog.json).
 No private input or entire plan broadcast. Snapshot seq, roster and serverNow are not chat read receipts. Unknown audience uses conservative spread; regular passive changes may accept intermediate authorized snapshot, hard recovery/ACK require fresh read. RLS/ACL checked by catalog; complete nested auth, locks, constraints, actual egress and contention not yet proven.

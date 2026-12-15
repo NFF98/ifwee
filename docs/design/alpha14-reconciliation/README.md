@@ -1,5 +1,5 @@
 # Alpha 1.4 — Design Reconciliation (B, source-pinned review)
-> Current AS-IS source `82db11f2829b41a5695c77fdfc541b0e2ca0d687`; Edge V8 JWT=true. 2026-12-15. Historical receipt bbd2631: 85/100 and 109/352; no valid same-version receipt confirmed when this review began. Not approved SSOT or formal acceptance. Historical V7 preserved in prior commit.
+> Current AS-IS source `82db11f2829b41a5695c77fdfc541b0e2ca0d687`; Runtime Edge JWT=true. 2026-12-15. Historical receipt bbd2631: 85/100 and 109/352; no valid same-version receipt confirmed when this review began. Not approved SSOT or formal acceptance. Historical V7 preserved in prior commit.
 
 ## Four diagrams
 - [Sequence](01-sequence.md)
@@ -31,7 +31,22 @@
 Line-by-line current requirement→actual code→actual API and DB catalog/permissions→independent case/witness for each normative contract; record obsolete proposals separately, confirm historical design conflicts instead of silently changing approved requirements. Review four diagrams' detailed alternate flows against current code. Reconcile the final A patch after it is independently reviewed. Do not merge these AS-IS drafts into approved SSOT or label B complete until gaps are explicitly resolved/accepted. No new execution or deployment permission.
 
 ## 2026-12-15 release reconciliation update
-New Alpha source `82db11f2829b41a5695c77fdfc541b0e2ca0d687` and Edge V8; original 42 checkpoints are historical context; current four main diagrams now source-pinned to V8. Added [actual API/DB catalog](05-api-db-current.md), [machine-readable live catalog](06-live-catalog.json), [current four-flow overlay](07-current-flows.md). Catalog covers 28 public RPCs, 44 tables, 45 Edge admission actions. All 44 tables RLS, zero anonymous RPC execute, 15 service-only runtime RPCs. Formal live result for this source not yet received at audit time. 45 top-level action inputs/outputs/guards now mapped; nested payload/return contracts, nested auth, complete index/check constraints, Q and product UI evidence remain open. No SSOT policy change or main merge.
+New Alpha source `82db11f2829b41a5695c77fdfc541b0e2ca0d687` and Runtime Edge; original 42 checkpoints are historical context; current four main diagrams now source-pinned to Alpha 1.4. Added [actual API/DB catalog](05-api-db-current.md), [machine-readable live catalog](06-live-catalog.json), [current four-flow overlay](07-current-flows.md). Catalog covers 28 public RPCs, 44 tables, 45 Edge admission actions. All 44 tables RLS, zero anonymous RPC execute, 15 service-only runtime RPCs. Formal live result for this source not yet received at audit time. 45 top-level action inputs/outputs/guards now mapped; nested payload/return contracts, nested auth, complete index/check constraints, Q and product UI evidence remain open. No SSOT policy change or main merge.
 
 ## Current four diagrams (reconciled)
-01–04 now replace the old high-level copies with current V8 main and alternate paths. [08 detailed Edge contracts](08-edge-operation-contracts.md). Historical V7 documents remain in commit fc2e22e. [07](07-current-flows.md) is the earlier summary, not the authoritative AS-IS view. Remaining B: 5/7/8 mechanisms, complete nested DB auth and product evidence; approved SSOT unchanged.
+01–04 now replace the old high-level copies with Alpha 1.4 main and alternate paths. [08 detailed Edge contracts](08-edge-operation-contracts.md). Historical V7 documents remain in commit fc2e22e. [07](07-current-flows.md) is the earlier summary, not the authoritative AS-IS view. Remaining B: 5/7/8 mechanisms, complete nested DB auth and product evidence; approved SSOT unchanged.
+
+## Alpha 1.4 — static diagram gallery
+The product version is **Alpha 1.4**. The server deployment counter is internal metadata, not a product version. Static SVGs do not require Mermaid rendering.
+
+### 01-sequence
+![01-sequence](images/01-sequence.svg)
+
+### 02-business-flow
+![02-business-flow](images/02-business-flow.svg)
+
+### 03-data-flow
+![03-data-flow](images/03-data-flow.svg)
+
+### 04-screen-transition
+![04-screen-transition](images/04-screen-transition.svg)

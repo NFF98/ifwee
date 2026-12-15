@@ -4,7 +4,7 @@ Pinned 82db11f2829b41a5695c77fdfc541b0e2ca0d687. Read in addition to the histori
 ```mermaid
 sequenceDiagram
 participant U as Actor browser
-participant E as Edge V8
+participant E as Runtime Edge
 participant Q as Admission
 participant DB as PostgreSQL
 participant V as Other actor

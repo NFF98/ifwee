@@ -1,5 +1,12 @@
-# 02 · Business Flow — current V8
-> Current AS-IS source: `82db11f2829b41a5695c77fdfc541b0e2ca0d687` · Alpha Edge V8 · 2026-12-15. Source audit, not a product PASS or new approved SSOT. Historical V7 diagrams remain in commit fc2e22e. [Catalog](05-api-db-current.md) · [45 Edge contracts](08-edge-operation-contracts.md).
+# 02 · Business Flow — Alpha 1.4
+> Current AS-IS source: `82db11f2829b41a5695c77fdfc541b0e2ca0d687` · Alpha Runtime Edge · 2026-12-15. Source audit, not a product PASS or new approved SSOT. Historical V7 diagrams remain in commit fc2e22e. [Catalog](05-api-db-current.md) · [45 Edge contracts](08-edge-operation-contracts.md).
+
+
+![IFWEE Alpha 1.4 — 02-business-flow](images/02-business-flow.svg)
+
+[開啟獨立向量圖](images/02-business-flow.svg)
+
+<details><summary>Mermaid 原始碼</summary>
 
 ```mermaid
 flowchart TD
@@ -42,4 +49,7 @@ flowchart TD
  Z -- Completed --> O[History; optional reward intent]
  O --> M[Physical achievement and human value independently verified]
  ```
+
+</details>
+
 Sources: [packages/social-function-runtime/cooperation-host.ts L58](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/packages/social-function-runtime/cooperation-host.ts#L58), [packages/social-function-runtime/cooperation-round-host.ts L403](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/packages/social-function-runtime/cooperation-round-host.ts#L403), [apps/web/src/CooperationRound.tsx L145](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/apps/web/src/CooperationRound.tsx#L145), [docs/ssot/UNIFIED_MATHEMATICAL_CORE.md](https://github.com/NFF98/ifwee/blob/82db11f2829b41a5695c77fdfc541b0e2ca0d687/docs/ssot/UNIFIED_MATHEMATICAL_CORE.md). This is the principal cooperation path; registry-backed Graph/Typed functions are separate scoped modes. No silence-as-consent, no auto commitment/payment, no claimed real-time cloud AI. Digital stage is not proof of Q08 or TC051/097.
