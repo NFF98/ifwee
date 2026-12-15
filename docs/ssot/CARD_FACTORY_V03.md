@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — Card Factory v0.3 相容契約
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+v0.3是元件版本。graph session/auth持久化已具實作，舊未接Auth/DB描述屬歷史；現行 graph_start/answer/revise_slot/create 以context token、revision/hash CAS及preview hash，memory須本人明示。通用功能覆蓋與真人AC21/22/23未驗；Graph 12人界線仍在。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Card Factory v0.3 — 確認回合與語意視覺（工程候選）
 
 > Alpha 1.3：本文件為既有元件、Runtime 或型別相容契約；產品政策以 [主動喬](ON_DEMAND_COOPERATION.md)、數學與互動決策以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 為準。保留已通過能力及安全界線，依實測遷移，不重建。

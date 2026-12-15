@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 條件承諾與求解相容契約
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+舊活動2–12枚舉不是現行Personal群組上限；統一solveRound含activity/resource/meeting/multi-step，精確等額唯一集合用既有分配及見證，within_caps另有DP；有界搜尋超限UNKNOWN、證明有限無解才bounded-infeasible。操作revision、本人privateRevision、選案digest分離；私存/撤回與同版並行確認保留。30人真實效能待驗。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE 多人條件引擎 V0.2
 
 ## Alpha 1.3 Conditional Promise（P0）

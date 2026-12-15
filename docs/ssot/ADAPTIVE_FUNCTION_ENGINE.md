@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 自適應功能與最少確認
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+四層（core/approved function/group/person）權限保持。Graph registry+memory/session hash/CAS與明示用途、到期/撤回仍用現有宿主；compose/round採有界反事實詢問，禁止推定未分享條件。現行手動/本地IR，不即時雲端模型。12人舊Graph限制不等同30人群組；Q01/Q02/Q04/AC22尚缺獨立完整產品證據。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Alpha 1.3 — Adaptive Function & Intelligent Confirmation
 E01/E02/E03：採 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) §§1–6 的動態供需超圖、合法偏好、反事實多輪 decision policy、dependency footprint；選定目標後明示授權的Gemini/手動IR，非背景解析。以下保留原四層記憶、版本及授權契約與重用驗收；不以固定 slot 差異問答代替多步合作求解。
 ## 1. 四層契約：全球共用，不全球共享資料

@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 設計智慧
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+現行actor-scoped cards/round permissions與受控adapter保留V6；選案/確認禁用stale，獨立輸入可在未完成preview階段使用；明示錯誤/離線/重試。原資訊、視覺、互動、layout優化目標有效，未證所有UI由數學最佳化，Q07及真手機仍待。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Alpha 1.3 Design Intelligence
 E04 以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 的 actor-specific DecisionIntent 作輸入。WHO/WHAT/WHEN/HOW/CONFIRM/STOP 由數學策略決定；介面只在合法答案分割與允許動作內選擇最佳呈現，不能自行問人、放寬條件或洩漏私人資料。保留 V6，以下受限資訊/視覺/操作/布局候選與硬閘有效，舊 Lab 為歷史證據。
 ## 1. Information Intelligence：從任務反推資訊

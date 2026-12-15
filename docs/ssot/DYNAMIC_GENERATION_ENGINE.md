@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 共用生成引擎
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+維持生成（批次+獨立驗證+人審）和即時執行分離。現行approved Graph/Typed/discovery及通用cooperation候選/solver，各有實際域及上限；不是任意功能自動生成。以5 Engines/7 LEGO/1 Core、[核心追溯](../design/alpha14-reconciliation/09-core-traceability.md) 為現行映射；A2UI與個別體驗安全不放寬。AC20/真AI/跨域未知及30人覆蓋仍待證。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Alpha 1.3 共用生成引擎
 
 > **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。

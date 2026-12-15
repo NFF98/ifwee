@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 演算法實作矩陣
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+M1 domain typed compile；M2 domain實際呼叫minimalConflict/minimalRepairs；M3 capabilities→composition→solveRound；M4 bounded planner/見證；M5 consented counterfactual worlds；M6 adaptive-policy bounded minimax；M7 actor adapter；M8 reservation CEGIS及numeric graph review。完整20列（含五引擎、七LEGO）現行程式與缺口見 [追溯矩陣](../design/alpha14-reconciliation/09-core-traceability.md)。不可把已註冊/存在函式當Q通過。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Alpha 1.3 Algorithm Implementation Matrix
 狀態：以下新版目標未驗收。原 Phase B/PR35/B.1 矩陣可由 Git 歷史及固定研究證據重現。
 | 機制 | 現有基線/缺口 | 實作與獨立證明 |

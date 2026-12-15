@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — AI 與 verified Factory
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+現行 Alpha 1.4 不啟用線上AI；選定訊息本地草稿，舊Gemini備援僅歷史未啟用設計。Batch factory依 stage→獨立attest→授權人approve→immutable registry→revoke/evidence；graph/typed/discovery保留scope與hash。card-factory是有界數值圖、operator-cegis是有界reservation，非通用AI證明。真批次AI、人審、TC041/043–049及Q05仍需證據，禁止偽造。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Alpha 1.3 — AI Trigger & Verified Learning Factory
 
 ## 兩個分離用途

@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — A2UI 元件目錄
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+保留現有wire與元件白名單、可信宿主 action meta、禁止任意程式/URL/CSS。現行 adapter.ts、SafeSurface.tsx、typed-result.ts 依權威投影產生合法 UI；合作輪次另有 React 專用畫面，不能宣稱所有新卡皆已由通用compiler生成。A2UI 1.0 是歷史目標，無未經驗證升版；Q07/手機/讀屏仍待。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE 動態介面元件 V0.2
 
 > Alpha 1.3：本文件為既有元件、Runtime 或型別相容契約；產品政策以 [主動喬](ON_DEMAND_COOPERATION.md)、數學與互動決策以 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 為準。保留已通過能力及安全界線，依實測遷移，不重建。
