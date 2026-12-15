@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 開發規則
+
+> 2026-12-15 現行基線與實作對照。產品版本統一 Alpha 1.4；保留原始規格/證據，不改批准政策。除本段明確核對的現況與範圍外，下方仍有效的設計、安全及驗收要求繼續適用；舊部署/任務/版本敘述為歷史。非正式產品驗收。
+
+## 現行 Alpha 1.4
+現行：Alpha 1.4 Personal。A 以固定352案完整產品驗收，B 做 SSOT/實作一致性，C 整合只讀證據。Codex 只修已確認缺陷，ChatGPT/獨立驗證器負責測試及經授權部署；過去 D038 的單次例外不能重複使用。不得重建、降低門檻、偽造人審或啟用即時雲端AI。main 只經 PR/審查，不直接改。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Alpha 1.3 開發規則
 
 > **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。

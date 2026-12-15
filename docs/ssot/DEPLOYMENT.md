@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 部署規格與現行收據
+
+> 2026-12-15 現行基線與實作對照。產品版本統一 Alpha 1.4；保留原始規格/證據，不改批准政策。除本段明確核對的現況與範圍外，下方仍有效的設計、安全及驗收要求繼續適用；舊部署/任務/版本敘述為歷史。非正式產品驗收。
+
+## 現行 Alpha 1.4
+2026-12-15 Alpha 1.4 來源 `82db11f2829b41a5695c77fdfc541b0e2ca0d687`；專用 project qrvevcevnadlbytapakx；Pages commit 72b68925308711379cde7cadc40e48fa17df3e15；Edge ACTIVE 內部部署8 JWT=true。已套用 additive alpha14_reviewed_cooperation_sync；[公開 manifest 核對](https://github.com/NFF98/ifwee-test-reports/actions/runs/49470032895) 通過，formalAcceptance=false。前端包9檔案雜湊相符、Edge bundle 38 inputs/0 external imports；現行 SQL catalog 44 RLS/15 service-only RPC。保留前一 Pages 99fdef18c8653419a1bdbafd0a872914e3e2b91a；未證明實際 live restore（Founder 已豁免本次強制復原 gate），不可聲稱備份/還原完成。沒有新增付費、啟用 AI 或改 main/V6/B.1。舊部署指令僅歷史，不可重新套用。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Alpha 1.3 部署規格
 現行 V6、B.1、Alpha 1.2、main 與資料不可修改。Alpha 1.3 只允許經 Founder 確認的獨立環境；缺隔離資源、免費額度、金鑰或授權則 BLOCKED，先交付本機完整產品。不建立付費資源。Node/TS/Python 依 lockfile；發行同一 commit 的前端、DB migrations、Edge Runtime；新 migration 先驗證/備份/回滾，保留已批准 Registry 版本。環境變數 ALPHA_SUPABASE_PROJECT_REF/URL/PUBLISHABLE_KEY、ALPHA_PUBLIC_BASE；前端僅公開 key，AI/provider/service_role 僅服務端 secrets，禁止 commit。更新 build/release identity 與 deployment.json 為 alpha-1.3；驗證 JWT、RLS、精確 Auth 回跳、私密 Realtime、Email、資料隔離。線上AI預設OFF，預算/授權/供應商條款閘門；真支付 disabled。
 兩帳號及外人驗證主動喬、授權/手動、不同人條件、求解、同版確認、履行、成功、測試打賞及聊天/重連；核對 SHA/URL/專案，完整 CI/驗收。Founder 真機生活案例另記。下列歷史部署收據僅作證據，不作 Alpha 1.3 部署指令；原 migration 順序以實際 repo 核對。

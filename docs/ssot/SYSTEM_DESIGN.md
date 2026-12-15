@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 系統設計
+
+> 2026-12-15 現行基線與實作對照。產品版本統一 Alpha 1.4；保留原始規格/證據，不改批准政策。除本段明確核對的現況與範圍外，下方仍有效的設計、安全及驗收要求繼續適用；舊部署/任務/版本敘述為歷史。非正式產品驗收。
+
+## 現行 Alpha 1.4
+現行 React PWA/V6 視覺、GitHub Pages、Supabase Auth/Postgres/RLS/Realtime、Edge Runtime。聊天直接 authenticated RPC，合作經 JWT actor→有界 admission→service-only RPC→同一 DB；共用 preview lease/fence/CAS，個人投影；CDC 只通知 seq/revision/impact，版本化 snapshot 回 cards/seq/rosterSize/serverNow。獨立聊天游標補回，私人條件不廣播。實際資料44表、28 RPC、45 Edge action；[四圖](../design/alpha14-reconciliation/README.md) 與 [現行資料庫](DATABASE_SCHEMA.md)。無第二真相來源；既有 12 人能力限制與 30 人群組範圍分開。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Alpha 1.3 系統設計
 
 > **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。

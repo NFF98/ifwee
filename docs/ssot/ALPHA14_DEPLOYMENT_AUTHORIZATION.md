@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 部署授權紀錄
+
+> 2026-12-15 現行基線與實作對照。產品版本統一 Alpha 1.4；保留原始規格/證據，不改批准政策。除本段明確核對的現況與範圍外，下方仍有效的設計、安全及驗收要求繼續適用；舊部署/任務/版本敘述為歷史。非正式產品驗收。
+
+## 現行 Alpha 1.4
+以下 D038 為歷史單次授權；後續 Founder 曾豁免本輪強制備份/實際復原 gate（非證明備份成功、非永久免除），且明示要求發布已審 Alpha 1.4。現行部署收據見 [DEPLOYMENT](DEPLOYMENT.md)。未來新發布仍須核對明示授權及安全、保留資料、JWT/RLS；不得重用舊指令。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # D038 — Founder-authorized Alpha 1.4 deployment exception (2026-12-14)
 Latest explicit authorization: Codex must continue from D034–D037 implementation through build, backup, migration, deployment and public URL verification, then stop. This supersedes earlier code-only/no-build/no-deployment instructions ONLY for this Alpha release. Full automated acceptance, benchmark, Playwright and independent Q/FP/TC evaluation remain outside Codex scope. Minimal build and release verification authorized.
 Target: existing Alpha Pages https://nff98.github.io/ifwee-alpha-preview/ ; Supabase project qrvevcevnadlbytapakx ; repository NFF98/ifwee. Verify actual previous receipt, project and deployment mechanism against pinned Alpha1.3 source 5ac0cdd before writing. Never touch main, production V6, B.1 or other projects. No purchase, enabling AI, changing Auth rate limits, destructive deletion or new external services. No secrets in logs, repo, prompt or public assets. Use existing authenticated local CLI and existing secure credential mechanism; if credentials or recoverability are missing, record exact blocker, finish other safe work, do not bypass.

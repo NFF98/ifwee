@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 工程執行
+
+> 2026-12-15 現行基線與實作對照。產品版本統一 Alpha 1.4；保留原始規格/證據，不改批准政策。除本段明確核對的現況與範圍外，下方仍有效的設計、安全及驗收要求繼續適用；舊部署/任務/版本敘述為歷史。非正式產品驗收。
+
+## 現行 Alpha 1.4
+現行候選已建置及發布，先依 A 的正式測試定位共通根因，不重啟舊 Codex 全量任務。B/C 並行；缺陷修復必須對同一來源可重現、保持見證及權限，獨立 verifier 固定分母/版本。僅 Alpha 目標經授權操作。原工程規格的 Gemini 是未啟用設計選項。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Alpha 1.3 工程鎖定
 
 > **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。
