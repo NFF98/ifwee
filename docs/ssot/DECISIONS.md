@@ -1,5 +1,7 @@
 # IFWEE Alpha 1.4 — 決策紀錄
 
+> 2026-12-15 — Founder conditionally authorizes [Native-first UPL](NATIVE_FIRST_UPL.md) engineering and accuracy verification; adoption only if gates pass. No additional engine or service, no live deployment/merge permission; D034–D037 and all current quality/security contracts remain.
+
 > 2026-12-15 現行基線與實作對照。產品版本統一 Alpha 1.4；保留原始規格/證據，不改批准政策。除本段明確核對的現況與範圍外，下方仍有效的設計、安全及驗收要求繼續適用；舊部署/任務/版本敘述為歷史。非正式產品驗收。
 
 ## 現行 Alpha 1.4

@@ -1,5 +1,7 @@
 # IFWEE Alpha 1.4 — 系統設計
 
+> 2026-12-15: [Native-first UPL](NATIVE_FIRST_UPL.md) conditional implementation profile of existing D036–D037 across product. Single Postgres authority, authorized delta, consistent read projection, verified identity, shared calculation, bounded priority scheduling and pending UI; no additional engine, DB, external service or change to 5/7/1. Pending implementation and independent gates.
+
 > 2026-12-15 現行基線與實作對照。產品版本統一 Alpha 1.4；保留原始規格/證據，不改批准政策。除本段明確核對的現況與範圍外，下方仍有效的設計、安全及驗收要求繼續適用；舊部署/任務/版本敘述為歷史。非正式產品驗收。
 
 ## 現行 Alpha 1.4

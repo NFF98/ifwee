@@ -1,5 +1,7 @@
 # IFWEE Alpha 1.4 — Founder 核准產品基線與現行實作索引
 
+> 2026-12-15 15:05 JST same-source report [#7725381001](https://github.com/NFF98/ifwee-test-reports/issues/1#issuecomment-7725381001) supersedes older report availability statements: 86/100, 108/352, 26 BLOCKED, 218 NOT RUN, 20-member smoke FAIL (12 HTTP429). See [UPL conditional engineering contract](NATIVE_FIRST_UPL.md). No product acceptance.
+
 > 2026-12-15 現行基線與實作對照。產品版本統一 Alpha 1.4；保留原始規格/證據，不改批准政策。除本段明確核對的現況與範圍外，下方仍有效的設計、安全及驗收要求繼續適用；舊部署/任務/版本敘述為歷史。非正式產品驗收。
 
 ## 現行 Alpha 1.4

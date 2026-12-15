@@ -1,5 +1,7 @@
 # IFWEE Alpha 1.4 — Personal / Business 架構（D034–D037）
 
+> 2026-12-15: [Native-first UPL](NATIVE_FIRST_UPL.md) is a conditional strengthening of D036–D037, not a change to tier policy or mathematical semantics. Preserve all current gates; no acceptance or release claim.
+
 > 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
 
 ## 現行 Alpha 1.4

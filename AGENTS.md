@@ -1,4 +1,6 @@
 # Alpha 1.4 — 現行文件入口及工程分工（2026-12-15）
+
+> 2026-12-15 Founder conditional authorization: [UPL engineering and accuracy gates](docs/ssot/NATIVE_FIRST_UPL.md). Codex only implement this confirmed performance repair on pinned product source 82db11f (not this diverged docs branch); no test/build/deploy/push/merge, no old task restart. Independent verifier owns real full-product evidence and FP test fixture fixes. Adoption only after gates; no new live authorization.
 先讀 [產品基線](docs/ssot/ALPHA_PRODUCT_BASELINE.md)、[HARNESS](docs/ssot/HARNESS.md)、[ACCEPTANCE](docs/ssot/ACCEPTANCE.md)、[Personal/Business](docs/ssot/PERSONAL_BUSINESS_ARCHITECTURE.md)。A：固定352案真產品與已確認缺陷；B：SSOT/實作一致性；C：只讀證據Dashboard。以下一次性舊Codex任務/授權為歷史，不能重新啟動或重複部署。Codex只接受新確認的缺陷修復；保留現有安全、權限、數學、分母、無付費/無即時AI等規格。沒有新部署、批准或main merge授權。
 
 ---
