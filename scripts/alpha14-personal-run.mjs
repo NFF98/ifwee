@@ -116,30 +116,27 @@ try{
    }
   const modules=await stage('account-messenger',false,{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_ALPHA14_MODULES_ONLY:'1'},['--grep','FP-[AM]'],45*60_000);
   if(severe(modules))throw Error('Account/Messenger service or infrastructure failure; stop.');
-  let smokeOK=true;
-  for(const n of tiers){
-   const smoke=await stage('smoke-'+n,false,{...fullEnv,IFWEE_FULL_TIER:String(n)},[],20*60_000);
-   if(severe(smoke)||(n>=20&&(normal429(smoke)>0||smoke.report?.rows?.some(r=>!Number.isInteger(r.rateLimited))))||smoke.report?.rows?.length!==1||smoke.report.rows[0].status!=='PASS'){
-    smokeOK=false;bundle.stopReason='Personal '+n+' smoke failed or blocked; no larger tier/full load started.';break;
-   }
-  }
-  if(smokeOK){
-   const extra=await stage('new-guards',false,{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_ALPHA14_MODULES_ONLY:'1'},['--grep','A14-'],55*60_000);
-   if(severe(extra))throw Error('New guard service or infrastructure failure; stop.');
-   const coreGuard=['A14-001','A14-002','A14-003'];
-   const guardsOK=coreGuard.every(id=>extra.report?.rows?.some(r=>r.id===id&&r.status==='PASS'));
-   const safetyFailed=(original.report?.rows??[]).some(r=>r.module==='SAFE'&&r.status==='FAIL')||(modules.report?.rows??[]).some(r=>['FP-M05','FP-A14','FP-M10'].includes(r.id)&&r.status==='FAIL');
-   if(flags.has('--smoke-only'))bundle.stopReason='Smoke-only mode completed; formal tier sample not run.';
-   else if(!guardsOK)bundle.stopReason='Capacity/privacy guards not all passed; full capacity deliberately not started.';
-   else if(safetyFailed)bundle.stopReason='Observed safety assertion failure; stop large-scale capacity testing.';
-   else{
-    for(const n of tiers){
-     const sample=await stage('capacity-30x-'+n,false,{...fullEnv,IFWEE_FULL_TRIALS:'30',IFWEE_FULL_TIER:String(n)},['--max-failures=2'],Math.max(60,Math.min(360,n*15))*60_000);
-     const rows=sample.report?.rows??[];
-     if(severe(sample)||(n>=20&&(normal429(sample)>0||rows.some(r=>!Number.isInteger(r.rateLimited))))||rows.length!==30||rows.filter(r=>r.status==='PASS').length<29){bundle.stopReason='Capacity sample failed/blocked at '+n+'; larger tiers stopped.';break;}
+  // Run independent guard cases before capacity, even if a large tier later fails.
+  const extra=await stage('new-guards',false,{IFWEE_FULL_PRODUCT:'1',IFWEE_FULL_TRIALS:'1',IFWEE_ALPHA14_MODULES_ONLY:'1'},['--grep','A14-'],55*60_000);
+  if(severe(extra))throw Error('New guard service or infrastructure failure; stop.');
+  const coreGuard=['A14-001','A14-002','A14-003'];
+  const guardsOK=coreGuard.every(id=>extra.report?.rows?.some(r=>r.id===id&&r.status==='PASS'));
+  const safetyFailed=(original.report?.rows??[]).some(r=>r.module==='SAFE'&&r.status!=='PASS')||['FP-M05','FP-A14','FP-M10'].some(id=>!modules.report?.rows?.some(r=>r.id===id&&r.status==='PASS'));
+  if(!guardsOK||safetyFailed)bundle.stopReason='Required safety/privacy gates not all passed; capacity testing blocked.';
+  else{
+   // Finish each qualified tier before trying the next, not after every
+   // larger tier passes smoke. No load added after service/safety failure.
+   for(const n of tiers){
+    const smoke=await stage('smoke-'+n,false,{...fullEnv,IFWEE_FULL_TIER:String(n)},[],20*60_000);
+    if(severe(smoke)||(n>=20&&(normal429(smoke)>0||smoke.report?.rows?.some(r=>!Number.isInteger(r.rateLimited))))||smoke.report?.rows?.length!==1||smoke.report.rows[0].status!=='PASS'){
+     bundle.stopReason='Personal '+n+' smoke failed or blocked; earlier qualified tiers retained; no larger load started.';break;
     }
-    if(!bundle.stopReason)bundle.stopReason='Automated staged execution finished; independent Q/human/backend evidence still required.';
+    if(flags.has('--smoke-only'))continue;
+    const sample=await stage('capacity-30x-'+n,false,{...fullEnv,IFWEE_FULL_TRIALS:'30',IFWEE_FULL_TIER:String(n)},['--max-failures=2'],Math.max(60,Math.min(360,n*15))*60_000);
+    const rows=sample.report?.rows??[];
+    if(severe(sample)||(n>=20&&(normal429(sample)>0||rows.some(r=>!Number.isInteger(r.rateLimited))))||rows.length!==30||rows.filter(r=>r.status==='PASS').length<29){bundle.stopReason='Capacity sample failed/blocked at '+n+'; earlier qualified tiers retained; larger tiers stopped.';break;}
    }
+   if(!bundle.stopReason)bundle.stopReason=flags.has('--smoke-only')?'Smoke-only mode completed; formal tier sample not run.':'Automated staged execution finished; independent Q/human/backend evidence still required.';
   }
   }
  }
