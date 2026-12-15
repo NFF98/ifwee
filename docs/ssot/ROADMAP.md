@@ -5,6 +5,10 @@
 ## 現行 Alpha 1.4
 現行已發布 Alpha 1.4 候選 82db11f，正在獨立產品驗收；不重啟 Alpha 1.3 工程。A：同版352案及共通缺陷；B：55份 SSOT 和實作/圖表核對；C：只讀 Dashboard。A/B/C 並行，達全部門檻後 Founder 真機；Q01–Q08、人審與真人價值仍各自核對。Business 不在此輪。
 
+
+## Alpha 1.5 後續規劃（2026-12-15）
+Founder 指定參考 LINE/WhatsApp 的訊息操作與基本聊天功能：長按選單整合提議合作、指定回覆、本人刪除、全員收回、複製、多選、編輯、表情反應、轉傳、置頂收藏及聊天管理。詳見 [Alpha 1.5 Messenger backlog](../design/alpha15-planning/MESSENGER_BASELINE.md)。先完成 Alpha 1.4 固定352案及原品質閘門；不改本輪產品、測試或原有 Messenger 需求。新增功能及政策留待 Alpha 1.5 獨立驗收。
+
 ---
 
 ## 保留原規格及歷史紀錄（原文）

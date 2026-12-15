@@ -5,6 +5,10 @@
 ## 現行 Alpha 1.4
 實際好友/accepted pair 私聊、群組治理、文字/搜尋、個人讀取游標/靜音，使用現有 authenticated RPC、RLS、CDC及游標。Chat ACK 或本人游標不等於收件人已讀，失去ACK同client ID重送。原FP-M01–18保留；真邀請過期、檢舉、附件、收件人已讀、外部推播與撤權待完整證據。不得稱E2EE。
 
+
+## Alpha 1.5 後續規劃（2026-12-15）
+Founder 指定參考 LINE/WhatsApp 的訊息操作與基本聊天功能：長按選單整合提議合作、指定回覆、本人刪除、全員收回、複製、多選、編輯、表情反應、轉傳、置頂收藏及聊天管理。詳見 [Alpha 1.5 Messenger backlog](../design/alpha15-planning/MESSENGER_BASELINE.md)。先完成 Alpha 1.4 固定352案及原品質閘門；不改本輪產品、測試或原有 Messenger 需求。新增功能及政策留待 Alpha 1.5 獨立驗收。
+
 ---
 
 ## 保留原規格及歷史紀錄（原文）
