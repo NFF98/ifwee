@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — Typed Logic Kernel
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+原集合、整數、布林、UTC半開區間、有界DAG及overflow拒絕規格維持，現行由typed-host/typed-group經授權版本與owner port投影。原運算核是統一能力基礎，不是另一權威狀態或新的合作引擎；16inputs等域上限不等同群組30。歷史單測保留而非新版全域證明。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Typed logic kernel — Step 2 engineering candidate
 
 > Alpha 1.3：既有 typed/runtime/設計契約保留，數學及主動喬政策見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 與 [主動喬](ON_DEMAND_COOPERATION.md)。原測試與安全界線仍適用，依實測遷移而非重建。

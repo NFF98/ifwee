@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 可信宿主 Typed Logic Bindings
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+原unit/source精確綁定與transitive dependency契約保留。現行 logic-bindings.ts 接 typed runtime/群組投影，權限仍由可信host/DB及逐輸出審查決定；同單位不代表語意正確。禁止client自稱來源/同意、私密依賴洩露、未批准換算。混幣與隱私Q驗證仍獨立。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # Trusted-host typed logic bindings (candidate)
 
 > Alpha 1.3：既有 typed/runtime/設計契約保留，數學及主動喬政策見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 與 [主動喬](ON_DEMAND_COOPERATION.md)。原測試與安全界線仍適用，依實測遷移而非重建。

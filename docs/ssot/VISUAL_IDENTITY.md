@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 視覺識別（Sticker Social v6）
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+APP版本 Alpha 1.4；視覺方向仍為 Founder 已批准 Sticker Social v6（2026-12-08），非產品版本或伺服器部署編號。保留暖白/墨/薄荷/葡萄紫/莓果粉/晴空藍/陽光黃及字標ifwee；不導入v7玻璃風格、不因SSOT同步重新設計。歷史Sunshine/Aurora/Lemon為原決策軌跡，v6為現行優先。真機UAT依Q07。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Sunshine v1
 
 > Alpha 1.3：既有 typed/runtime/設計契約保留，數學及主動喬政策見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 與 [主動喬](ON_DEMAND_COOPERATION.md)。原測試與安全界線仍適用，依實測遷移而非重建。

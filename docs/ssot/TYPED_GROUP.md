@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 型別化群組 Runtime
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+D031 私密預設、逐輸出審查、依賴共享才計算共同結果、撤回及成員世代契約不變。現行 typed-host.ts 以 approved hash/owners/roster 建立，load/commit 經 service-only typed RPC；自己ports、合法wire、revision/replayed，拒絕他人port。現行群組30與此域12人限制分開，不直接改上限。全域安全與真實撤回/重連仍須產品驗收。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # 型別化群組 Runtime
 
 > Alpha 1.3：既有 typed/runtime/設計契約保留，數學及主動喬政策見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 與 [主動喬](ON_DEMAND_COOPERATION.md)。原測試與安全界線仍適用，依實測遷移而非重建。

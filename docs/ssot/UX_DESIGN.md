@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 主動喬 UX
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+V6不改；主動手動或選定內容本地私人草稿，非背景AI。實際畫面與四圖見 [現行導航](../design/alpha14-reconciliation/04-screen-transition.md)。私存、共享、撤回、本人詢問、同版digest、ACK/離線/錯誤重試；stale禁止選案/承諾，獨立輸入按實際stage。Apple級、可及性與真手機無提示任務依原Q07/AC21，不以Dashboard截圖代替。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Alpha 1.3 — Apple 級主動喬 UX
 
 ## 唯一產品流程

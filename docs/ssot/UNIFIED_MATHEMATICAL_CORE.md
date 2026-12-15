@@ -1,3 +1,18 @@
+# IFWEE Alpha 1.4 — Unified Mathematical Core
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+D033 八機制完整數學規格保留；D034–D037 優先於歷史範圍、固定分支門檻及效能策略。5 Engines + 7 LEGO + 1 Core 不變。現行語意輸入手動/本地確定性草稿，Gemini僅未啟用歷史設計。現行實作：domain typed模型、minimalConflict/minimalRepairs、capabilities→composition→solveRound、bounded planner/independent witness、consented worlds/adaptive-policy、actor A2UI、有限Factory CEGIS。[20項來源及缺口](../design/alpha14-reconciliation/09-core-traceability.md)。
+- 令N為群組active成員、A為合法貢獻者、w為相依度；N≤30 Personal不意味所有函數可處理A=30，Graph/Typed仍有12人域限制。
+- 等額活動若恰有k個合法候選，唯一k集合可用既有費用分配及完整見證驗一次；work=1計搜尋候選而非總時間O(1)，仍有排序/傳播/見證成本。零上限且所有允許分攤為正可直接證無解；真預算耗盡UNKNOWN。組合27世界證無解與顯式budget=1截斷分開，歷史舊測試保留。
+- 一般有限搜尋的可行見證與完整性、Pareto bounds、MUS/MCS oracle、AND/OR/minimax條件均保持原規格。不能以partial frontier或未知冒充全域最佳/無解；一般 tree decomposition/Benders、全域複雜域、Q01–Q08與200ms/2s P95未證。
+- 共同preview依lease/fence/current revision與合法共享輸入；個人投影不得混入共解或跨人重用。新transport與admission非數學正確性的替代。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # IFWEE Alpha 1.3 — Unified Mathematical Core / Adaptive Multi-Agent Cooperation Optimization
 
 > **2026-12-14 Founder 核准／本輪優先權：** [D034–D037 Personal/Business Architecture](PERSONAL_BUSINESS_ARCHITECTURE.md) 與 [唯一 Codex 本輪任務](CODEX_PERSONAL_PERFORMANCE_EXECUTION.md) 優先於下列歷史範圍與分工。Personal 30人本輪；Business 1000人未來獨立驗收。共用5 Engines/7 LEGO/1 Core；舊證據和品質門檻保留。Codex 只開發及修正已確認產品缺陷，不執行測試、環境設定、部署、推送或合併。ChatGPT/獨立驗證器負責後續驗收。

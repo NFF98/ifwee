@@ -1,3 +1,14 @@
+# IFWEE Alpha 1.4 — 型別化 Factory
+
+> 2026-12-15 現行基線與實作對照；見 [產品基線與優先權](ALPHA_PRODUCT_BASELINE.md)。本段更新現況/範圍，不改已批准的規格、數學、安全或驗收門檻。舊版本、舊任務與部署記錄為歷史；原文保留。
+
+## 現行 Alpha 1.4
+現行 typed factory 由 factory-admin.ts 及 service-only ifwee_factory_function 接入授權 stage/attest/approve/revoke/evidence。候選、獨立案例、來源/內容/證據雜湊及逐輸出隱私審查保持分離，原 CLI 只送審，不是發布。舊最少兩筆不同案例不是全面品質保證；Q05 真批次及授權真人審查、AC18/20仍需證據。
+
+---
+
+## 保留原規格及歷史紀錄（原文）
+
 # 型別化 Factory 整合（工程候選）
 
 > Alpha 1.3：既有 typed/runtime/設計契約保留，數學及主動喬政策見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 與 [主動喬](ON_DEMAND_COOPERATION.md)。原測試與安全界線仍適用，依實測遷移而非重建。
