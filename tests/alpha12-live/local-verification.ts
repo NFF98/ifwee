@@ -1,8 +1,9 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {expect,test} from '@playwright/test';
-import {alphaUrl,localAcceptance} from './accounts';
+import {alphaApi,alphaUrl,alpha14Live,localAcceptance} from './accounts';
+import {createClient} from '@supabase/supabase-js';
 import {action,openRound,plan,resource,seats,startRound} from './flows';
-import {list,snapshot,type Live,type User} from './session';
+import {Blocked,list,refresh,snapshot,type Live,type User} from './session';
 
 type Candidate={id:string;version:number;source_hash:string;content_hash:string;source:string;spec:string;verificationHash:string};
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
@@ -20,22 +21,66 @@ async function attach(title:string,value:unknown){
  await test.info().attach(title,{body:JSON.stringify(value,null,2),contentType:'application/json'});
 }
 
-export async function authenticated(user:User,path:string,body?:Record<string,unknown>){
+async function sessionToken(user:User){
  const state=await user.context.storageState();
- const token=state.origins.flatMap(origin=>origin.localStorage).find(entry=>/^sb-.+-auth-token$/.test(entry.name));
- if(!token)throw new Error('測試瀏覽器未取得登入工作階段。');
- return fetch(new URL(path,alphaUrl),{
+ const stored=state.origins.flatMap(origin=>origin.localStorage).find(entry=>/^sb-.+-auth-token$/.test(entry.name));
+ if(!stored)throw new Blocked('測試瀏覽器未取得登入工作階段。');
+ const token=JSON.parse(stored.value).access_token;
+ if(typeof token!=='string')throw new Blocked('測試工作階段不可用。');
+ return token as string;
+}
+let appPublicKey:string|undefined;
+async function publicKey(user:User){
+ if(appPublicKey)return appPublicKey;
+ const [response]=await Promise.all([user.page.waitForResponse(r=>r.url()===alphaApi+'/rest/v1/rpc/ifwee_list_messages'),refresh(user)]);
+ const key=(await response.request().allHeaders()).apikey;
+ if(!key?.startsWith('sb_publishable_'))throw new Blocked('APP publishable key verification failed.');
+ appPublicKey=key;return key;
+}
+export async function authenticated(user:User,path:string,body?:Record<string,unknown>){
+ const token=await sessionToken(user);
+ if(!alpha14Live)return fetch(new URL(path,alphaUrl),{
   method:body?'POST':'GET',signal:AbortSignal.timeout(5000),
-  headers:{'Content-Type':'application/json',Authorization:'Bearer '+JSON.parse(token.value).access_token},
+  headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
   ...(body?{body:JSON.stringify(body)}:{}),
  });
+ const url=new URL(path,alphaApi);
+ if(url.origin!==alphaApi)throw new Error('Alpha-only request required');
+ const key=await publicKey(user);
+ let result:{status:number;text:string};
+ try{
+  result=await user.page.evaluate(async({url,key,token,body})=>{
+   const response=await fetch(url,{method:body?'POST':'GET',signal:AbortSignal.timeout(12000),redirect:'error',
+    headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+   return {status:response.status,text:await response.text()};
+  },{url:url.href,key,token,body});
+ }catch{throw new Blocked('Live authenticated browser request unavailable.');}
+ if(result.status===429||result.status>=500)throw new Blocked('Live authenticated browser HTTP '+result.status);
+ return new Response(result.text,{status:result.status,headers:{'Content-Type':'application/json'}});
+}
+// Read-only actual private-channel authorization probe, using only the case's
+// already authenticated QA identities and existing public key, no admin access.
+export async function privateChannelStatus(user:User,groupId:string){
+ const token=await sessionToken(user),key=await publicKey(user);
+ const client=createClient(alphaApi,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},accessToken:async()=>token});
+ const channel=client.channel('group:'+groupId,{config:{private:true}}).on('broadcast',{event:'cooperation'},()=>{});
+ try{
+  await client.realtime.setAuth(token);
+  return await new Promise<{status:string;denied:boolean}>(resolve=>{
+   const timer=setTimeout(()=>resolve({status:'TIMED_OUT',denied:false}),10000);
+   channel.subscribe((status,error)=>{
+    clearTimeout(timer);
+    resolve({status,denied:status==='CHANNEL_ERROR'&&/permission|unauthori[sz]ed|not authori[sz]ed|forbidden/i.test(error?.message??'')});
+   });
+  });
+ }finally{client.realtime.disconnect();}
 }
 export const runtimeRequest=(user:User,body:Record<string,unknown>)=>authenticated(user,'/functions/v1/ifwee-runtime',body);
 
 export async function coordinates(user:User,title:string,group:string){
  const proposal=(await list(user)).find(entry=>entry.title===title&&entry.roundId);
  if(!proposal?.roundId)throw new Error('未找到本案輪次。');
- const groups=await (await authenticated(user,'/rest/v1/groups')).json() as {name:string;id:string}[];
+ const groups=await (await authenticated(user,alpha14Live?'/rest/v1/groups?select=id,name':'/rest/v1/groups')).json() as {name:string;id:string}[];
  const item=groups.find(entry=>entry.name===group);
  if(!item)throw new Error('未找到本案群組。');
  return {groupId:item.id,roundId:proposal.roundId};

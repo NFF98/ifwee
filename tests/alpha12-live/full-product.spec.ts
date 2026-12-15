@@ -214,11 +214,11 @@ async function groupId(live:Live,key:string){
  const r=await api(live.a,key,path);expect(r.status).toBe(200);
  const rows=await r.json() as {id:string}[];expect(rows.length).toBe(1);return rows[0].id;
 }
-async function otherDevice(browser:Browser,live:Live,run:(page:Page)=>Promise<void>){
+async function otherDevice(browser:Browser,live:Live,run:(page:Page)=>Promise<void>,suppressRealtime=false){
  const context=await browser.newContext({serviceWorkers:'block'});
  try{
   await context.route('**/*',r=>{const u=new URL(r.request().url());return u.href.startsWith(alphaUrl)||u.origin===alphaApi?r.continue():r.abort();});
-  await context.routeWebSocket(u=>u.origin!==alphaApi.replace('https:','wss:'),s=>s.close());
+  await context.routeWebSocket(u=>suppressRealtime||u.origin!==alphaApi.replace('https:','wss:'),s=>s.close());
   const page=await context.newPage();await page.goto(alphaUrl);
   await page.locator('#email').waitFor();
   await page.evaluate(({email,password})=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!;for(const [id,v] of [['email',email],['password',password]]){const input=document.getElementById(id) as HTMLInputElement;set.call(input,v);input.dispatchEvent(new Event('input',{bubbles:true}));}},{email:live.a.account.email,password:live.a.account.password});
@@ -273,23 +273,34 @@ if(!onlyCapacity){
   const order=await history(live.a).allTextContents();expect([...order].sort()).toEqual([...texts].sort());
   for(const u of live.users)await expect(history(u)).toHaveText(order);
   const url=alphaApi+'/rest/v1/rpc/ifwee_send_message';
-  let firstId:string|undefined;let delivered=false;
-  await live.a.page.route(url,async r=>{
-   if(delivered)return r.continue();
-   firstId=r.request().postDataJSON()?.p_client_message_id;
-   const result=await r.fetch({maxRetries:0,maxRedirects:0,timeout:10000});
-   if(!result.ok())return r.fulfill({response:result});
-   delivered=true;await r.abort('connectionreset');
-  });
-  try{
-   await live.a.page.getByRole('textbox',{name:'訊息',exact:true}).fill('ACK遺失重試');
-   await button(live.a.page,'送出').click();
-   const retry=button(live.a.page,'以相同識別碼重試');
-   await expect(retry).toBeEnabled();expect(delivered).toBe(true);expect(Boolean(firstId)).toBe(true);
-   const [r]=await Promise.all([live.a.page.waitForResponse(r=>r.url()===url&&r.ok()),retry.click()]);
-   expect(r.request().postDataJSON()?.p_client_message_id===firstId).toBe(true);
-   for(const u of live.users)await expect(history(u)).toHaveText([...order,'ACK遺失重試']);
-  }finally{await live.a.page.unroute(url);}
+  const listUrl=alphaApi+'/rest/v1/rpc/ifwee_list_messages';
+  // Existing real 3-member delivery above remains unmodified. On a second
+  // authenticated device, deliberately lose both delivery evidence paths
+  // (write ACK and own CDC/history) so the UI retry is deterministic.
+  await otherDevice(browser,live,async page=>{
+   const deviceHistory=page.getByRole('list',{name:'聊天訊息'}).locator('li > p');
+   await expect(deviceHistory).toHaveText(order);
+   let firstId:string|undefined;let delivered=false;
+   const blockRead=async(r:import('@playwright/test').Route)=>r.abort('connectionreset');
+   await page.route(listUrl,blockRead);
+   await page.route(url,async r=>{
+    if(delivered)return r.continue();
+    firstId=r.request().postDataJSON()?.p_client_message_id;
+    const result=await r.fetch({maxRetries:0,maxRedirects:0,timeout:10000});
+    if(!result.ok())return r.fulfill({response:result});
+    delivered=true;await r.abort('connectionreset');
+   });
+   try{
+    await page.getByRole('textbox',{name:'訊息',exact:true}).fill('ACK遺失重試');
+    await button(page,'送出').click();
+    const retry=button(page,'以相同識別碼重試');
+    await expect(retry).toBeEnabled();expect(delivered).toBe(true);expect(Boolean(firstId)).toBe(true);
+    const [r]=await Promise.all([page.waitForResponse(r=>r.url()===url&&r.ok()),retry.click()]);
+    expect(r.request().postDataJSON()?.p_client_message_id===firstId).toBe(true);
+    await expect(deviceHistory).toHaveText([...order,'ACK遺失重試']);
+    for(const u of live.users)await expect(history(u)).toHaveText([...order,'ACK遺失重試']);
+   }finally{await page.unroute(url);await page.unroute(listUrl,blockRead);}
+  },true);
  });});
  test('FP-M08 退出後群組及新訊息拒絕',async({browser},info)=>{await group(browser,info,2,async live=>{
   const key=await alphaKey(live.a),id=await groupId(live,key);
@@ -388,6 +399,48 @@ if(!onlyCapacity){
    await action(live.a,title,'select');await action(live.a,title,'confirm');await action(live.b,title,'confirm');
    expect((await snapshot(live.a,title)).stage).toBe('committed');expect((await snapshot(live.c,title)).canFulfill).toBe(false);
   });});
+  // Two separate end-to-end cases for functionality already deployed.
+  // Dedicated synthetic QA pairs only; existing contact history is preserved.
+  async function freshFriendPair(live:Live){
+   const a=live.a.page,b=live.b.page,aid=live.actor(live.a),bid=live.actor(live.b);
+   const row=(page:Page,id:string)=>page.locator('li').filter({hasText:id.slice(0,8)});
+   for(const page of [a,b]){
+    await button(page,'‹ 群組').click();await button(page,'好友').click();
+    await expect(page.getByRole('heading',{name:'好友',exact:true})).toBeVisible();await button(page,'更新好友').click();
+   }
+   if(await row(a,bid).count()||await row(b,aid).count())throw new Blocked('Dedicated QA pair already has friendship history; an unused pair is required.');
+   await a.getByLabel('對方的成員識別碼').fill(bid);await button(a,'送出好友邀請').click();
+   await expect(row(a,bid)).toContainText('等待對方回覆');
+   await button(b,'更新好友').click();await expect(row(b,aid)).toContainText('收到好友邀請');
+   await expect(button(row(a,bid),'開啟私聊')).toHaveCount(0);
+   await button(row(b,aid),'接受').click();await expect(button(row(b,aid),'開啟私聊')).toBeVisible();
+   await button(a,'更新好友').click();await expect(button(row(a,bid),'開啟私聊')).toBeVisible();
+   return {a,b,aid,bid,row};
+  }
+  test('FP-M11 好友邀請及雙方同意',async({browser},info)=>{await group(browser,info,2,async live=>{
+   const {a,b,aid,bid,row}=await freshFriendPair(live);
+   await a.reload();await b.reload();
+   for(const page of [a,b]){await button(page,'好友').click();await button(page,'更新好友').click();}
+   await expect(button(row(a,bid),'開啟私聊')).toBeVisible();
+   await expect(button(row(b,aid),'開啟私聊')).toBeVisible();
+  },2,22);});
+  test('FP-M12 私聊雙向訊息、唯一對話及群外拒絕',async({browser},info)=>{await group(browser,info,3,async live=>{
+   const key=await alphaKey(live.a);
+   const {a,b,aid,bid,row}=await freshFriendPair(live);
+   const open=async(page:Page,id:string)=>{
+    const [r]=await Promise.all([page.waitForResponse(r=>r.url()===alphaApi+'/rest/v1/rpc/ifwee_friendship'&&r.request().postDataJSON()?.p_action==='direct'),button(row(page,id),'開啟私聊').click()]);
+    expect(r.ok()).toBe(true);const data=await r.json();
+    expect(typeof data.groupId).toBe('string');await expect(page.getByRole('heading',{name:'私聊',exact:true})).toBeVisible();
+    return data.groupId as string;
+   };
+   const direct=await open(a,bid);expect(await open(b,aid)).toBe(direct);
+   await sendChat(live.a,live.b,'QA-direct-'+randomUUID().slice(0,8));
+   await sendChat(live.b,live.a,'QA-reply-'+randomUUID().slice(0,8));
+   const denied=await api(live.c,key,'/rest/v1/rpc/ifwee_list_messages',{p_group_id:direct,p_after_seq:0,p_limit:10});expect([401,403]).toContain(denied.status);
+   await button(a,'好友').click();await button(a,'更新好友').click();
+   expect(await open(a,bid)).toBe(direct);
+  },3,25);});
+
   test('A14-004 好友邀請、本人同意、私聊唯一及封鎖後拒絕',async({browser},info)=>{await group(browser,info,3,async live=>{
    const key=await alphaKey(live.a),a=live.a.page,b=live.b.page;
    const aid=live.actor(live.a),bid=live.actor(live.b);
@@ -448,5 +501,5 @@ if(!onlyCapacity){
  ['FP-M16','已讀','基線明示ACK非已讀'],
  ['FP-M17','未讀推播靜音','待功能與真機通知'],
  ];
- for(const [id,name,reason] of missing){if(alpha14Live&&['FP-A08','FP-M09','FP-M10','FP-M14'].includes(id))continue;test.skip(id+' '+name,{annotation:{type:'BLOCKED',description:alpha14Live?'Alpha 1.4 尚須獨立驗證完整功能或外部證據：'+name:reason}},()=>{});}
+ for(const [id,name,reason] of missing){if(alpha14Live&&['FP-A08','FP-M09','FP-M10','FP-M11','FP-M12','FP-M14'].includes(id))continue;test.skip(id+' '+name,{annotation:{type:'BLOCKED',description:alpha14Live?'Alpha 1.4 尚須獨立驗證完整功能或外部證據：'+name:reason}},()=>{});}
 }

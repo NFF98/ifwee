@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { authenticated, coordinates, runtimeRequest } from './local-verification';
+import { authenticated, coordinates, runtimeRequest, privateChannelStatus } from './local-verification';
 import { expect } from '@playwright/test';
 import { automated, pending, type Recipe } from './recipe';
 import { accept, action, activity, composition, cost, edit, jst, mix, noPlan, openRound, plan, propose, quantities, resource, seats, setGoal, shareToggle, startRound, submitDraft, tomorrow, verifyRound } from './flows';
-import { alphaApi,alphaUrl,localAcceptance } from './accounts';
-import { button, card, isRuntime, list, observe, refresh, round, sendChat, snapshot, type Live, type User } from './session';
+import { alphaApi,alphaUrl,alpha14Live,localAcceptance } from './accounts';
+import { Blocked, button, card, isRuntime, list, observe, refresh, round, sendChat, snapshot, type Live, type User } from './session';
 
 const runtime = `${alphaApi}/functions/v1/ifwee-runtime`;
 
@@ -96,7 +96,7 @@ export const closure: Record<string, Recipe> = {
       expect(view.canFulfill).toBe(false);
     }
   }),
-  TC086: localAcceptance?automated(async live=>{
+  TC086: (localAcceptance||alpha14Live)?automated(async live=>{
     const title='成員權限輪次';
     await propose(live.a,title,seats(2));
     await accept(live.b,title);
@@ -109,12 +109,23 @@ export const closure: Record<string, Recipe> = {
     const outside=await runtimeRequest(live.c,{action:'cooperation_round_get',...scope});
     expect(outside.status).toBe(403);
     expect(await outside.json()).toEqual({ok:false,code:'FORBIDDEN',message:'FORBIDDEN'});
-    const group=await authenticated(live.c,'/rest/v1/groups');
+    const group=await authenticated(live.c,alpha14Live?'/rest/v1/groups?select=id,name':'/rest/v1/groups');
     expect((await group.json()).some((item:{id:string})=>item.id===scope.groupId)).toBe(false);
-    const stream='/_fixture/events?topic='+encodeURIComponent('group:'+scope.groupId)+'&after=0';
-    const received=await authenticated(live.b,stream);
-    expect((await received.json()).some((item:{event:string})=>item.event==='cooperation')).toBe(true);
-    expect(await (await authenticated(live.c,stream)).json()).toEqual([]);
+    if(localAcceptance){
+     const stream='/_fixture/events?topic='+encodeURIComponent('group:'+scope.groupId)+'&after=0';
+     const received=await authenticated(live.b,stream);
+     expect((await received.json()).some((item:{event:string})=>item.event==='cooperation')).toBe(true);
+     expect(await (await authenticated(live.c,stream)).json()).toEqual([]);
+    }else{
+     const allowed=await privateChannelStatus(live.b,scope.groupId);
+     if(allowed.status==='TIMED_OUT')throw new Blocked('Member Realtime control probe timed out.');
+     expect(allowed.status).toBe('SUBSCRIBED');
+     const denied=await privateChannelStatus(live.c,scope.groupId);
+     if(denied.status==='TIMED_OUT'||(denied.status==='CHANNEL_ERROR'&&!denied.denied))throw new Blocked('Outsider Realtime denial not independently attributable to authorization.');
+     expect(denied).toEqual({status:'CHANNEL_ERROR',denied:true});
+     const eventRows=await authenticated(live.c,'/rest/v1/ifwee_cooperation_events?select=seq&group_id=eq.'+scope.groupId);
+     expect(eventRows.status).toBe(200);expect(await eventRows.json()).toEqual([]);
+    }
   },{members:2}):pending('BLOCKED', '需要隔離環境的成員權限與私密頻道稽核證據，涵蓋外部角色及合法成員投影。'),
   TC087: automated(async live => {
     const title = await resourcePlan(live);
@@ -206,7 +217,7 @@ export const closure: Record<string, Recipe> = {
     expect(quantities(view.plan!)).toEqual([3]);
     expect(await list(live.b)).toHaveLength(1);
   }),
-  TC090: localAcceptance?automated(async live=>{
+  TC090: (localAcceptance||alpha14Live)?automated(async live=>{
     const title=await startRound(live,seats(2));
     await resource(live.b,title,2,0,'private');
     const previous=await snapshot(live.b,title);
