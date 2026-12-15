@@ -31,3 +31,6 @@ Current deployed Alpha 1.4 front end source bbd2631; Edge V7 JWT=true. Round 3 8
 
 ## Open before B completion
 Line-by-line current requirement→actual code→actual API and DB catalog/permissions→independent case/witness for each normative contract; record obsolete proposals separately, confirm historical design conflicts instead of silently changing approved requirements. Review four diagrams' detailed alternate flows against current code. Reconcile the final A patch after it is independently reviewed. Do not merge these AS-IS drafts into approved SSOT or label B complete until gaps are explicitly resolved/accepted. No new execution or deployment permission.
+
+## 2026-12-15 release reconciliation update
+New Alpha source `82db11f2829b41a5695c77fdfc541b0e2ca0d687` and Edge V8; original 42 checkpoints and four diagrams remain historical. Added [actual API/DB catalog](05-api-db-current.md), [machine-readable live catalog](06-live-catalog.json), [current four-flow overlay](07-current-flows.md). Catalog covers 28 public RPCs, 44 tables, 45 Edge admission actions. All 44 tables RLS, zero anonymous RPC execute, 15 service-only runtime RPCs. Formal live result for this source not yet received at audit time. Full action payloads/return contract, nested auth, complete index/check constraints, Q and product UI evidence remain open. No SSOT policy change or main merge.

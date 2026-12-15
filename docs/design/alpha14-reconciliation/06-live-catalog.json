@@ -1,0 +1,3272 @@
+{
+  "source": "82db11f2829b41a5695c77fdfc541b0e2ca0d687",
+  "observedDate": "2026-12-15",
+  "rpcs": [
+    {
+      "anon": false,
+      "name": "ifwee_chat_preference",
+      "definer": false,
+      "service": true,
+      "arguments": "p_group uuid, p_read bigint, p_muted boolean",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_cooperation",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_action text, p_args jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_cooperation_analysis",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_action text, p_args jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_cooperation_round",
+      "definer": true,
+      "service": true,
+      "arguments": "p_actor uuid, p_action text, p_args jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_cooperation_snapshot",
+      "definer": true,
+      "service": true,
+      "arguments": "p_actor uuid, p_group uuid",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_create_group",
+      "definer": false,
+      "service": true,
+      "arguments": "p_name text",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_create_invite",
+      "definer": false,
+      "service": true,
+      "arguments": "p_group_id uuid, p_expires_hours integer",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_factory_discovery",
+      "definer": true,
+      "service": true,
+      "arguments": "p_actor uuid, p_action text, p_version uuid, p_payload jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_factory_function",
+      "definer": true,
+      "service": true,
+      "arguments": "p_actor uuid, p_kind text, p_action text, p_candidate uuid, p_payload jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_friendship",
+      "definer": false,
+      "service": true,
+      "arguments": "p_target uuid, p_action text",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_graph_batch",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_action text, p_args jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_graph_factory",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_action text, p_args jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_group_governance",
+      "definer": false,
+      "service": true,
+      "arguments": "p_group uuid, p_action text, p_target uuid",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_leave_group",
+      "definer": false,
+      "service": true,
+      "arguments": "p_group_id uuid",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_list_messages",
+      "definer": false,
+      "service": true,
+      "arguments": "p_group_id uuid, p_after_seq bigint, p_limit integer",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_preview_invite",
+      "definer": false,
+      "service": true,
+      "arguments": "p_token text",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_profile",
+      "definer": false,
+      "service": true,
+      "arguments": "p_display_name text",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_redeem_invite",
+      "definer": false,
+      "service": true,
+      "arguments": "p_token text",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_revoke_invite",
+      "definer": false,
+      "service": true,
+      "arguments": "p_invite_id uuid",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_round_preview",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_group uuid, p_round uuid, p_revision integer, p_attempts integer, p_knowledge uuid, p_key text, p_valid_until bigint, p_generation bigint, p_result jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_runtime_catalog",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_group uuid",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_runtime_commit",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_id uuid, p_operation uuid, p_hash text, p_expected bigint, p_members jsonb, p_state jsonb, p_result jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_runtime_create",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_group uuid, p_version uuid, p_id uuid, p_deadline_ms bigint",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_runtime_create_derived",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_group uuid, p_version uuid, p_id uuid, p_deadline_ms bigint, p_spec jsonb",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_runtime_load",
+      "definer": false,
+      "service": true,
+      "arguments": "p_actor uuid, p_id uuid, p_operation uuid",
+      "authenticated": false
+    },
+    {
+      "anon": false,
+      "name": "ifwee_search_messages",
+      "definer": false,
+      "service": true,
+      "arguments": "p_group uuid, p_query text, p_before bigint",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_send_message",
+      "definer": false,
+      "service": true,
+      "arguments": "p_group_id uuid, p_client_message_id uuid, p_body text",
+      "authenticated": true
+    },
+    {
+      "anon": false,
+      "name": "ifwee_typed_runtime",
+      "definer": true,
+      "service": true,
+      "arguments": "p_actor uuid, p_action text, p_args jsonb",
+      "authenticated": false
+    }
+  ],
+  "tables": [
+    {
+      "rls": true,
+      "keys": [
+        [
+          "chat_preferences_group_id_user_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id, user_id) REFERENCES group_members(group_id, user_id) ON DELETE CASCADE"
+        ],
+        [
+          "chat_preferences_pkey",
+          "p",
+          "PRIMARY KEY (group_id, user_id)"
+        ]
+      ],
+      "table": "chat_preferences",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "user_id",
+          "uuid",
+          true
+        ],
+        [
+          "last_read_seq",
+          "bigint",
+          true
+        ],
+        [
+          "muted",
+          "boolean",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "chat_sequences_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "chat_sequences_pkey",
+          "p",
+          "PRIMARY KEY (group_id)"
+        ]
+      ],
+      "table": "chat_sequences",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "next_seq",
+          "bigint",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_analysis_jobs_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+        ],
+        [
+          "cooperation_analysis_jobs_group_id_actor_id_draft_id_draft__key",
+          "u",
+          "UNIQUE (group_id, actor_id, draft_id, draft_version)"
+        ],
+        [
+          "cooperation_analysis_jobs_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "cooperation_analysis_jobs_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ]
+      ],
+      "table": "cooperation_analysis_jobs",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "actor_id",
+          "uuid",
+          true
+        ],
+        [
+          "draft_id",
+          "uuid",
+          true
+        ],
+        [
+          "draft_version",
+          "integer",
+          true
+        ],
+        [
+          "provider",
+          "text",
+          true
+        ],
+        [
+          "selection",
+          "jsonb",
+          true
+        ],
+        [
+          "selection_hash",
+          "text",
+          true
+        ],
+        [
+          "request_hash",
+          "bytea",
+          true
+        ],
+        [
+          "expires_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "revoked_at",
+          "timestamp with time zone",
+          false
+        ],
+        [
+          "status",
+          "text",
+          true
+        ],
+        [
+          "result",
+          "jsonb",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_discovery_approvals_pkey",
+          "p",
+          "PRIMARY KEY (version_id)"
+        ],
+        [
+          "cooperation_discovery_approvals_version_id_fkey",
+          "f",
+          "FOREIGN KEY (version_id) REFERENCES ifwee_private.cooperation_discovery_versions(id)"
+        ]
+      ],
+      "table": "cooperation_discovery_approvals",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "version_id",
+          "uuid",
+          true
+        ],
+        [
+          "reviewer",
+          "text",
+          true
+        ],
+        [
+          "verification_hash",
+          "text",
+          true
+        ],
+        [
+          "approved_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "revoked_at",
+          "timestamp with time zone",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_discovery_channels_pkey",
+          "p",
+          "PRIMARY KEY (goal_kind)"
+        ],
+        [
+          "cooperation_discovery_channels_version_id_fkey",
+          "f",
+          "FOREIGN KEY (version_id) REFERENCES ifwee_private.cooperation_discovery_approvals(version_id)"
+        ]
+      ],
+      "table": "cooperation_discovery_channels",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "goal_kind",
+          "text",
+          true
+        ],
+        [
+          "version_id",
+          "uuid",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_discovery_versions_goal_kind_version_key",
+          "u",
+          "UNIQUE (goal_kind, version)"
+        ],
+        [
+          "cooperation_discovery_versions_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ]
+      ],
+      "table": "cooperation_discovery_versions",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "goal_kind",
+          "text",
+          true
+        ],
+        [
+          "version",
+          "integer",
+          true
+        ],
+        [
+          "spec",
+          "jsonb",
+          true
+        ],
+        [
+          "source_hash",
+          "text",
+          true
+        ],
+        [
+          "content_hash",
+          "text",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_proposal_operations_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+        ],
+        [
+          "cooperation_proposal_operations_pkey",
+          "p",
+          "PRIMARY KEY (proposal_id, operation_id)"
+        ],
+        [
+          "cooperation_proposal_operations_proposal_id_fkey",
+          "f",
+          "FOREIGN KEY (proposal_id) REFERENCES ifwee_private.cooperation_proposals(id) ON DELETE CASCADE"
+        ],
+        [
+          "cooperation_proposal_operations_proposal_id_revision_key",
+          "u",
+          "UNIQUE (proposal_id, revision)"
+        ]
+      ],
+      "table": "cooperation_proposal_operations",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "proposal_id",
+          "uuid",
+          true
+        ],
+        [
+          "operation_id",
+          "uuid",
+          true
+        ],
+        [
+          "actor_id",
+          "uuid",
+          true
+        ],
+        [
+          "request_hash",
+          "bytea",
+          true
+        ],
+        [
+          "revision",
+          "integer",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_proposals_discovery_version_fkey",
+          "f",
+          "FOREIGN KEY (discovery_version) REFERENCES ifwee_private.cooperation_discovery_approvals(version_id)"
+        ],
+        [
+          "cooperation_proposals_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "cooperation_proposals_owner_id_fkey",
+          "f",
+          "FOREIGN KEY (owner_id) REFERENCES profiles(id)"
+        ],
+        [
+          "cooperation_proposals_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ],
+        [
+          "cooperation_proposals_proposer_id_fkey",
+          "f",
+          "FOREIGN KEY (proposer_id) REFERENCES profiles(id)"
+        ],
+        [
+          "cooperation_proposals_round_id_key",
+          "u",
+          "UNIQUE (round_id)"
+        ]
+      ],
+      "table": "cooperation_proposals",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "proposer_id",
+          "uuid",
+          true
+        ],
+        [
+          "owner_id",
+          "uuid",
+          true
+        ],
+        [
+          "title",
+          "text",
+          true
+        ],
+        [
+          "summary",
+          "text",
+          true
+        ],
+        [
+          "goal",
+          "jsonb",
+          true
+        ],
+        [
+          "policy",
+          "jsonb",
+          true
+        ],
+        [
+          "eligible",
+          "uuid[]",
+          true
+        ],
+        [
+          "required_voter",
+          "uuid",
+          false
+        ],
+        [
+          "threshold",
+          "integer",
+          true
+        ],
+        [
+          "policy_version",
+          "integer",
+          true
+        ],
+        [
+          "roster_revision",
+          "bigint",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "deadline_ms",
+          "bigint",
+          true
+        ],
+        [
+          "revision",
+          "integer",
+          true
+        ],
+        [
+          "status",
+          "text",
+          true
+        ],
+        [
+          "round_id",
+          "uuid",
+          false
+        ],
+        [
+          "request_hash",
+          "bytea",
+          true
+        ],
+        [
+          "plan",
+          "jsonb",
+          false
+        ],
+        [
+          "confirmed",
+          "uuid[]",
+          true
+        ],
+        [
+          "fulfilled",
+          "uuid[]",
+          true
+        ],
+        [
+          "discovery_version",
+          "uuid",
+          false
+        ],
+        [
+          "disputed_by",
+          "uuid[]",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_reward_intents_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+        ],
+        [
+          "cooperation_reward_intents_pkey",
+          "p",
+          "PRIMARY KEY (round_id, actor_id, success_revision)"
+        ],
+        [
+          "cooperation_reward_intents_round_id_fkey",
+          "f",
+          "FOREIGN KEY (round_id) REFERENCES ifwee_private.cooperation_proposals(round_id) ON DELETE CASCADE"
+        ]
+      ],
+      "table": "cooperation_reward_intents",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "round_id",
+          "uuid",
+          true
+        ],
+        [
+          "actor_id",
+          "uuid",
+          true
+        ],
+        [
+          "success_revision",
+          "integer",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_round_inputs_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+        ],
+        [
+          "cooperation_round_inputs_pkey",
+          "p",
+          "PRIMARY KEY (round_id, actor_id)"
+        ],
+        [
+          "cooperation_round_inputs_round_id_fkey",
+          "f",
+          "FOREIGN KEY (round_id) REFERENCES ifwee_private.cooperation_proposals(round_id) ON DELETE CASCADE"
+        ]
+      ],
+      "table": "cooperation_round_inputs",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "round_id",
+          "uuid",
+          true
+        ],
+        [
+          "actor_id",
+          "uuid",
+          true
+        ],
+        [
+          "private_input",
+          "jsonb",
+          true
+        ],
+        [
+          "shared_input",
+          "jsonb",
+          false
+        ],
+        [
+          "private_revision",
+          "integer",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_round_operations_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+        ],
+        [
+          "cooperation_round_operations_pkey",
+          "p",
+          "PRIMARY KEY (round_id, operation_id)"
+        ],
+        [
+          "cooperation_round_operations_round_id_fkey",
+          "f",
+          "FOREIGN KEY (round_id) REFERENCES ifwee_private.cooperation_proposals(round_id) ON DELETE CASCADE"
+        ]
+      ],
+      "table": "cooperation_round_operations",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "round_id",
+          "uuid",
+          true
+        ],
+        [
+          "operation_id",
+          "uuid",
+          true
+        ],
+        [
+          "actor_id",
+          "uuid",
+          true
+        ],
+        [
+          "request_hash",
+          "bytea",
+          true
+        ],
+        [
+          "revision",
+          "integer",
+          true
+        ],
+        [
+          "inquiry_answer",
+          "boolean",
+          true
+        ],
+        [
+          "inquiry_request_hash",
+          "bytea",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "cooperation_votes_pkey",
+          "p",
+          "PRIMARY KEY (proposal_id, voter_id)"
+        ],
+        [
+          "cooperation_votes_proposal_id_fkey",
+          "f",
+          "FOREIGN KEY (proposal_id) REFERENCES ifwee_private.cooperation_proposals(id) ON DELETE CASCADE"
+        ],
+        [
+          "cooperation_votes_voter_id_fkey",
+          "f",
+          "FOREIGN KEY (voter_id) REFERENCES profiles(id)"
+        ]
+      ],
+      "table": "cooperation_votes",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "proposal_id",
+          "uuid",
+          true
+        ],
+        [
+          "voter_id",
+          "uuid",
+          true
+        ],
+        [
+          "decision",
+          "text",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "discovery_factory_authorities_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        ],
+        [
+          "discovery_factory_authorities_pkey",
+          "p",
+          "PRIMARY KEY (actor_id, capability)"
+        ]
+      ],
+      "table": "discovery_factory_authorities",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "actor_id",
+          "uuid",
+          true
+        ],
+        [
+          "capability",
+          "text",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "discovery_factory_group_grants_pkey",
+          "p",
+          "PRIMARY KEY (group_id, version_id)"
+        ],
+        [
+          "discovery_factory_group_grants_version_id_fkey",
+          "f",
+          "FOREIGN KEY (version_id) REFERENCES ifwee_private.cooperation_discovery_approvals(version_id)"
+        ]
+      ],
+      "table": "discovery_factory_group_grants",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "version_id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "owner_id",
+          "uuid",
+          true
+        ],
+        [
+          "roster_revision",
+          "bigint",
+          true
+        ],
+        [
+          "roster",
+          "uuid[]",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "discovery_factory_submissions_pkey",
+          "p",
+          "PRIMARY KEY (version_id)"
+        ],
+        [
+          "discovery_factory_submissions_version_id_fkey",
+          "f",
+          "FOREIGN KEY (version_id) REFERENCES ifwee_private.cooperation_discovery_versions(id)"
+        ]
+      ],
+      "table": "discovery_factory_submissions",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "version_id",
+          "uuid",
+          true
+        ],
+        [
+          "raw_source",
+          "text",
+          true
+        ],
+        [
+          "staged_by",
+          "uuid",
+          true
+        ],
+        [
+          "staged_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "manifest",
+          "text",
+          false
+        ],
+        [
+          "verifier_id",
+          "uuid",
+          false
+        ],
+        [
+          "verified_at",
+          "timestamp with time zone",
+          false
+        ],
+        [
+          "evidence_hash",
+          "text",
+          false
+        ],
+        [
+          "scope_hash",
+          "text",
+          false
+        ],
+        [
+          "revoked_by",
+          "uuid",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "factory_qa_scopes_pkey",
+          "p",
+          "PRIMARY KEY (group_id, roster_revision)"
+        ]
+      ],
+      "table": "factory_qa_scopes",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "owner_id",
+          "uuid",
+          true
+        ],
+        [
+          "roster_revision",
+          "bigint",
+          true
+        ],
+        [
+          "member_ids",
+          "uuid[]",
+          true
+        ],
+        [
+          "verified_by",
+          "uuid",
+          true
+        ],
+        [
+          "verified_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "friendships_direct_group_fkey",
+          "f",
+          "FOREIGN KEY (direct_group) REFERENCES groups(id)"
+        ],
+        [
+          "friendships_direct_group_key",
+          "u",
+          "UNIQUE (direct_group)"
+        ],
+        [
+          "friendships_first_user_fkey",
+          "f",
+          "FOREIGN KEY (first_user) REFERENCES profiles(id)"
+        ],
+        [
+          "friendships_pkey",
+          "p",
+          "PRIMARY KEY (first_user, second_user)"
+        ],
+        [
+          "friendships_requester_fkey",
+          "f",
+          "FOREIGN KEY (requester) REFERENCES profiles(id)"
+        ],
+        [
+          "friendships_second_user_fkey",
+          "f",
+          "FOREIGN KEY (second_user) REFERENCES profiles(id)"
+        ]
+      ],
+      "table": "friendships",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "first_user",
+          "uuid",
+          true
+        ],
+        [
+          "second_user",
+          "uuid",
+          true
+        ],
+        [
+          "requester",
+          "uuid",
+          true
+        ],
+        [
+          "status",
+          "text",
+          true
+        ],
+        [
+          "updated_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "direct_group",
+          "uuid",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "function_factory_reviews_pkey",
+          "p",
+          "PRIMARY KEY (kind, candidate_id)"
+        ]
+      ],
+      "table": "function_factory_reviews",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "kind",
+          "text",
+          true
+        ],
+        [
+          "candidate_id",
+          "uuid",
+          true
+        ],
+        [
+          "raw_source",
+          "text",
+          true
+        ],
+        [
+          "source_hash",
+          "text",
+          false
+        ],
+        [
+          "content_hash",
+          "text",
+          true
+        ],
+        [
+          "content",
+          "jsonb",
+          true
+        ],
+        [
+          "staged_by",
+          "uuid",
+          true
+        ],
+        [
+          "staged_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "verifier_id",
+          "uuid",
+          false
+        ],
+        [
+          "verified_at",
+          "timestamp with time zone",
+          false
+        ],
+        [
+          "manifest",
+          "text",
+          false
+        ],
+        [
+          "evidence_hash",
+          "text",
+          false
+        ],
+        [
+          "approved_by",
+          "uuid",
+          false
+        ],
+        [
+          "approved_at",
+          "timestamp with time zone",
+          false
+        ],
+        [
+          "scope",
+          "jsonb",
+          false
+        ],
+        [
+          "review_options",
+          "jsonb",
+          false
+        ],
+        [
+          "revoked_at",
+          "timestamp with time zone",
+          false
+        ],
+        [
+          "revoked_by",
+          "uuid",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "graph_batch_jobs_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "graph_batch_jobs_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ],
+        [
+          "graph_batch_jobs_requester_id_fkey",
+          "f",
+          "FOREIGN KEY (requester_id) REFERENCES profiles(id)"
+        ],
+        [
+          "graph_batch_jobs_result_hash_fkey",
+          "f",
+          "FOREIGN KEY (result_hash) REFERENCES ifwee_private.graph_versions(hash)"
+        ]
+      ],
+      "table": "graph_batch_jobs",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "requester_id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "description",
+          "text",
+          true
+        ],
+        [
+          "request_hash",
+          "text",
+          true
+        ],
+        [
+          "status",
+          "text",
+          true
+        ],
+        [
+          "candidate",
+          "jsonb",
+          false
+        ],
+        [
+          "report",
+          "jsonb",
+          false
+        ],
+        [
+          "result_hash",
+          "text",
+          false
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "updated_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "graph_grants_granted_by_fkey",
+          "f",
+          "FOREIGN KEY (granted_by) REFERENCES profiles(id)"
+        ],
+        [
+          "graph_grants_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "graph_grants_hash_fkey",
+          "f",
+          "FOREIGN KEY (hash) REFERENCES ifwee_private.graph_versions(hash)"
+        ],
+        [
+          "graph_grants_pkey",
+          "p",
+          "PRIMARY KEY (hash, group_id)"
+        ]
+      ],
+      "table": "graph_grants",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "hash",
+          "text",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "granted_by",
+          "uuid",
+          true
+        ],
+        [
+          "revoked_at",
+          "timestamp with time zone",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "graph_instances_created_by_fkey",
+          "f",
+          "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+        ],
+        [
+          "graph_instances_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "graph_instances_hash_fkey",
+          "f",
+          "FOREIGN KEY (hash) REFERENCES ifwee_private.graph_versions(hash)"
+        ],
+        [
+          "graph_instances_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ]
+      ],
+      "table": "graph_instances",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "hash",
+          "text",
+          true
+        ],
+        [
+          "created_by",
+          "uuid",
+          true
+        ],
+        [
+          "revision",
+          "integer",
+          true
+        ],
+        [
+          "state",
+          "jsonb",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "graph_memories_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "graph_memories_group_id_hash_slot_id_scope_owner_id_key",
+          "u",
+          "UNIQUE (group_id, hash, slot_id, scope, owner_id)"
+        ],
+        [
+          "graph_memories_hash_fkey",
+          "f",
+          "FOREIGN KEY (hash) REFERENCES ifwee_private.graph_versions(hash)"
+        ],
+        [
+          "graph_memories_owner_id_fkey",
+          "f",
+          "FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        ],
+        [
+          "graph_memories_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ]
+      ],
+      "table": "graph_memories",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "hash",
+          "text",
+          true
+        ],
+        [
+          "slot_id",
+          "text",
+          true
+        ],
+        [
+          "scope",
+          "text",
+          true
+        ],
+        [
+          "owner_id",
+          "uuid",
+          true
+        ],
+        [
+          "value",
+          "bigint",
+          true
+        ],
+        [
+          "expires_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "revoked_at",
+          "timestamp with time zone",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "graph_sessions_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        ],
+        [
+          "graph_sessions_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "graph_sessions_instance_id_fkey",
+          "f",
+          "FOREIGN KEY (instance_id) REFERENCES ifwee_private.graph_instances(id) ON DELETE CASCADE"
+        ],
+        [
+          "graph_sessions_instance_id_key",
+          "u",
+          "UNIQUE (instance_id)"
+        ],
+        [
+          "graph_sessions_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ]
+      ],
+      "table": "graph_sessions",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "actor_id",
+          "uuid",
+          true
+        ],
+        [
+          "revision",
+          "integer",
+          true
+        ],
+        [
+          "hash",
+          "text",
+          true
+        ],
+        [
+          "state",
+          "jsonb",
+          true
+        ],
+        [
+          "instance_id",
+          "uuid",
+          false
+        ],
+        [
+          "preview_hash",
+          "text",
+          false
+        ],
+        [
+          "expires_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "graph_versions_pkey",
+          "p",
+          "PRIMARY KEY (hash)"
+        ],
+        [
+          "graph_versions_reviewed_by_fkey",
+          "f",
+          "FOREIGN KEY (reviewed_by) REFERENCES profiles(id)"
+        ],
+        [
+          "graph_versions_template_key_version_key",
+          "u",
+          "UNIQUE (template_key, version)"
+        ]
+      ],
+      "table": "graph_versions",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "hash",
+          "text",
+          true
+        ],
+        [
+          "template_key",
+          "text",
+          true
+        ],
+        [
+          "version",
+          "integer",
+          true
+        ],
+        [
+          "candidate",
+          "jsonb",
+          true
+        ],
+        [
+          "source_hash",
+          "text",
+          true
+        ],
+        [
+          "reviewed_by",
+          "uuid",
+          true
+        ],
+        [
+          "reviewed_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "status",
+          "text",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "group_tier_limits_pkey",
+          "p",
+          "PRIMARY KEY (tier)"
+        ]
+      ],
+      "table": "group_tier_limits",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "tier",
+          "text",
+          true
+        ],
+        [
+          "member_limit",
+          "integer",
+          true
+        ],
+        [
+          "enrollment_enabled",
+          "boolean",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "owner_transfers_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "owner_transfers_pkey",
+          "p",
+          "PRIMARY KEY (group_id)"
+        ],
+        [
+          "owner_transfers_recipient_fkey",
+          "f",
+          "FOREIGN KEY (recipient) REFERENCES profiles(id)"
+        ],
+        [
+          "owner_transfers_sender_fkey",
+          "f",
+          "FOREIGN KEY (sender) REFERENCES profiles(id)"
+        ]
+      ],
+      "table": "owner_transfers",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "sender",
+          "uuid",
+          true
+        ],
+        [
+          "recipient",
+          "uuid",
+          true
+        ],
+        [
+          "expires",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "round_previews_pkey",
+          "p",
+          "PRIMARY KEY (round_id)"
+        ],
+        [
+          "round_previews_round_id_fkey",
+          "f",
+          "FOREIGN KEY (round_id) REFERENCES ifwee_private.cooperation_proposals(round_id) ON DELETE CASCADE"
+        ]
+      ],
+      "table": "round_previews",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "round_id",
+          "uuid",
+          true
+        ],
+        [
+          "cache_key",
+          "text",
+          true
+        ],
+        [
+          "generation",
+          "bigint",
+          true
+        ],
+        [
+          "lease_until",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "result",
+          "jsonb",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "typed_grants_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "typed_grants_pkey",
+          "p",
+          "PRIMARY KEY (group_id, version_hash)"
+        ],
+        [
+          "typed_grants_version_hash_fkey",
+          "f",
+          "FOREIGN KEY (version_hash) REFERENCES ifwee_private.typed_versions(hash)"
+        ]
+      ],
+      "table": "typed_grants",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "version_hash",
+          "text",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "typed_instances_created_by_fkey",
+          "f",
+          "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+        ],
+        [
+          "typed_instances_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "typed_instances_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ],
+        [
+          "typed_instances_version_hash_fkey",
+          "f",
+          "FOREIGN KEY (version_hash) REFERENCES ifwee_private.typed_versions(hash)"
+        ]
+      ],
+      "table": "typed_instances",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "version_hash",
+          "text",
+          true
+        ],
+        [
+          "created_by",
+          "uuid",
+          true
+        ],
+        [
+          "roster_revision",
+          "bigint",
+          true
+        ],
+        [
+          "deadline_ms",
+          "bigint",
+          true
+        ],
+        [
+          "revision",
+          "bigint",
+          true
+        ],
+        [
+          "state",
+          "jsonb",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "typed_operations_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+        ],
+        [
+          "typed_operations_instance_id_fkey",
+          "f",
+          "FOREIGN KEY (instance_id) REFERENCES ifwee_private.typed_instances(id) ON DELETE CASCADE"
+        ],
+        [
+          "typed_operations_instance_id_revision_key",
+          "u",
+          "UNIQUE (instance_id, revision)"
+        ],
+        [
+          "typed_operations_pkey",
+          "p",
+          "PRIMARY KEY (instance_id, operation_id)"
+        ]
+      ],
+      "table": "typed_operations",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "instance_id",
+          "uuid",
+          true
+        ],
+        [
+          "operation_id",
+          "uuid",
+          true
+        ],
+        [
+          "actor_id",
+          "uuid",
+          true
+        ],
+        [
+          "command_hash",
+          "text",
+          true
+        ],
+        [
+          "revision",
+          "bigint",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "typed_versions_pkey",
+          "p",
+          "PRIMARY KEY (hash)"
+        ],
+        [
+          "typed_versions_reviewed_by_fkey",
+          "f",
+          "FOREIGN KEY (reviewed_by) REFERENCES profiles(id)"
+        ]
+      ],
+      "table": "typed_versions",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "hash",
+          "text",
+          true
+        ],
+        [
+          "spec",
+          "jsonb",
+          true
+        ],
+        [
+          "labels",
+          "jsonb",
+          true
+        ],
+        [
+          "reviewed_outputs",
+          "text[]",
+          true
+        ],
+        [
+          "reviewed_by",
+          "uuid",
+          true
+        ],
+        [
+          "privacy_review_sha",
+          "text",
+          true
+        ],
+        [
+          "reviewed_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "status",
+          "text",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "user_blocks_blocked_fkey",
+          "f",
+          "FOREIGN KEY (blocked) REFERENCES profiles(id)"
+        ],
+        [
+          "user_blocks_blocker_fkey",
+          "f",
+          "FOREIGN KEY (blocker) REFERENCES profiles(id)"
+        ],
+        [
+          "user_blocks_pkey",
+          "p",
+          "PRIMARY KEY (blocker, blocked)"
+        ]
+      ],
+      "table": "user_blocks",
+      "schema": "ifwee_private",
+      "columns": [
+        [
+          "blocker",
+          "uuid",
+          true
+        ],
+        [
+          "blocked",
+          "uuid",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "action_instances_created_by_fkey",
+          "f",
+          "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+        ],
+        [
+          "action_instances_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "action_instances_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ],
+        [
+          "action_instances_version_id_fkey",
+          "f",
+          "FOREIGN KEY (version_id) REFERENCES function_versions(id)"
+        ]
+      ],
+      "table": "action_instances",
+      "schema": "public",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "version_id",
+          "uuid",
+          true
+        ],
+        [
+          "created_by",
+          "uuid",
+          true
+        ],
+        [
+          "runtime_version",
+          "text",
+          true
+        ],
+        [
+          "revision",
+          "bigint",
+          true
+        ],
+        [
+          "proposal_revision",
+          "bigint",
+          true
+        ],
+        [
+          "status",
+          "text",
+          true
+        ],
+        [
+          "params",
+          "jsonb",
+          true
+        ],
+        [
+          "state",
+          "jsonb",
+          true
+        ],
+        [
+          "deadline",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": true
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "action_results_instance_id_fkey",
+          "f",
+          "FOREIGN KEY (instance_id) REFERENCES action_instances(id) ON DELETE CASCADE"
+        ],
+        [
+          "action_results_pkey",
+          "p",
+          "PRIMARY KEY (instance_id)"
+        ]
+      ],
+      "table": "action_results",
+      "schema": "public",
+      "columns": [
+        [
+          "instance_id",
+          "uuid",
+          true
+        ],
+        [
+          "revision",
+          "bigint",
+          true
+        ],
+        [
+          "safe_projection",
+          "jsonb",
+          true
+        ],
+        [
+          "updated_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": true
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "events_actor_id_fkey",
+          "f",
+          "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+        ],
+        [
+          "events_instance_id_fkey",
+          "f",
+          "FOREIGN KEY (instance_id) REFERENCES action_instances(id) ON DELETE CASCADE"
+        ],
+        [
+          "events_instance_id_revision_key",
+          "u",
+          "UNIQUE (instance_id, revision)"
+        ],
+        [
+          "events_pkey",
+          "p",
+          "PRIMARY KEY (instance_id, operation_id)"
+        ]
+      ],
+      "table": "events",
+      "schema": "public",
+      "columns": [
+        [
+          "instance_id",
+          "uuid",
+          true
+        ],
+        [
+          "operation_id",
+          "uuid",
+          true
+        ],
+        [
+          "actor_id",
+          "uuid",
+          true
+        ],
+        [
+          "command_hash",
+          "text",
+          true
+        ],
+        [
+          "revision",
+          "bigint",
+          true
+        ],
+        [
+          "outcome",
+          "jsonb",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": true
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "function_versions_author_id_fkey",
+          "f",
+          "FOREIGN KEY (author_id) REFERENCES profiles(id)"
+        ],
+        [
+          "function_versions_parent_id_fkey",
+          "f",
+          "FOREIGN KEY (parent_id) REFERENCES function_versions(id)"
+        ],
+        [
+          "function_versions_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ],
+        [
+          "function_versions_reviewed_by_fkey",
+          "f",
+          "FOREIGN KEY (reviewed_by) REFERENCES profiles(id)"
+        ],
+        [
+          "function_versions_template_key_version_key",
+          "u",
+          "UNIQUE (template_key, version)"
+        ]
+      ],
+      "table": "function_versions",
+      "schema": "public",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "template_key",
+          "text",
+          true
+        ],
+        [
+          "version",
+          "integer",
+          true
+        ],
+        [
+          "author_id",
+          "uuid",
+          false
+        ],
+        [
+          "parent_id",
+          "uuid",
+          false
+        ],
+        [
+          "spec",
+          "jsonb",
+          true
+        ],
+        [
+          "spec_hash",
+          "text",
+          true
+        ],
+        [
+          "status",
+          "text",
+          true
+        ],
+        [
+          "visibility",
+          "text",
+          true
+        ],
+        [
+          "reviewed_by",
+          "uuid",
+          false
+        ],
+        [
+          "reviewed_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "generation_requests_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ],
+        [
+          "generation_requests_requester_id_fkey",
+          "f",
+          "FOREIGN KEY (requester_id) REFERENCES profiles(id)"
+        ],
+        [
+          "generation_requests_result_version_id_fkey",
+          "f",
+          "FOREIGN KEY (result_version_id) REFERENCES function_versions(id)"
+        ],
+        [
+          "generation_requests_result_version_id_key",
+          "u",
+          "UNIQUE (result_version_id)"
+        ]
+      ],
+      "table": "generation_requests",
+      "schema": "public",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "requester_id",
+          "uuid",
+          true
+        ],
+        [
+          "request_hash",
+          "text",
+          true
+        ],
+        [
+          "source_hash",
+          "text",
+          true
+        ],
+        [
+          "validation_report",
+          "jsonb",
+          true
+        ],
+        [
+          "generator",
+          "text",
+          true
+        ],
+        [
+          "status",
+          "text",
+          true
+        ],
+        [
+          "cost_usd_micros",
+          "bigint",
+          true
+        ],
+        [
+          "result_version_id",
+          "uuid",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "group_members_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "group_members_pkey",
+          "p",
+          "PRIMARY KEY (group_id, user_id)"
+        ],
+        [
+          "group_members_user_id_fkey",
+          "f",
+          "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        ]
+      ],
+      "table": "group_members",
+      "schema": "public",
+      "columns": [
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "user_id",
+          "uuid",
+          true
+        ],
+        [
+          "role",
+          "text",
+          true
+        ],
+        [
+          "status",
+          "text",
+          true
+        ],
+        [
+          "joined_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": true,
+      "authWrite": false,
+      "serviceRead": true
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "groups_owner_id_fkey",
+          "f",
+          "FOREIGN KEY (owner_id) REFERENCES profiles(id)"
+        ],
+        [
+          "groups_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ],
+        [
+          "groups_tier_fkey",
+          "f",
+          "FOREIGN KEY (tier) REFERENCES ifwee_private.group_tier_limits(tier)"
+        ]
+      ],
+      "table": "groups",
+      "schema": "public",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "owner_id",
+          "uuid",
+          true
+        ],
+        [
+          "name",
+          "text",
+          true
+        ],
+        [
+          "next_message_seq",
+          "bigint",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "typed_roster_revision",
+          "bigint",
+          true
+        ],
+        [
+          "tier",
+          "text",
+          true
+        ],
+        [
+          "conversation_kind",
+          "text",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": true,
+      "authWrite": false,
+      "serviceRead": true
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "ifwee_cooperation_events_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "ifwee_cooperation_events_pkey",
+          "p",
+          "PRIMARY KEY (group_id, seq)"
+        ]
+      ],
+      "table": "ifwee_cooperation_events",
+      "schema": "public",
+      "columns": [
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "seq",
+          "bigint",
+          true
+        ],
+        [
+          "event_id",
+          "uuid",
+          true
+        ],
+        [
+          "event_version",
+          "integer",
+          true
+        ],
+        [
+          "proposal_id",
+          "uuid",
+          true
+        ],
+        [
+          "revision",
+          "integer",
+          true
+        ],
+        [
+          "impact",
+          "text",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": true,
+      "authWrite": false,
+      "serviceRead": true
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "invites_created_by_fkey",
+          "f",
+          "FOREIGN KEY (created_by) REFERENCES profiles(id)"
+        ],
+        [
+          "invites_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "invites_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ],
+        [
+          "invites_token_hash_key",
+          "u",
+          "UNIQUE (token_hash)"
+        ]
+      ],
+      "table": "invites",
+      "schema": "public",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "token_hash",
+          "text",
+          true
+        ],
+        [
+          "expires_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "revoked_at",
+          "timestamp with time zone",
+          false
+        ],
+        [
+          "created_by",
+          "uuid",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": true
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "messages_author_id_fkey",
+          "f",
+          "FOREIGN KEY (author_id) REFERENCES profiles(id)"
+        ],
+        [
+          "messages_group_id_author_id_client_message_id_key",
+          "u",
+          "UNIQUE (group_id, author_id, client_message_id)"
+        ],
+        [
+          "messages_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "messages_group_id_seq_key",
+          "u",
+          "UNIQUE (group_id, seq)"
+        ],
+        [
+          "messages_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ]
+      ],
+      "table": "messages",
+      "schema": "public",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "author_id",
+          "uuid",
+          true
+        ],
+        [
+          "client_message_id",
+          "uuid",
+          true
+        ],
+        [
+          "seq",
+          "bigint",
+          true
+        ],
+        [
+          "body",
+          "text",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": true,
+      "authWrite": false,
+      "serviceRead": true
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "profiles_id_fkey",
+          "f",
+          "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        ],
+        [
+          "profiles_pkey",
+          "p",
+          "PRIMARY KEY (id)"
+        ]
+      ],
+      "table": "profiles",
+      "schema": "public",
+      "columns": [
+        [
+          "id",
+          "uuid",
+          true
+        ],
+        [
+          "display_name",
+          "text",
+          true
+        ],
+        [
+          "created_at",
+          "timestamp with time zone",
+          true
+        ]
+      ],
+      "anonRead": false,
+      "authRead": true,
+      "authWrite": false,
+      "serviceRead": true
+    },
+    {
+      "rls": true,
+      "keys": [
+        [
+          "template_group_grants_granted_by_fkey",
+          "f",
+          "FOREIGN KEY (granted_by) REFERENCES profiles(id)"
+        ],
+        [
+          "template_group_grants_group_id_fkey",
+          "f",
+          "FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE"
+        ],
+        [
+          "template_group_grants_pkey",
+          "p",
+          "PRIMARY KEY (version_id, group_id)"
+        ],
+        [
+          "template_group_grants_version_id_fkey",
+          "f",
+          "FOREIGN KEY (version_id) REFERENCES function_versions(id)"
+        ]
+      ],
+      "table": "template_group_grants",
+      "schema": "public",
+      "columns": [
+        [
+          "version_id",
+          "uuid",
+          true
+        ],
+        [
+          "group_id",
+          "uuid",
+          true
+        ],
+        [
+          "granted_by",
+          "uuid",
+          true
+        ],
+        [
+          "granted_at",
+          "timestamp with time zone",
+          true
+        ],
+        [
+          "revoked_at",
+          "timestamp with time zone",
+          false
+        ]
+      ],
+      "anonRead": false,
+      "authRead": false,
+      "authWrite": false,
+      "serviceRead": false
+    }
+  ],
+  "policies": [
+    [
+      "group_members",
+      "member_self",
+      "SELECT",
+      [
+        "authenticated"
+      ],
+      "((user_id = ( SELECT auth.uid() AS uid)) AND (status = 'active'::text))"
+    ],
+    [
+      "groups",
+      "groups_member",
+      "SELECT",
+      [
+        "authenticated"
+      ],
+      "ifwee_private.is_member(id)"
+    ],
+    [
+      "ifwee_cooperation_events",
+      "cooperation_events_member",
+      "SELECT",
+      [
+        "authenticated"
+      ],
+      "ifwee_private.is_member(group_id)"
+    ],
+    [
+      "messages",
+      "messages_member",
+      "SELECT",
+      [
+        "authenticated"
+      ],
+      "ifwee_private.is_member(group_id)"
+    ],
+    [
+      "profiles",
+      "profile_self",
+      "SELECT",
+      [
+        "authenticated"
+      ],
+      "(id = ( SELECT auth.uid() AS uid))"
+    ]
+  ],
+  "realtime_tables": [
+    "ifwee_cooperation_events",
+    "messages"
+  ],
+  "actions": [
+    {
+      "action": "catalog",
+      "lane": "runtime",
+      "category": "read"
+    },
+    {
+      "action": "get",
+      "lane": "runtime",
+      "category": "read"
+    },
+    {
+      "action": "typed_catalog",
+      "lane": "runtime",
+      "category": "read"
+    },
+    {
+      "action": "typed_get",
+      "lane": "runtime",
+      "category": "read"
+    },
+    {
+      "action": "cooperation_list",
+      "lane": "runtime",
+      "category": "read"
+    },
+    {
+      "action": "cooperation_members",
+      "lane": "runtime",
+      "category": "foreground_read"
+    },
+    {
+      "action": "cooperation_check_goal",
+      "lane": "runtime",
+      "category": "foreground_read"
+    },
+    {
+      "action": "create",
+      "lane": "runtime",
+      "category": "write"
+    },
+    {
+      "action": "create_derived",
+      "lane": "runtime",
+      "category": "write"
+    },
+    {
+      "action": "command",
+      "lane": "runtime",
+      "category": "write"
+    },
+    {
+      "action": "typed_create",
+      "lane": "runtime",
+      "category": "write"
+    },
+    {
+      "action": "typed_command",
+      "lane": "runtime",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_propose",
+      "lane": "runtime",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_respond",
+      "lane": "runtime",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_cancel",
+      "lane": "runtime",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_round_get",
+      "lane": "solver",
+      "category": "read"
+    },
+    {
+      "action": "cooperation_round_input",
+      "lane": "solver",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_round_answer",
+      "lane": "solver",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_round_defer",
+      "lane": "solver",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_round_select",
+      "lane": "solver",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_round_confirm",
+      "lane": "solver",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_round_refuse",
+      "lane": "solver",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_round_fulfill",
+      "lane": "solver",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_round_dispute",
+      "lane": "solver",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_round_reward",
+      "lane": "solver",
+      "category": "write"
+    },
+    {
+      "action": "graph_catalog",
+      "lane": "factory",
+      "category": "read"
+    },
+    {
+      "action": "graph_get",
+      "lane": "factory",
+      "category": "read"
+    },
+    {
+      "action": "graph_batch_list",
+      "lane": "factory",
+      "category": "read"
+    },
+    {
+      "action": "graph_memory_list",
+      "lane": "factory",
+      "category": "read"
+    },
+    {
+      "action": "cooperation_analysis_status",
+      "lane": "factory",
+      "category": "read"
+    },
+    {
+      "action": "graph_session",
+      "lane": "factory",
+      "category": "foreground_read"
+    },
+    {
+      "action": "graph_start",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "graph_start_reviewed",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "graph_start_job",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "graph_answer",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "graph_revise_slot",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "graph_create",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "graph_command",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "graph_batch_submit",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "graph_memory_save",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "graph_memory_revoke",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_analysis_start",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "cooperation_analysis_revoke",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "factory_discovery",
+      "lane": "factory",
+      "category": "write"
+    },
+    {
+      "action": "factory_function",
+      "lane": "factory",
+      "category": "write"
+    }
+  ]
+}
