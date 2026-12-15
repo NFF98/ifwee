@@ -524,7 +524,7 @@ export const experience: Record<string, Recipe> = {
     expect(outcome.status).toBe('queued');
     await expect(live.a.page.getByText('需求已送達，等待人工處理，尚未發布。')).toBeVisible();
     await expect(live.a.page.getByText('等待人工 AI 批次', { exact: true })).toBeVisible();
-  }),
+  }, alpha14Live?{accountOffset:10}:{}),
   TC043: localAcceptance?automated(registryCases.unapproved):pending('BLOCKED', '需要經核准的隔離待審候選與 Registry 唯讀證據，才能核對拒絕及既有合作無變更。'),
   TC044: localAcceptance?automated(registryCases.ordinary):pending('BLOCKED', '需要隔離待審候選與已配置審批角色的測試界面。'),
   TC045: localAcceptance?automated(registryCases.hashes):pending('BLOCKED', '需要具有明示審批權的隔離角色、合法測試候選與 Registry 雜湊查核途徑。'),

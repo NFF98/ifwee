@@ -13,13 +13,13 @@ const modulesOnly=process.env.IFWEE_ALPHA14_MODULES_ONLY==='1';
 function pending(info:TestInfo,reason:string,kind='BLOCKED'){
  info.annotations.push({type:kind,description:reason});test.skip(true,reason);
 }
-async function group(browser:Browser,info:TestInfo,n:number,run:(live:Live)=>Promise<void>,members=n,offset=0){
+async function group(browser:Browser,info:TestInfo,n:number,run:(live:Live)=>Promise<void>,members=n,offset=0,recordOwner=true){
  let access;
  try{access=loadAccounts();}catch{pending(info,'Private test account file unavailable');return;}
  if(!access.rotated||access.accounts.length<n+offset){pending(info,'Not enough approved test identities');return;}
  const live=new Live(browser,info,access.accounts.slice(offset,offset+n));
  let failure:unknown;
- try{await live.start(n,{members});await run(live);}
+ try{await live.start(n,{members,recordOwner});await run(live);}
  catch(e){failure=e;}
  finally{try{await live.finish();}catch(e){failure??=e;}}
  if(failure instanceof Blocked){pending(info,live.sanitize(failure.message));return;}
@@ -358,10 +358,17 @@ if(!onlyCapacity){
    test.setTimeout(45*60_000);
    await group(browser,info,31,async live=>{
     const a=live.a.page;await button(a,'設定').click();const guests=live.users.slice(29);
-    await button(a,'建立 24 小時邀請連結').click();const invite=a.locator('#invite-link');await expect(invite).toBeVisible();
-    const link=new URL(await invite.inputValue());const token=link.hash.slice('#invite='.length);live.rememberSecret(token);
-    expect(/^[a-f0-9]{64}$/.test(token)).toBe(true);
+    // Invite URLs are credentials. Keep the owner in the real, unrecorded
+    // browser context; never disable the masking on recorded contexts.
+    expect(a.video()).toBeNull();
+    const roster=a.locator('section').filter({has:a.getByRole('heading',{name:'成員',exact:true})}).locator('ul.groups > li');
+    await expect(roster).toHaveCount(29);
+    const invite=a.locator('#invite-link');
     try{
+     await button(a,'建立 24 小時邀請連結').click();
+     await expect(invite).toBeVisible();
+     const link=new URL(await invite.inputValue());const token=link.hash.slice('#invite='.length);live.rememberSecret(token);
+     expect(/^[a-f0-9]{64}$/.test(token)).toBe(true);
      for(const guest of guests){await guest.page.evaluate(t=>{location.hash='invite='+t;},token);await expect(button(guest.page,'確認加入')).toBeVisible();}
      const outcomes=await Promise.all(guests.map(async guest=>{
       const [response]=await Promise.all([guest.page.waitForResponse(r=>r.url()===alphaApi+'/rest/v1/rpc/ifwee_redeem_invite'),button(guest.page,'確認加入').click()]);
@@ -373,8 +380,11 @@ if(!onlyCapacity){
      await expect(loser.page.getByText(/個人群組最多 30 位有效成員/)).toBeVisible();
      await button(a,'更新成員').click();await expect(a.locator('section').filter({has:a.getByRole('heading',{name:'成員',exact:true})}).locator('ul.groups > li')).toHaveCount(30);
      live.measure('race-safe active membership limit',{prior:29,attempted:2,accepted:1,rejected:1,finalMembers:30});
-    }finally{await button(a,'撤銷此邀請').click();await expect(invite).toBeHidden();}
-   },29);
+    }finally{
+     const revoke=button(a,'撤銷此邀請');
+     if(await revoke.isVisible()){await revoke.click();await expect(invite).toBeHidden();}
+    }
+   },29,0,false);
   });
   test('A14-002 真實並行訊息配送及讀取放大量',async({browser},info)=>{await group(browser,info,3,async live=>{
    for(const u of live.users)await expect(u.page.getByText('即時已連線',{exact:true})).toBeVisible();

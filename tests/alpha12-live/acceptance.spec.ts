@@ -33,8 +33,9 @@ for (const entry of cases) {
     try { access = loadAccounts(); }
     catch (error) { unavailable((error as Error).message); return; }
     if (!access.rotated) unavailable('需先輪替已揭露的測試憑證，並在本機帳號檔標記已輪替。');
-    if (access.accounts.length < entry.accounts) unavailable(`需要 ${entry.accounts} 個已核准的隔離帳號，目前可用 ${access.accounts.length} 個。`);
-    const live = new Live(browser, info, access.accounts.slice(0, entry.accounts));
+    const offset=recipe.accountOffset??0;
+    if (access.accounts.length < entry.accounts+offset) unavailable('核准隔離 QA 帳號不足，保留原始案例判準。');
+    const live = new Live(browser, info, access.accounts.slice(offset, offset+entry.accounts));
     let failure: unknown;
     try {
       await live.start(entry.accounts, { widths: recipe.widths, zones: recipe.zones, members:recipe.members });

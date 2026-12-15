@@ -8,6 +8,7 @@ export type Recipe = {
   zones?: string[];
   members?: number;
   timeout?: number;
+  accountOffset?:number;
 };
 
 export const automated = (run: NonNullable<Recipe['run']>, options?: Omit<Recipe, 'run'>): Recipe => ({ run, ...options });

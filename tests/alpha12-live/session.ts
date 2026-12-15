@@ -310,7 +310,7 @@ export class Live {
     this.record(user, 'login');
   }
 
-  async start(count: number, options: { widths?: number[]; zones?: string[]; members?: number } = {}) {
+  async start(count: number, options: { widths?: number[]; zones?: string[]; members?: number; recordOwner?:boolean } = {}) {
     if(fullProduct&&count>=50)return this.startLarge(count,options);
     // Authenticate sequentially to stay within the isolated project's Auth limits.
     for (const [index, account] of this.accounts.slice(0, count).entries()) {
@@ -320,7 +320,7 @@ export class Live {
       if(fullProduct && index+1<count)await new Promise(resolve=>setTimeout(resolve,alpha14Live?1500:750));
     }
     if (new Set(this.actors.values()).size !== count) throw new Blocked('Alpha Auth 未建立所需的獨立帳號會話。');
-    return this.newGroup(this.users,options.members??count);
+    return this.newGroup(this.users,options.members??count,options.recordOwner??true);
   }
 
   private async switchToRecorded(user: User, group: string, recording = true) {
@@ -442,7 +442,7 @@ export class Live {
     return name;
   }
 
-  async newGroup(active: User[] = this.users, members = active.length) {
+  async newGroup(active: User[] = this.users, members = active.length, recordOwner=true) {
     const setupUsers: User[] = [];
     const caseId = this.info.title.match(/^TC\d{3}\b/)?.[0] ?? 'GATE';
     const name = `驗收 ${caseId} ${randomUUID().slice(0, 12)}`;
@@ -468,7 +468,7 @@ export class Live {
       const batch=(localAcceptance||full)&&members>8?4:members;
       for(let offset=0;offset<members;offset+=batch){
         const originals=setupUsers.slice(offset,Math.min(offset+batch,members));
-        next.push(...await Promise.all(originals.map((user,i)=>this.switchToRecorded(user,name,!full||members<=5||[0,Math.floor(members/2),members-1].includes(offset+i)))));
+        next.push(...await Promise.all(originals.map((user,i)=>this.switchToRecorded(user,name,(recordOwner||offset+i!==0)&&(!full||members<=5||[0,Math.floor(members/2),members-1].includes(offset+i))))));
         await Promise.all(originals.map(user=>this.close(user)));
       }
       this.users = [...next, ...active.slice(members)];
