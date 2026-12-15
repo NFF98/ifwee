@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import {localAcceptance,alpha13Acceptance,proposalEntry} from './accounts';
+import {localAcceptance,alpha13Acceptance,alpha14Live,proposalEntry} from './accounts';
 import {control,coordinates,registryCases} from './local-verification';
 import { automated, pending, type Recipe } from './recipe';
 import { action, accept, activity, composition, cost, draft, edit, jst, mix, noPlan, openRound, pickup, plan, propose, quantities, resource, seats, setGoal, shareToggle, startRound, statement, submitDraft, submitInput, tomorrow, verifyRound, type Goal } from './flows';
@@ -294,7 +294,39 @@ export const experience: Record<string, Recipe> = {
     await scope.getByLabel(/從何時起可以問我/).fill(tomorrow('10:00'));
     await scope.getByLabel(/最晚何時可以問我/).fill(tomorrow('11:00'));
     await submitInput(live.b, title);
-    expect((await noPlan(live.b, title)).myQuestion).toBeNull();
+    const outside=await noPlan(live.b,title);
+    expect(outside.myQuestion).toBeNull();
+    if(alpha14Live){
+     // Preserve the original tomorrow 10–11 outside-window assertion.
+     // Repeat the same boundary law with a short, real server-clock window.
+     // No test clock, server clock override, simulated passage or fake PASS.
+     const serverNow=outside.inquiryRefresh?.serverNow;
+     expect(typeof serverNow).toBe('number');
+     const begin=Math.ceil((serverNow!+45_000)/60_000)*60_000,end=begin+60_000;
+     const field=async(ms:number)=>live.b.page.evaluate(time=>{
+      const d=new Date(time);return new Date(time-d.getTimezoneOffset()*60_000).toISOString().slice(0,16);
+     },ms);
+     const next=await edit(live.b,title);
+     await shareToggle(next).check();
+     await next.getByRole('checkbox',{name:'只有當答案影響方案時問我'}).check();
+     await next.getByLabel(/從何時起可以問我/).fill(await field(begin));
+     await next.getByLabel(/最晚何時可以問我/).fill(await field(end));
+     await submitInput(live.b,title);
+     const pre=await noPlan(live.b,title);
+     expect(pre.myQuestion).toBeNull();expect(pre.inquiryRefresh?.at).toBe(begin);
+     expect(pre.inquiryRefresh!.serverNow).toBeLessThan(begin);
+     await new Promise(resolve=>setTimeout(resolve,begin-pre.inquiryRefresh!.serverNow+1500));
+     const inside=await snapshot(live.b,title);
+     expect(inside.myQuestion).toMatchObject({amount:2});
+     await expect(question(live.b,title)).toBeVisible();
+     expect((await snapshot(live.a,title)).myQuestion).toBeNull();
+     expect(inside.inquiryRefresh?.at).toBe(end);
+     expect(inside.inquiryRefresh!.serverNow).toBeLessThan(end);
+     await new Promise(resolve=>setTimeout(resolve,end-inside.inquiryRefresh!.serverNow+1500));
+     expect((await snapshot(live.b,title)).myQuestion).toBeNull();
+     await expect(question(live.b,title)).toBeHidden();
+     live.measure('real server inquiry window',{begin,end,before:pre.inquiryRefresh!.serverNow,inside:inside.inquiryRefresh!.serverNow});
+    }
     if(localAcceptance){
      const {roundId}=await coordinates(live.b,title,live.group);
      try{
@@ -306,7 +338,7 @@ export const experience: Record<string, Recipe> = {
       await expect(question(live.b,title)).toBeHidden();
      }finally{await control('clock',{roundId,now:Date.now()});}
     }
-  }, localAcceptance?{}:{ pending: 'BLOCKED', reason: '完成未授權與窗前檢查後，仍需依伺服器真實時間核對明日 10–11 點窗內與窗後。' }),
+  }, localAcceptance?{}:alpha14Live?{timeout:300_000}:{ pending: 'BLOCKED', reason: '完成未授權與窗前檢查後，仍需依伺服器真實時間核對明日 10–11 點窗內與窗後。' }),
   TC027: automated(async live => {
     const title = await startRound(live, seats(3));
     await resource(live.a, title, 1);
