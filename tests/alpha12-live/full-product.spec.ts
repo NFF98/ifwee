@@ -206,8 +206,10 @@ async function localSession(user:User){
  if(typeof auth.access_token!=='string')throw Error('Real session token unavailable');
  return auth.access_token as string;
 }
+let observedUplChat=false;
 async function alphaKey(owner:User){
- const [r]=await Promise.all([owner.page.waitForResponse(r=>r.url().startsWith(alphaApi+'/rest/v1/rpc/ifwee_list_messages')),refresh(owner)]);
+ const [r]=await Promise.all([owner.page.waitForResponse(r=>[alphaApi+'/rest/v1/rpc/ifwee_list_messages',alphaApi+'/rest/v1/rpc/ifwee_upl_chat_list_v2'].includes(r.url())&&r.ok()),refresh(owner)]);
+ observedUplChat=r.url().endsWith('/ifwee_upl_chat_list_v2');
  const key=(await r.request().allHeaders()).apikey;
  if(!key)throw Error('Public API key unavailable from actual APP request');
  return key;
@@ -226,6 +228,16 @@ async function api(user:User,key:string,path:string,body?:Record<string,unknown>
   },{url:u.href,key,token,body});
  }catch{throw new Blocked('Authenticated browser API request did not return an observable response; transport/CORS/service diagnosis required.');}
  if(result.status===429||result.status>=500)throw new Blocked('Authenticated browser API returned HTTP '+result.status+'; service or quota investigation required.');
+ // Negative legacy-path assertions alone are vacuous after cutover. For the
+ // existing unauthorized probes, additionally assert the real v2 contract.
+ if(observedUplChat&&body&&[401,403].includes(result.status)){
+  const actor=(await user.context.storageState()).origins.flatMap(o=>o.localStorage).find(x=>/^sb-.+-auth-token$/.test(x.name));
+  const id=actor?JSON.parse(actor.value).user?.id:undefined;
+  if(typeof id!=='string')throw Error('Authenticated actor unavailable for UPL negative probe');
+  const replacements:Record<string,string>={'/rest/v1/rpc/ifwee_list_messages':'/rest/v1/rpc/ifwee_upl_chat_list_v2','/rest/v1/rpc/ifwee_send_message':'/rest/v1/rpc/ifwee_upl_chat_send_v2','/rest/v1/rpc/ifwee_search_messages':'/rest/v1/rpc/ifwee_upl_chat_search'};
+  const v2=replacements[path];
+  if(v2){const extra=await api(user,key,v2,{...body,p_actor:id,...(path.endsWith('ifwee_search_messages')?{}:{p_trace:randomUUID()})});expect([401,403]).toContain(extra.status);expect(extra.ok).toBe(false);}
+ }
  return {status:result.status,ok:result.ok,json:async()=>result.data};
 }
 async function groupId(live:Live,key:string){
@@ -291,8 +303,8 @@ if(!onlyCapacity){
   for(const u of live.users)await expect(history(u)).toHaveCount(3);
   const order=await history(live.a).allTextContents();expect([...order].sort()).toEqual([...texts].sort());
   for(const u of live.users)await expect(history(u)).toHaveText(order);
-  const url=alphaApi+'/rest/v1/rpc/ifwee_send_message';
-  const listUrl=alphaApi+'/rest/v1/rpc/ifwee_list_messages';
+  const url=(u:URL)=>[alphaApi+'/rest/v1/rpc/ifwee_send_message',alphaApi+'/rest/v1/rpc/ifwee_upl_chat_send_v2'].includes(u.href);
+  const listUrl=(u:URL)=>[alphaApi+'/rest/v1/rpc/ifwee_list_messages',alphaApi+'/rest/v1/rpc/ifwee_upl_chat_list_v2'].includes(u.href);
   // Existing real 3-member delivery above remains unmodified. On a second
   // authenticated device, deliberately lose both delivery evidence paths
   // (write ACK and own CDC/history) so the UI retry is deterministic.
@@ -314,7 +326,7 @@ if(!onlyCapacity){
     await button(page,'送出').click();
     const retry=button(page,'以相同識別碼重試');
     await expect(retry).toBeEnabled();expect(delivered).toBe(true);expect(Boolean(firstId)).toBe(true);
-    const [r]=await Promise.all([page.waitForResponse(r=>r.url()===url&&r.ok()),retry.click()]);
+    const [r]=await Promise.all([page.waitForResponse(r=>url(new URL(r.url()))&&r.ok()),retry.click()]);
     expect(r.request().postDataJSON()?.p_client_message_id===firstId).toBe(true);
     await expect(deviceHistory).toHaveText([...order,'ACK遺失重試']);
     for(const u of live.users)await expect(history(u)).toHaveText([...order,'ACK遺失重試']);
