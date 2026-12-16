@@ -144,7 +144,7 @@ try:
     if not published.is_file() or published.read_bytes()!=file.read_bytes():raise Blocked("RESUME_ARTIFACT_MISMATCH")
   if json.loads((pages/"deployment.json").read_text(encoding="utf8"))!=expected(candidate):raise Blocked("RESUME_PAGES_RECEIPT")
   index=(pages/"index.html").read_text(encoding="utf8")
-  m=re.search(r'<script[^>]+src="/ifwee-alpha-preview/(assets/[^"]+\\.js)"',index)
+  m=re.search(r'<script[^>]+src="/ifwee-alpha-preview/(assets/[^"]+\.js)"',index)
   if not m:raise Blocked("PUBLIC_ASSET_MISSING")
   js=(pages/m.group(1)).read_text(encoding="utf8")
   keys=set(re.findall(r"sb_publishable_[A-Za-z0-9_-]+",js))
