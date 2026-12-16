@@ -44,8 +44,9 @@ def run(tag,command,cwd=verify,timeout=300,extra=None,allow_fail=False):
 def git(tag,*xs,cwd=verify,timeout=240):
  return run(tag,["git","-c","credential.helper=","-c","credential.helper=!gh auth git-credential",*xs],cwd,timeout)[1]
 def gh(tag,*xs):return run(tag,["gh",*xs])[1]
-def cli(tag,*xs,cwd=src,timeout=300):
- return run(tag,["npx.cmd","--yes","supabase@3.6.0","--yes",*xs],cwd,timeout)[1]
+def cli(tag,*xs,cwd=None,timeout=300):
+ # Resolve the active checkout after resume has restored src.
+ return run(tag,["npx.cmd","--yes","supabase@3.6.0","--yes",*xs],src if cwd is None else cwd,timeout)[1]
 def json_from(text):
  d=json.JSONDecoder()
  for i,c in enumerate(text):
