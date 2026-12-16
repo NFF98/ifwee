@@ -7,6 +7,7 @@ P=pl.Path
 a=argparse.ArgumentParser()
 a.add_argument("--dependencies",required=True)
 a.add_argument("--verifier-sha",required=True)
+a.add_argument("--resume-run")
 args=a.parse_args()
 verify=P(__file__).resolve().parents[1]
 deps=P(args.dependencies).resolve()
@@ -44,7 +45,7 @@ def git(tag,*xs,cwd=verify,timeout=240):
  return run(tag,["git","-c","credential.helper=","-c","credential.helper=!gh auth git-credential",*xs],cwd,timeout)[1]
 def gh(tag,*xs):return run(tag,["gh",*xs])[1]
 def cli(tag,*xs,cwd=src,timeout=300):
- return run(tag,["npx.cmd","--yes","supabase@3.6.0",*xs],cwd,timeout)[1]
+ return run(tag,["npx.cmd","--yes","supabase@3.6.0","--yes",*xs],cwd,timeout)[1]
 def json_from(text):
  d=json.JSONDecoder()
  for i,c in enumerate(text):
@@ -123,40 +124,70 @@ try:
  if not (deps/"@playwright"/"test"/"cli.js").is_file():raise Blocked("DEPENDENCIES_MISSING")
  accounts=P(os.environ["LOCALAPPDATA"])/"IFWEE"/"Alpha13-full-product-private"/"accounts.env"
  if not accounts.is_file():raise Blocked("QA_POOL_MISSING")
- git("clone-candidate","clone","--single-branch","--branch",branch,"https://github.com/NFF98/ifwee-test-reports.git",src,timeout=480)
- if git("candidate-pin","rev-parse","HEAD",cwd=src)!=candidate:raise Blocked("CANDIDATE_PIN_MISMATCH")
- git("prior-worktree","worktree","add","--detach",old,prior,cwd=src)
- changed=set(git("candidate-diff","diff","--name-only",prior,candidate,cwd=src).splitlines())
- allowed={"apps/web/src/CooperationProposals.tsx","apps/web/src/proposal-write-gate.ts","tests/unit/proposal-write-gate.test.mjs",
- "tests/unit/upstream-auth-admission.test.mjs","packages/social-function-runtime/request-metrics.ts","packages/social-function-runtime/server.ts",
- "supabase/functions/ifwee-runtime/admission.ts","supabase/functions/ifwee-runtime/index.ts"}
- if changed!=allowed:raise Blocked("CANDIDATE_DIFF_SCOPE")
- junction(src/"node_modules");junction(verify/"node_modules")
- run("candidate-unit",["node","--experimental-strip-types","--test","tests/unit/proposal-write-gate.test.mjs","tests/unit/upstream-auth-admission.test.mjs"],src)
- run("verifier-unit",["node","--experimental-strip-types","--test","tests/unit/upl-observation.test.mjs"],verify)
- run("candidate-typecheck",["npm.cmd","run","typecheck"],src)
- git("clone-pages","clone","--single-branch","--branch","gh-pages","https://github.com/NFF98/ifwee-alpha-preview.git",pages,timeout=300)
- if git("previous-pages","rev-parse","HEAD",cwd=pages)!=priorpages or json.loads((pages/"deployment.json").read_text(encoding="utf8"))!=expected(prior) or not live(prior):raise Blocked("PREVIOUS_PAGES_MISMATCH")
- initial=edge("previous-edge")
- if initial.get("version")!=12 or initial.get("ezbr_sha256")!=priorhash:raise Blocked("PREVIOUS_EDGE_MISMATCH")
- index=(pages/"index.html").read_text(encoding="utf8")
- m=re.search(r'<script[^>]+src="/ifwee-alpha-preview/(assets/[^"]+\.js)"',index)
- if not m:raise Blocked("PUBLIC_ASSET_MISSING")
- js=(pages/m.group(1)).read_text(encoding="utf8")
- keys=set(re.findall(r"sb_publishable_[A-Za-z0-9_-]+",js))
- if len(keys)!=1 or origin not in js:raise Blocked("PUBLIC_KEY_NOT_UNIQUE")
- key=keys.pop()
- run("build-alpha",["node","scripts/build-alpha-release.mjs"],src,extra={"ALPHA_SUPABASE_URL":origin,"ALPHA_SUPABASE_PROJECT_REF":project,"ALPHA_SUPABASE_PUBLISHABLE_KEY":key,"ALPHA_PUBLIC_BASE":"/ifwee-alpha-preview/"})
- dist=src/"apps/web/dist-alpha"
- if json.loads((dist/"deployment.json").read_text(encoding="utf8"))!=expected(candidate):raise Blocked("BUILD_RECEIPT_MISMATCH")
- # No schema mutation or unrelated release. This candidate is compatible with
- # the current Gen 3 gateway; both versions retain the same RPC interface.
- git("prepare-pages","rm","-r","--",".",cwd=pages)
- shutil.copytree(dist,pages,dirs_exist_ok=True)
- git("stage-pages","add","-A",cwd=pages)
- git("commit-pages","-c","user.name=IFWEE Release","-c","user.email=ifwee-release@users.noreply.github.com","commit","-m","Deploy Alpha 1.4 TC006 common repair",cwd=pages)
- newpages=git("pin-new-pages","rev-parse","HEAD",cwd=pages)
- receipt["pagesCommit"]=newpages;receipt["preflight"]="PASS";save()
+ if args.resume_run:
+  previous=P(args.resume_run).resolve()
+  if previous.parent!=(P.home()/"ifwee-upl-runs").resolve():raise Blocked("RESUME_DIRECTORY_SCOPE")
+  saved=json.loads((previous/"receipt.json").read_text(encoding="utf8"))
+  required={"candidate-unit","verifier-unit","candidate-typecheck","build-alpha","commit-pages","gen3-readonly"}
+  if saved.get("source")!=candidate or saved.get("previousSource")!=prior or saved.get("verifier")!="25435bf7cb49e84a223c799b6959ea9d0a9c7b66" or saved.get("preflight")!="PASS" or saved.get("deployment")!="NOT RUN" or saved.get("TC006")!="NOT RUN" or saved.get("failedStage")!="deploy-gen3-edge" or saved.get("rollback")!="PASS" or not required.issubset(saved.get("steps",[])):raise Blocked("RESUME_RECEIPT_MISMATCH")
+  src=previous/"product";old=previous/"prior";pages=previous/"pages"
+  if git("resume-source-pin","rev-parse","HEAD",cwd=src)!=candidate or git("resume-prior-pin","rev-parse","HEAD",cwd=old)!=prior:raise Blocked("RESUME_SOURCE_MISMATCH")
+  for work in (src,old,pages):
+   if git("resume-clean","status","--porcelain","--untracked-files=no",cwd=work):raise Blocked("RESUME_DIRTY")
+  newpages=git("resume-pages-pin","rev-parse","HEAD",cwd=pages)
+  if newpages!=saved.get("pagesCommit") or git("resume-pages-parent","rev-parse","HEAD^",cwd=pages)!=priorpages:raise Blocked("RESUME_PAGES_MISMATCH")
+  dist=src/"apps/web/dist-alpha"
+  if json.loads((dist/"deployment.json").read_text(encoding="utf8"))!=expected(candidate):raise Blocked("RESUME_BUILD_RECEIPT")
+  for file in dist.rglob("*"):
+   if file.is_file():
+    published=pages/file.relative_to(dist)
+    if not published.is_file() or published.read_bytes()!=file.read_bytes():raise Blocked("RESUME_ARTIFACT_MISMATCH")
+  if json.loads((pages/"deployment.json").read_text(encoding="utf8"))!=expected(candidate):raise Blocked("RESUME_PAGES_RECEIPT")
+  index=(pages/"index.html").read_text(encoding="utf8")
+  m=re.search(r'<script[^>]+src="/ifwee-alpha-preview/(assets/[^"]+\\.js)"',index)
+  if not m:raise Blocked("PUBLIC_ASSET_MISSING")
+  js=(pages/m.group(1)).read_text(encoding="utf8")
+  keys=set(re.findall(r"sb_publishable_[A-Za-z0-9_-]+",js))
+  if len(keys)!=1 or origin not in js:raise Blocked("PUBLIC_KEY_NOT_UNIQUE")
+  key=keys.pop()
+  junction(verify/"node_modules")
+  receipt["resumedFrom"]=saved["runId"];receipt["preflight"]="PASS";receipt["pagesCommit"]=newpages
+  save()
+ else:
+  git("clone-candidate","clone","--single-branch","--branch",branch,"https://github.com/NFF98/ifwee-test-reports.git",src,timeout=480)
+  if git("candidate-pin","rev-parse","HEAD",cwd=src)!=candidate:raise Blocked("CANDIDATE_PIN_MISMATCH")
+  git("prior-worktree","worktree","add","--detach",old,prior,cwd=src)
+  changed=set(git("candidate-diff","diff","--name-only",prior,candidate,cwd=src).splitlines())
+  allowed={"apps/web/src/CooperationProposals.tsx","apps/web/src/proposal-write-gate.ts","tests/unit/proposal-write-gate.test.mjs",
+  "tests/unit/upstream-auth-admission.test.mjs","packages/social-function-runtime/request-metrics.ts","packages/social-function-runtime/server.ts",
+  "supabase/functions/ifwee-runtime/admission.ts","supabase/functions/ifwee-runtime/index.ts"}
+  if changed!=allowed:raise Blocked("CANDIDATE_DIFF_SCOPE")
+  junction(src/"node_modules");junction(verify/"node_modules")
+  run("candidate-unit",["node","--experimental-strip-types","--test","tests/unit/proposal-write-gate.test.mjs","tests/unit/upstream-auth-admission.test.mjs"],src)
+  run("verifier-unit",["node","--experimental-strip-types","--test","tests/unit/upl-observation.test.mjs"],verify)
+  run("candidate-typecheck",["npm.cmd","run","typecheck"],src)
+  git("clone-pages","clone","--single-branch","--branch","gh-pages","https://github.com/NFF98/ifwee-alpha-preview.git",pages,timeout=300)
+  if git("previous-pages","rev-parse","HEAD",cwd=pages)!=priorpages or json.loads((pages/"deployment.json").read_text(encoding="utf8"))!=expected(prior) or not live(prior):raise Blocked("PREVIOUS_PAGES_MISMATCH")
+  initial=edge("previous-edge")
+  if initial.get("version")!=12 or initial.get("ezbr_sha256")!=priorhash:raise Blocked("PREVIOUS_EDGE_MISMATCH")
+  index=(pages/"index.html").read_text(encoding="utf8")
+  m=re.search(r'<script[^>]+src="/ifwee-alpha-preview/(assets/[^"]+\.js)"',index)
+  if not m:raise Blocked("PUBLIC_ASSET_MISSING")
+  js=(pages/m.group(1)).read_text(encoding="utf8")
+  keys=set(re.findall(r"sb_publishable_[A-Za-z0-9_-]+",js))
+  if len(keys)!=1 or origin not in js:raise Blocked("PUBLIC_KEY_NOT_UNIQUE")
+  key=keys.pop()
+  run("build-alpha",["node","scripts/build-alpha-release.mjs"],src,extra={"ALPHA_SUPABASE_URL":origin,"ALPHA_SUPABASE_PROJECT_REF":project,"ALPHA_SUPABASE_PUBLISHABLE_KEY":key,"ALPHA_PUBLIC_BASE":"/ifwee-alpha-preview/"})
+  dist=src/"apps/web/dist-alpha"
+  if json.loads((dist/"deployment.json").read_text(encoding="utf8"))!=expected(candidate):raise Blocked("BUILD_RECEIPT_MISMATCH")
+  # No schema mutation or unrelated release. This candidate is compatible with
+  # the current Gen 3 gateway; both versions retain the same RPC interface.
+  git("prepare-pages","rm","-r","--",".",cwd=pages)
+  shutil.copytree(dist,pages,dirs_exist_ok=True)
+  git("stage-pages","add","-A",cwd=pages)
+  git("commit-pages","-c","user.name=IFWEE Release","-c","user.email=ifwee-release@users.noreply.github.com","commit","-m","Deploy Alpha 1.4 TC006 common repair",cwd=pages)
+  newpages=git("pin-new-pages","rev-parse","HEAD",cwd=pages)
+  receipt["pagesCommit"]=newpages;receipt["preflight"]="PASS";save()
  # Final lease check before any live write. Never force-push or implicitly link to a project.
  if remote_pages()!=priorpages or not live(prior) or edge("final-edge-pin").get("ezbr_sha256")!=priorhash:raise Blocked("DEPLOYMENT_CHANGED")
  generation_check()
