@@ -586,21 +586,21 @@ export async function observe<T>(user: User, action: string, trigger: () => Prom
   // Count only the matching browser request lifecycle, not request bodies or
   // credentials. The original timeout and UI assertions remain unchanged.
   let sent=0,received=0,failed=0,clickCompleted=false,lastStatus=0;
-  const capture=alpha14Live&&action==='cooperation_propose'&&process.env.IFWEE_UPL_TRACE_PROBE==='1';
-  if(capture)await user.page.evaluate(()=>{
+  const capture=alpha14Live&&safeActions.has(action)&&process.env.IFWEE_UPL_TRACE_PROBE==='1';
+  if(capture)await user.page.evaluate((wantedAction)=>{
    type Capture={listener:EventListener;pending:boolean;complete:boolean;session:boolean;network:boolean;decode:boolean;ack:boolean};
    const w=window as unknown as {__ifweeVerifierProposalTrace?:Capture};
    if(w.__ifweeVerifierProposalTrace)window.removeEventListener('ifwee:upl-trace',w.__ifweeVerifierProposalTrace.listener);
    const trace:Capture={listener:()=>{},pending:false,complete:false,session:false,network:false,decode:false,ack:false};
    trace.listener=(event)=>{
     const detail=(event as CustomEvent).detail;
-    if(detail?.action!=='cooperation_propose')return;
+    if(detail?.action!==wantedAction)return;
     trace.pending ||= detail.event==='pending';trace.complete ||= detail.event==='complete';
     for(const phase of ['session','network','decode','ack'] as const)trace[phase] ||= typeof detail.phases?.[phase]==='number';
    };
    w.__ifweeVerifierProposalTrace=trace;
    window.addEventListener('ifwee:upl-trace',trace.listener);
-  });
+  },action);
   const onRequest=(request:Request)=>{if(isRuntimeRequest(request,action,roundId))sent++;};
   const onResponse=(response:Response)=>{if(isRuntime(response,action,roundId)){received++;lastStatus=response.status();}};
   const onFailed=(request:Request)=>{if(isRuntimeRequest(request,action,roundId))failed++;};

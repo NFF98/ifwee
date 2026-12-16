@@ -328,6 +328,10 @@ if(!onlyCapacity){
     await expect(retry).toBeEnabled();expect(delivered).toBe(true);expect(Boolean(firstId)).toBe(true);
     const [r]=await Promise.all([page.waitForResponse(r=>url(new URL(r.url()))&&r.ok()),retry.click()]);
     expect(r.request().postDataJSON()?.p_client_message_id===firstId).toBe(true);
+    // The same-ID retry has returned. Restore the deliberately lost delivery
+    // path before asserting its authorized history projection.
+    await page.unroute(listUrl,blockRead);
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await expect(deviceHistory).toHaveText([...order,'ACK遺失重試']);
     for(const u of live.users)await expect(history(u)).toHaveText([...order,'ACK遺失重試']);
    }finally{await page.unroute(url);await page.unroute(listUrl,blockRead);}
