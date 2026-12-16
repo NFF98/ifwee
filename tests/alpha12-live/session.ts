@@ -586,6 +586,21 @@ export async function observe<T>(user: User, action: string, trigger: () => Prom
   // Count only the matching browser request lifecycle, not request bodies or
   // credentials. The original timeout and UI assertions remain unchanged.
   let sent=0,received=0,failed=0,clickCompleted=false,lastStatus=0;
+  const capture=alpha14Live&&action==='cooperation_propose'&&process.env.IFWEE_UPL_TRACE_PROBE==='1';
+  if(capture)await user.page.evaluate(()=>{
+   type Capture={listener:EventListener;pending:boolean;complete:boolean;session:boolean;network:boolean;decode:boolean;ack:boolean};
+   const w=window as unknown as {__ifweeVerifierProposalTrace?:Capture};
+   if(w.__ifweeVerifierProposalTrace)window.removeEventListener('ifwee:upl-trace',w.__ifweeVerifierProposalTrace.listener);
+   const trace:Capture={listener:()=>{},pending:false,complete:false,session:false,network:false,decode:false,ack:false};
+   trace.listener=(event)=>{
+    const detail=(event as CustomEvent).detail;
+    if(detail?.action!=='cooperation_propose')return;
+    trace.pending ||= detail.event==='pending';trace.complete ||= detail.event==='complete';
+    for(const phase of ['session','network','decode','ack'] as const)trace[phase] ||= typeof detail.phases?.[phase]==='number';
+   };
+   w.__ifweeVerifierProposalTrace=trace;
+   window.addEventListener('ifwee:upl-trace',trace.listener);
+  });
   const onRequest=(request:Request)=>{if(isRuntimeRequest(request,action,roundId))sent++;};
   const onResponse=(response:Response)=>{if(isRuntime(response,action,roundId)){received++;lastStatus=response.status();}};
   const onFailed=(request:Request)=>{if(isRuntimeRequest(request,action,roundId))failed++;};
@@ -594,10 +609,21 @@ export async function observe<T>(user: User, action: string, trigger: () => Prom
     const [response] = await Promise.all([user.page.waitForResponse(r => isRuntime(r, action, roundId), { timeout: fullProduct?30_000:15_000 }), trigger().then(value=>{clickCompleted=true;return value;})]);
     return await observedRead<T>(user,response,action);
   } catch(error){
-    throw Error(`成員 ${user.account.alias}／${action}：${(error as Error).message}\nrequest lifecycle: sent=${sent}, response=${received}, failed=${failed}, status=${lastStatus}, triggerCompleted=${clickCompleted}`);
+    const trace=capture?await user.page.evaluate(()=>{
+    const w=window as unknown as {__ifweeVerifierProposalTrace?:{listener:EventListener;pending:boolean;complete:boolean;session:boolean;network:boolean;decode:boolean;ack:boolean}};
+    const t=w.__ifweeVerifierProposalTrace;
+    return t?{pending:t.pending,complete:t.complete,session:t.session,network:t.network,decode:t.decode,ack:t.ack}:null;
+   }).catch(()=>null):null;
+   const traceLine=trace?'\nclient stages: '+Object.entries(trace).map(([key,value])=>key+'='+String(value)).join(', '):'';
+   throw Error(`成員 ${user.account.alias}／${action}：${(error as Error).message}\nrequest lifecycle: sent=${sent}, response=${received}, failed=${failed}, status=${lastStatus}, triggerCompleted=${clickCompleted}${traceLine}`);
   } finally {
     user.page.off('request',onRequest);user.page.off('response',onResponse);user.page.off('requestfailed',onFailed);
     clearInterval(retry);
+    if(capture)await user.page.evaluate(()=>{
+     const w=window as unknown as {__ifweeVerifierProposalTrace?:{listener:EventListener}};
+     if(w.__ifweeVerifierProposalTrace)window.removeEventListener('ifwee:upl-trace',w.__ifweeVerifierProposalTrace.listener);
+     delete w.__ifweeVerifierProposalTrace;
+    }).catch(()=>{});
   }
 }
 
