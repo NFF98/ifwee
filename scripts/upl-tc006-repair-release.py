@@ -110,8 +110,11 @@ def clean_error(value):
  # Never upload arbitrary failure text, paths, payloads or credentials.
  s=str(value or "")
  m=re.search(r"request lifecycle: sent=(\d+), response=(\d+), failed=(\d+), status=(\d+), triggerCompleted=(true|false)",s)
- if m:return dict(zip(["sent","response","failed","status","triggerCompleted"],[*(int(x) for x in m.groups()[:4]),m.group(5)=="true"]))
- return None
+ result={}
+ if m:result["requestLifecycle"]=dict(zip(["sent","response","failed","status","triggerCompleted"],[*(int(x) for x in m.groups()[:4]),m.group(5)=="true"]))
+ stages=re.search(r"client stages: pending=(true|false), complete=(true|false), session=(true|false), network=(true|false), decode=(true|false), ack=(true|false)",s)
+ if stages:result["clientStages"]=dict(zip(["pending","complete","session","network","decode","ack"],[x=="true" for x in stages.groups()]))
+ return result
 try:
  if os.name!="nt":raise Blocked("WINDOWS_REQUIRED")
  if not re.fullmatch(r"[0-9a-f]{40}",args.verifier_sha) or git("verifier-pin","rev-parse","HEAD")!=args.verifier_sha:raise Blocked("VERIFIER_PIN_MISMATCH")
@@ -174,7 +177,7 @@ try:
  # Independent targeted verification; existing infrastructure gate runs as the
  # Playwright project dependency. The unmodified original TC006 recipe remains.
  testenv={**env,"IFWEE_ALPHA13_LIVE":"1","IFWEE_RELEASE_VERSION":"alpha-1.4","IFWEE_ALPHA13_RELEASE_SHA":candidate,
- "IFWEE_ALPHA12_RUN_ID":runid,"IFWEE_ALPHA13_ACCOUNTS_FILE":str(accounts),"DEBUG":"","PWDEBUG":"","PLAYWRIGHT_HTML_OPEN":"never"}
+ "IFWEE_ALPHA12_RUN_ID":runid,"IFWEE_ALPHA13_ACCOUNTS_FILE":str(accounts),"IFWEE_UPL_TRACE_PROBE":"1","DEBUG":"","PWDEBUG":"","PLAYWRIGHT_HTML_OPEN":"never"}
  for k in ("IFWEE_ALPHA13_LOCAL","IFWEE_ALPHA13_CONTROL","IFWEE_TEST_ADMIN_KEY","IFWEE_FULL_PRODUCT","IFWEE_FULL_CAPACITY_ONLY","IFWEE_FULL_TIER","IFWEE_FULL_TRIALS","IFWEE_ALPHA14_MODULES_ONLY"):testenv.pop(k,None);env.pop(k,None)
  cache=P(os.environ.get("TEMP",os.environ.get("TMP",".")))/"ifwee-alpha12-browsers"
  if cache.exists() and not testenv.get("PLAYWRIGHT_BROWSERS_PATH"):testenv["PLAYWRIGHT_BROWSERS_PATH"]=str(cache)
@@ -187,7 +190,7 @@ try:
  receipt["TC006"]=row.get("status","NOT RUN");receipt["gate"]="PASS";receipt["targetedExitCode"]=exitcode
  if receipt["TC006"]!="PASS":
   lifecycle=clean_error(row.get("actual"))
-  if lifecycle:receipt["requestLifecycle"]=lifecycle
+  if lifecycle:receipt.update(lifecycle)
   raise Blocked("TC006_NOT_PASS")
  if exitcode!=0:raise Blocked("TARGETED_EXIT_NONZERO")
 except Exception as e:
