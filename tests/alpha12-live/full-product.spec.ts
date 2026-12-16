@@ -222,10 +222,10 @@ async function api(user:User,key:string,path:string,body?:Record<string,unknown>
  // Credentials stay in memory; only return response status and parsed body to assertions.
  let result:{status:number;ok:boolean;data:unknown};
  try{
-  result=await user.page.evaluate(async ({url,key,token,body})=>{
-   const response=await fetch(url,{method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(20000),headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  result=await user.page.evaluate(async ({url,key,token,body,upl})=>{
+   const response=await fetch(url,{method:body?'POST':'GET',redirect:'error',signal:AbortSignal.timeout(20000),headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json',...(upl?{'X-IFWEE-UPL':'2'}:{})},...(body?{body:JSON.stringify(body)}:{})});
    return {status:response.status,ok:response.ok,data:await response.json().catch(()=>null)};
-  },{url:u.href,key,token,body});
+  },{url:u.href,key,token,body,upl:observedUplChat&&u.pathname==='/functions/v1/ifwee-runtime'});
  }catch{throw new Blocked('Authenticated browser API request did not return an observable response; transport/CORS/service diagnosis required.');}
  if(result.status===429||result.status>=500)throw new Blocked('Authenticated browser API returned HTTP '+result.status+'; service or quota investigation required.');
  // Negative legacy-path assertions alone are vacuous after cutover. For the

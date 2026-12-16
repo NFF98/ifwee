@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type Response, type TestInfo } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Locator, type Page, type Request, type Response, type TestInfo } from '@playwright/test';
 import { alphaApi, alphaUrl, localAcceptance, alpha14Live, type Account } from './accounts';
 import {bridgeLocalRealtime} from './local-realtime';
+import {readUplObservation} from './upl-observation';
 import type { RoundView } from '../../packages/social-function-runtime/cooperation-round-host';
 import type { ProposalCard } from '../../packages/social-function-runtime/cooperation-host';
 
@@ -44,8 +45,12 @@ function realtimeEvent(frame: string | Buffer) {
 
 export function isRuntime(response: Response, action: string, roundId?: string) {
   if (response.url() !== `${alphaApi}/functions/v1/ifwee-runtime` || response.request().method() !== 'POST') return false;
-  const payload = response.request().postDataJSON();
-  return payload?.action === action && (!roundId || payload.roundId === roundId);
+  return isRuntimeRequest(response.request(),action,roundId);
+}
+function isRuntimeRequest(request:Request,action:string,roundId?:string){
+  if(request.url()!==`${alphaApi}/functions/v1/ifwee-runtime`||request.method()!=='POST')return false;
+  try{const payload=request.postDataJSON();return payload?.action===action&&(!roundId||payload.roundId===roundId);}
+  catch{return false;}
 }
 
 async function runtimeData<T>(response: Pick<Response,'json'|'ok'|'status'>): Promise<T> {
@@ -62,55 +67,18 @@ async function runtimeData<T>(response: Pick<Response,'json'|'ok'|'status'>): Pr
 // Inspect the actual UI response first. For a delta only, obtain one explicitly
 // scoped fresh snapshot using that same request's authenticated session.
 // This is a separately counted read-only oracle, never a UI/write substitute.
-const oracleRecord=new WeakMap<Page,(action:string,status:number)=>void>();
-type Wire={kind?:string;version?:number;rows?:unknown[];view?:RoundView;seq?:number;
- fromSeq?:number;stream?:{seq:number};common?:{revision?:number};actor?:unknown};
-function unpackSnapshot(action:string,data:Wire):unknown{
- if(data.kind!=='snapshot')throw Error('UPL_ORACLE_SNAPSHOT_REQUIRED');
- if(action==='cooperation_list'){
-  if(data.version!==1||!Array.isArray(data.rows)||!Number.isSafeInteger(data.seq))
-   throw Error('UPL_PROPOSAL_SNAPSHOT_INVALID');
-  return data.rows;
- }
- if(data.version!==2||!data.view||!Number.isSafeInteger(data.view.revision)||
-  !data.view.stream||!Number.isSafeInteger(data.view.stream.seq))
-  throw Error('UPL_ROUND_SNAPSHOT_INVALID');
- return data.view;
-}
+const oracleRecord=new WeakMap<Page,(event:string,status?:number)=>void>();
 async function observedRead<T>(user:User,response:Response,action:string):Promise<T>{
  const data=await runtimeData<T>(response);
  if(action!=='cooperation_list'&&action!=='cooperation_round_get')return data;
  const request=response.request();
- const body=request.postDataJSON();
- if(body?.syncVersion!==2)return data;
- const wire=data as Wire;
- if(!wire||typeof wire!=='object')throw Error('UPL_READ_ENVELOPE_INVALID');
- if(wire.kind==='snapshot')return unpackSnapshot(action,wire) as T;
- const isList=action==='cooperation_list';
- const seq=isList?wire.seq:wire.stream?.seq;
- if(wire.kind!=='delta'||wire.version!==(isList?1:2)||!Number.isSafeInteger(seq)||
-  !Number.isSafeInteger(wire.fromSeq)||(seq as number)<wire.fromSeq!||
-  (isList?!Array.isArray(wire.rows):!wire.common||!wire.actor))
-  throw Error('UPL_DELTA_INVALID');
- const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
- if(!uuid.test(body.groupId??'')||(!isList&&!uuid.test(body.roundId??'')))
-  throw Error('UPL_ORACLE_SCOPE_INVALID');
- const headers=await request.allHeaders();
- if(!headers.authorization?.startsWith('Bearer '))throw Error('UPL_ORACLE_AUTH_MISSING');
- const payload={action,groupId:body.groupId,...(isList?{}:{roundId:body.roundId}),syncVersion:2,after:null};
- const safeHeaders:Record<string,string>={authorization:headers.authorization,'content-type':'application/json'};
- if(headers.apikey)safeHeaders.apikey=headers.apikey;
- const live=await user.context.request.post(alphaApi+'/functions/v1/ifwee-runtime',{
-  headers:safeHeaders,data:payload,maxRedirects:0,timeout:15000,
- }).catch(()=>{throw Error('UPL_ORACLE_TRANSPORT');});
- try{
-  oracleRecord.get(user.page)?.(action,live.status());
-  const snapshot=await runtimeData<Wire>(live);
-  const full=unpackSnapshot(action,snapshot);
-  const fullSeq=isList?snapshot.seq:snapshot.view?.stream?.seq;
-  if(!Number.isSafeInteger(fullSeq)||(fullSeq as number)<(seq as number))throw Error('UPL_ORACLE_SEQUENCE_REGRESSION');
-  return full as T;
- }finally{await live.dispose();}
+ return await readUplObservation(data,request.postDataJSON(),action,{
+  headers:()=>request.allHeaders(),
+  post:(payload,headers)=>user.context.request.post(alphaApi+'/functions/v1/ifwee-runtime',{
+   headers,data:payload,maxRedirects:0,timeout:15000,
+  }),
+  record:(event,status)=>oracleRecord.get(user.page)?.(event==='response'?'oracle-'+action:'oracle-'+event+'-'+action,status),
+ }) as T;
 }
 
 export class Blocked extends Error {}
@@ -145,7 +113,7 @@ export class Live {
   realtime(user: User, event: 'message' | 'cooperation') { return this.broadcasts.get(`${user.account.alias}:${event}`) ?? 0; }
   marks() { return this.events.length; }
   rememberSecret(value:string){this.secrets.add(value);}
-  networkCounts(since:number){const events=this.events.slice(since);return {oracleReads:events.filter(e=>e.event.startsWith('oracle-')&&e.status!==undefined).length,chatReads:events.filter(e=>['ifwee_list_messages','ifwee_upl_chat_list_v2'].includes(e.event)&&e.status!==undefined).length,chatWrites:events.filter(e=>['ifwee_send_message','ifwee_upl_chat_send_v2'].includes(e.event)&&e.status!==undefined).length,roundReads:events.filter(e=>e.event==='cooperation_round_get'&&e.status!==undefined).length,proposalReads:events.filter(e=>e.event==='cooperation_list'&&e.status!==undefined).length,serviceErrors:events.filter(e=>e.status!==undefined&&e.status>=500).length,rateLimited:events.filter(e=>e.status===429).length};}
+  networkCounts(since:number){const events=this.events.slice(since);return {oracleReadAttempts:events.filter(e=>e.event.startsWith('oracle-attempt-')).length,oracleTransportFailures:events.filter(e=>e.event.startsWith('oracle-transport-failed-')).length,oracleReads:events.filter(e=>e.event.startsWith('oracle-')&&e.status!==undefined).length,chatReads:events.filter(e=>['ifwee_list_messages','ifwee_upl_chat_list_v2'].includes(e.event)&&e.status!==undefined).length,chatWrites:events.filter(e=>['ifwee_send_message','ifwee_upl_chat_send_v2'].includes(e.event)&&e.status!==undefined).length,roundReads:events.filter(e=>e.event==='cooperation_round_get'&&e.status!==undefined).length,proposalReads:events.filter(e=>e.event==='cooperation_list'&&e.status!==undefined).length,serviceErrors:events.filter(e=>e.status!==undefined&&e.status>=500).length,rateLimited:events.filter(e=>e.status===429).length};}
   measure(label: string, values: Record<string, number>) { this.measurements.push({ label, values }); }
   metrics(since: number) {
     const events = this.events.slice(since);
@@ -248,7 +216,7 @@ export class Live {
     }
     const page = await this.step(account.alias, `建立${mode}分頁`, () => context.newPage());
     const user = { account, page, context, timezone, width };
-    oracleRecord.set(page,(action,status)=>this.record(user,'oracle-'+action,status));
+    oracleRecord.set(page,(event,status)=>this.record(user,event,status));
     if(fullProduct){
       page.on('requestfailed', request=>{
         const url=new URL(request.url());
@@ -615,12 +583,22 @@ export async function refresh(user: User) {
 export async function observe<T>(user: User, action: string, trigger: () => Promise<unknown>, roundId?: string) {
   const polling = action === 'cooperation_list' || action === 'cooperation_round_get';
   const retry = polling && !alpha14Live ? setInterval(() => { void refresh(user).catch(() => {}); }, fullProduct?2500:750) : undefined;
+  // Count only the matching browser request lifecycle, not request bodies or
+  // credentials. The original timeout and UI assertions remain unchanged.
+  let sent=0,received=0,failed=0,clickCompleted=false,lastStatus=0;
+  const onRequest=(request:Request)=>{if(isRuntimeRequest(request,action,roundId))sent++;};
+  const onResponse=(response:Response)=>{if(isRuntime(response,action,roundId)){received++;lastStatus=response.status();}};
+  const onFailed=(request:Request)=>{if(isRuntimeRequest(request,action,roundId))failed++;};
+  user.page.on('request',onRequest);user.page.on('response',onResponse);user.page.on('requestfailed',onFailed);
   try {
-    const [response] = await Promise.all([user.page.waitForResponse(r => isRuntime(r, action, roundId), { timeout: fullProduct?30_000:15_000 }), trigger()]);
-    return observedRead<T>(user,response,action);
+    const [response] = await Promise.all([user.page.waitForResponse(r => isRuntime(r, action, roundId), { timeout: fullProduct?30_000:15_000 }), trigger().then(value=>{clickCompleted=true;return value;})]);
+    return await observedRead<T>(user,response,action);
   } catch(error){
-    throw Error(`成員 ${user.account.alias}／${action}：${(error as Error).message}`);
-  } finally { clearInterval(retry); }
+    throw Error(`成員 ${user.account.alias}／${action}：${(error as Error).message}\nrequest lifecycle: sent=${sent}, response=${received}, failed=${failed}, status=${lastStatus}, triggerCompleted=${clickCompleted}`);
+  } finally {
+    user.page.off('request',onRequest);user.page.off('response',onResponse);user.page.off('requestfailed',onFailed);
+    clearInterval(retry);
+  }
 }
 
 export async function list(user: User) {

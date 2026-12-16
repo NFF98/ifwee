@@ -30,9 +30,11 @@ async function sessionToken(user:User){
  return token as string;
 }
 let appPublicKey:string|undefined;
+let observedUplTransport=false;
 async function publicKey(user:User){
  if(appPublicKey)return appPublicKey;
- const [response]=await Promise.all([user.page.waitForResponse(r=>r.url()===alphaApi+'/rest/v1/rpc/ifwee_list_messages'),refresh(user)]);
+ const [response]=await Promise.all([user.page.waitForResponse(r=>[alphaApi+'/rest/v1/rpc/ifwee_list_messages',alphaApi+'/rest/v1/rpc/ifwee_upl_chat_list_v2'].includes(r.url())&&r.ok()),refresh(user)]);
+ observedUplTransport=response.url().endsWith('/ifwee_upl_chat_list_v2');
  const key=(await response.request().allHeaders()).apikey;
  if(!key?.startsWith('sb_publishable_'))throw new Blocked('APP publishable key verification failed.');
  appPublicKey=key;return key;
@@ -49,11 +51,11 @@ export async function authenticated(user:User,path:string,body?:Record<string,un
  const key=await publicKey(user);
  let result:{status:number;text:string};
  try{
-  result=await user.page.evaluate(async({url,key,token,body})=>{
+  result=await user.page.evaluate(async({url,key,token,body,upl})=>{
    const response=await fetch(url,{method:body?'POST':'GET',signal:AbortSignal.timeout(12000),redirect:'error',
-    headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+    headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json',...(upl?{'X-IFWEE-UPL':'2'}:{})},...(body?{body:JSON.stringify(body)}:{})});
    return {status:response.status,text:await response.text()};
-  },{url:url.href,key,token,body});
+  },{url:url.href,key,token,body,upl:observedUplTransport&&url.pathname==='/functions/v1/ifwee-runtime'});
  }catch{throw new Blocked('Live authenticated browser request unavailable.');}
  if(result.status===429||result.status>=500)throw new Blocked('Live authenticated browser HTTP '+result.status);
  return new Response(result.text,{status:result.status,headers:{'Content-Type':'application/json'}});
