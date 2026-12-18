@@ -1,19 +1,21 @@
-# IFWEE — Alpha 1.3
-**Messenger × On-demand Cooperation**
+# IFWEE — Alpha 1.5 設計審查
+
+**Messenger × On-demand Cooperation**  
 **Conditional Promise × Gap Intelligence × Common Goal Achievement**
-主動喬：正常聊天→本人主動選方向/會話→授權AI草稿或手動→共同確認→動態合作→同版承諾→履行達成→可選打賞意願（不扣款）。
-5 Engines + 7 LEGO Blocks + 1 Unified Mathematical Core；八大數學機制組成 Adaptive Multi-Agent Cooperation Optimization。既有基礎設施、V6視覺保留。
-本設計分支未部署。正式 main/V6 與現行 Alpha1.2 仍保留。不得將設計或研究當實測結果。
-| 權威規格 | 內容 |
+
+[直接閱讀 Alpha 1.5 SSOT](docs/ssot/ALPHA15_CHAT_COOPERATION.md)
+
+聊天為主體，本人發起任務後表達「如果X，我就Y」。每人自行選擇公開或隱藏各條件，預設隱藏；引擎在任務授權內協調，個人畫面以蜂群般動態、真實狀態及個別問題呈現進展。
+
+本分支只更新規格供Founder審查；沒有產品實作、部署或新驗收PASS。Claude負責實作、修錯及測試；ChatGPT負責設計與規格審查。
+
+| 文件 | 用途 |
 |---|---|
-| [主動喬](docs/ssot/ON_DEMAND_COOPERATION.md) | 產品、AI授權、成功／費用 |
-| [統一數學核心](docs/ssot/UNIFIED_MATHEMATICAL_CORE.md) | 八機制、WHO/WHAT/WHEN/HOW/CONFIRM/STOP |
-| [Business](docs/ssot/BUSINESS.md) | 商業定位 |
-| [Requirements](docs/ssot/REQUIREMENTS.md) | 使用者需求 |
-| [UX](docs/ssot/UX_DESIGN.md) | 個別介面 |
-| [System](docs/ssot/SYSTEM_DESIGN.md) | 共用系統 |
-| [Acceptance](docs/ssot/ACCEPTANCE.md) | Q/AC/ODC/A/C |
-| [四圖](docs/design/cooperation-mvp/README.md) | Sequence/Business/Data/Screen |
-| [工程任務](docs/design/cooperation-mvp/07-codex-alpha-implementation.md) | 唯一Codex指令 |
-| [HARNESS](docs/ssot/HARNESS.md) | 開發/安全 |
-| [進度](SPRINT_STATUS.md) | 歷史證據及新迭代狀態 |
+| [Alpha 1.5 SSOT](docs/ssot/ALPHA15_CHAT_COOPERATION.md) | 產品方向、可見性、引擎畫面、流程與新增驗收 |
+| [產品基線](docs/ssot/ALPHA_PRODUCT_BASELINE.md) | 本輪範圍與既有架構 |
+| [UX](docs/ssot/UX_DESIGN.md) | 個人化操作 |
+| [導航](docs/ssot/USER_NAVIGATION.md) | 聊天與任務畫面的往返 |
+| [視覺](docs/ssot/VISUAL_IDENTITY.md) | 成熟視覺與蜂群動態 |
+| [畫面流程](docs/design/cooperation-mvp/04-screen-transition.md) | 各階段與主要操作 |
+| [統一核心](docs/ssot/UNIFIED_MATHEMATICAL_CORE.md) | 沿用數學核心 |
+| [既有驗收](docs/ssot/ACCEPTANCE.md) | 保留原品質、安全與產品證據 |

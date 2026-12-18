@@ -1,15 +1,15 @@
-# IFWEE Sunshine v1
+# IFWEE Alpha 1.5 — 視覺與動態
 
-> Alpha 1.3：既有 typed/runtime/設計契約保留，數學及主動喬政策見 [統一核心](UNIFIED_MATHEMATICAL_CORE.md) 與 [主動喬](ON_DEMAND_COOPERATION.md)。原測試與安全界線仍適用，依實測遷移而非重建。
+產品互動與權限以 [Alpha 1.5 SSOT](ALPHA15_CHAT_COOPERATION.md) 為準。本文件為設計審查，不表示現有CSS已修改。
 
-> 已批准視覺設計保留；新版產品流程及E04動態介面以V1.5為準。
-Founder requests yellow-based UI referencing Setlog. Reference: https://apps.apple.com/jp/app/setlog/id6587576438 (friendly rounded surfaces, lightweight social feel; not a copy of its brand). IFWEE original palette: primary #FFD84D, ink #29251E, canvas #F9F7F1, soft #FFF2B8, paper #FFFDF5, outline #E8DFCB, focus #8A5D00. Use dark text on yellow; avoid white text on yellow. Warm light neutral surfaces and warm charcoal graph dark mode; preserve error semantics and existing accessibility gates. Applies to group, chat, navigation, function list, generated cards, confirmation forms and PWA chrome/icon/offline. Shared style only, no changes to navigation, authority, algorithm or data. Existing graph quality tests plus new brand palette browser test; CI and Founder UAT pending.
-
-## Soft Aurora v2 — Founder approved visual direction
-Supersedes hard yellow v1 before merge. Brand wordmark exactly ifwee (no dot). Butter yellow #FFE6A5, peach #FCE4D2, pale lavender #EDE4FA, warm ivory #FBF7EE, ink #29251E. Subtle radial background, glass navigation and panel surfaces, pill navigation, slow header gradient animation and restrained press scale; reduced-motion disables both. Opaque-enough surfaces and solid semantic graph controls retain contrast; dark graph palette retained. No group-specific colors yet. No change to existing function semantics, data or auth. Browser tests assert wordmark, gradient, reduced motion, PWA theme and graph control colors. CI required.
-
-## Soft Lemon v3 — current design
-Founder approved the restrained Soft Lemon direction after rejecting multicolour Aurora. Primary #F5EFAD, light #FCFBDD, companion #E8EDB8, canvas #FAFAF7, ink #252622, white surfaces, neutral line #E5E5DD. Approximate visual target 90% neutral / 10% accent (design intent, not measured pixel quota). Remove peach/lavender, large gradient header, nested pill tab chrome. Keep subtle animated local wordmark glow, simple underline navigation, neutral lists, dark send button, pale own-chat bubbles and restrained CTA color. Solid graph controls, dark graph palette and reduced-motion behavior retained. Superseded v1/v2 CSS overrides removed. No changes to runtime, authorization or data. Existing quality tests and updated visual contract test required before deploy. Real user visual approval remains pending.
-
-## Sticker Social v6 — Founder confirmed 2026-12-08
-取代 Soft Lemon v3；Founder 選擇 v6、拒絕更複雜的 v7。暖白 #FDFBF7、墨色 #29262E、薄荷 #83D9AF、葡萄紫 #BDA9F2、莓果粉 #F4A8BE、晴空藍 #A4CFF6、陽光黃 #F9D96F。雙色 ifwee 字標、局部貼紙與細墨色輪廓、短動畫及 reduced motion。群組維持既有資料及入口，圖示以名稱首字及色彩呈現；功能類型用共用視覺樣式，不新增產品能力或場景規則。聊天藍、功能紫、申請粉、進度綠，警告保留獨立語意；PWA/離線一致。保留既有導覽、Runtime、授權及資料，不引入 v7 玻璃介面或浮動導覽。原型示意資料不進正式產品。CI 與真機 UAT 仍須獨立核對。
+- 保留ifwee品牌與既有元件基礎，視覺成熟、克制、有溫度；使用安靜背景、清楚文字、少量功能重點色。
+- 聊天維持日常主體；任務發起後，個人條件及引擎狀態成為當前畫面的重點。
+- 中央顯示本人的條件式意願；每條件旁清楚標示公開或隱藏，不能只用顏色表示權限。
+- 蜂群以細小光點、接點與連線呈現實際比對及依賴進展。只有合法的本人投影或安全公開狀態可用於動態，不以其他人的秘密原值作標籤、位置或提示。
+- 運算、等待、需本人回答、可行、服務錯誤具有不同且可讀的文字狀態；無可量測進度時不顯示假百分比。
+- 動態綁定真實事件及版本，本機呈現；不為了保持飛動而持續輪詢或重新求解。
+- 中央願望外圈同時最多3個可點開的公開條件節點；公開文字與操作目標保持穩定，蜂群光點另行表達運算。多人時使用固定公開條件入口及每頁最多10項的清單，不一次畫滿所有人或條件。
+- 節點可回應「我能提供」或提出自己的條件；只呈現合法公開內容，不以隱藏條件驅動可辨識的標籤或位置。
+- 一個清楚主要動作，支援拒絕、修改及稍後；不以手勢作唯一入口。
+- 減少動態模式以靜態接點及文字完整表達；對比、觸控範圍、鍵盤、焦點、讀屏及放大文字保留。
+- 具體色值、節奏與布局待Founder審查；不以此文件重建Runtime、資料、授權或數學核心。
